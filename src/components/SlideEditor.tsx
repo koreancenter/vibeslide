@@ -56,24 +56,24 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
 
   return (
     <aside
-      className="h-full bg-[#0b0d11] text-slate-300 border-r border-white/[0.08] flex flex-col shrink-0 overflow-hidden select-none font-sans"
+      className="h-full bg-[#090b0f] text-slate-300 border-r border-white/[0.08] flex flex-col shrink-0 overflow-hidden select-none font-sans"
       style={{ width: width !== undefined ? `${width}px` : "384px" }}
     >
       {/* Sidebar Header */}
-      <div className="flex items-center justify-between bg-transparent border-b border-white/[0.08] px-3.5 h-10 shrink-0 select-none">
+      <div className="flex items-center justify-between bg-[#0d1016] border-b border-white/[0.08] px-3.5 h-10 shrink-0 select-none">
         <div className="flex items-center space-x-2">
-          <FileText className="w-3.5 h-3.5 text-blue-400" />
-          <span className="text-xs font-semibold text-slate-200 tracking-wide">
+          <FileText className="w-3.5 h-3.5 text-slate-400" />
+          <span className="text-xs font-semibold text-slate-200 tracking-tight">
             {isKo ? "슬라이드 내용 편집" : "Content Editor"}
           </span>
         </div>
 
-        {/* Slide count indicator */}
+        {/* Unboxed slide count indicator */}
         <span
-          className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-300"
+          className="text-[11px] font-mono tabular-nums text-slate-400"
           title="Active Slide Index"
         >
-          #{activeSlideIndex + 1}/{slides.length}
+          {activeSlideIndex + 1} / {slides.length}
         </span>
       </div>
 

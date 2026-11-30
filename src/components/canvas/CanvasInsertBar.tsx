@@ -24,10 +24,10 @@ import { ShapePicker } from "../ShapePicker";
 import { buildShapePresetStyle } from "./shapeRenderUtils";
 
 const LOCAL_VISUAL_PRESETS = [
-  { label: "Strategic Abstract", url: "/assets/aistudio/image_0b70fffe.png" },
-  { label: "Executive Visual", url: "/assets/aistudio/image_5a5a04f4.png" },
-  { label: "Architecture Frame", url: "/assets/aistudio/image_696882c7.png" },
-  { label: "Data Visual", url: "/assets/aistudio/image_790b36ed.png" },
+  { label: "Strategic Abstract", labelKo: "전략 추상 그래픽", url: "/assets/aistudio/image_0b70fffe.png" },
+  { label: "Executive Visual", labelKo: "임원 보고 비주얼", url: "/assets/aistudio/image_5a5a04f4.png" },
+  { label: "Architecture Frame", labelKo: "아키텍처 프레임", url: "/assets/aistudio/image_696882c7.png" },
+  { label: "Data Visual", labelKo: "데이터 비주얼", url: "/assets/aistudio/image_790b36ed.png" },
 ];
 
 export const CanvasInsertBar: React.FC = () => {
@@ -103,7 +103,7 @@ export const CanvasInsertBar: React.FC = () => {
       height: 16,
       rotation: 0,
       zIndex: getNextZIndex(),
-      content: isKo ? "자유 텍스트 상자 (더블클릭하여 편집)" : "Free-form text (double-click to edit)",
+      content: isKo ? "텍스트를 입력하세요" : "Click to edit text",
       style: {
         backgroundColor: "rgba(15, 23, 42, 0.82)",
         borderColor: displayedTheme.accentColor || "#3b82f6",
@@ -245,7 +245,7 @@ export const CanvasInsertBar: React.FC = () => {
   return (
     <div
       ref={barRef}
-      className="h-9 bg-[#0c0e14] border-b border-white/[0.08] px-3 flex items-center justify-between text-xs text-slate-300 shrink-0 select-none z-20"
+      className="h-9 bg-[#0a0c11] border-b border-white/[0.07] px-3 flex items-center justify-between text-xs text-slate-300 shrink-0 select-none z-20"
     >
       <input
         ref={fileInputRef}
@@ -255,9 +255,9 @@ export const CanvasInsertBar: React.FC = () => {
         className="hidden"
       />
 
-      <div className="flex items-center gap-1.5">
-        <span className="text-[11px] font-medium text-slate-400 mr-1 whitespace-nowrap shrink-0">
-          {isKo ? "자유 개체" : "Insert"}
+      <div className="flex items-center gap-1">
+        <span className="text-[11px] font-medium text-slate-500 mr-1.5 whitespace-nowrap shrink-0">
+          {isKo ? "개체 삽입" : "Insert"}
         </span>
 
         {/* Insert Text Box */}
@@ -265,10 +265,10 @@ export const CanvasInsertBar: React.FC = () => {
           type="button"
           id="btn-insert-overlay-text"
           onClick={handleAddTextBox}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "자유 텍스트 상자 추가" : "Insert Free-Form Text Box"}
+          className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
+          title={isKo ? "텍스트 상자 추가" : "Insert Text Box"}
         >
-          <Type className="w-3.5 h-3.5 text-blue-400" />
+          <Type className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
           <span className="text-[11px] font-medium">{isKo ? "텍스트" : "Text Box"}</span>
         </button>
 
@@ -278,14 +278,18 @@ export const CanvasInsertBar: React.FC = () => {
             type="button"
             id="btn-insert-overlay-shape"
             onClick={() => setOpenMenu((m) => (m === "shape" ? null : "shape"))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
               openMenu === "shape"
-                ? "bg-blue-600/20 border-blue-500/40 text-blue-200"
-                : "bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-slate-200 hover:text-white"
+                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
+                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
             }`}
-            title={isKo ? "벡터 도형 라이브러리" : "Vector Shape Library"}
+            title={isKo ? "도형 라이브러리" : "Shape Library"}
           >
-            <Square className="w-3.5 h-3.5 text-indigo-400" />
+            <Square
+              className={`w-3.5 h-3.5 transition-colors ${
+                openMenu === "shape" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            />
             <span className="text-[11px] font-medium">{isKo ? "도형" : "Shapes"}</span>
           </button>
 
@@ -308,10 +312,10 @@ export const CanvasInsertBar: React.FC = () => {
             setConnectorDraft(null);
             openModal("iconStudio");
           }}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "벡터 아이콘 스튜디오 열기" : "Open Vector Icon Studio"}
+          className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
+          title={isKo ? "아이콘 스튜디오 열기" : "Open Icon Studio"}
         >
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <Sparkles className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
           <span className="text-[11px] font-medium">{isKo ? "아이콘" : "Icons"}</span>
         </button>
 
@@ -327,14 +331,20 @@ export const CanvasInsertBar: React.FC = () => {
                 setOpenMenu((m) => (m === "connector" ? null : "connector"));
               }
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
               connectorDraft?.active || openMenu === "connector"
-                ? "bg-emerald-600/20 border-emerald-500/45 text-emerald-200"
-                : "bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-slate-200 hover:text-white"
+                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
+                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
             }`}
-            title={isKo ? "두 개체를 연결하는 스마트 커넥터" : "Draw Smart Connector between 2 elements"}
+            title={isKo ? "두 개체를 연결하는 연결선" : "Connect 2 elements"}
           >
-            <GitCommitHorizontal className="w-3.5 h-3.5 text-emerald-400" />
+            <GitCommitHorizontal
+              className={`w-3.5 h-3.5 transition-colors ${
+                connectorDraft?.active || openMenu === "connector"
+                  ? "text-blue-400"
+                  : "text-slate-400 group-hover:text-white"
+              }`}
+            />
             <span className="text-[11px] font-medium">
               {connectorDraft?.active
                 ? isKo
@@ -347,32 +357,36 @@ export const CanvasInsertBar: React.FC = () => {
           </button>
 
           {openMenu === "connector" && (
-            <div className="absolute left-0 top-full mt-1.5 w-52 bg-[#151921] border border-white/[0.12] rounded-lg shadow-2xl p-1.5 z-50 space-y-1">
+            <div className="absolute left-0 top-full mt-1.5 w-52 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl p-1.5 z-50 space-y-1">
               <div className="px-2 py-1 text-[10px] font-medium text-slate-400">
-                {isKo ? "스마트 커넥터 유형 선택" : "Connect Two Canvas Elements"}
+                {isKo ? "연결선 유형 선택" : "Connect Two Canvas Elements"}
               </div>
               <button
                 type="button"
                 id="btn-connector-straight"
                 onClick={() => handleStartConnectorMode("straight")}
-                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/10 text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
+                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.08] text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
               >
-                <Minus className="w-3.5 h-3.5 text-emerald-400" />
+                <Minus className="w-3.5 h-3.5 text-slate-300" />
                 <div>
-                  <div className="font-medium">{isKo ? "직선 커넥터" : "Straight Arrow"}</div>
-                  <div className="text-[10px] text-slate-400">Direct node-to-node link</div>
+                  <div className="font-medium">{isKo ? "직선 연결선" : "Straight Arrow"}</div>
+                  <div className="text-[10px] text-slate-400">
+                    {isKo ? "두 개체를 직선으로 연결" : "Direct node-to-node link"}
+                  </div>
                 </div>
               </button>
               <button
                 type="button"
                 id="btn-connector-elbow"
                 onClick={() => handleStartConnectorMode("elbow")}
-                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/10 text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
+                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.08] text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
               >
-                <Spline className="w-3.5 h-3.5 text-blue-400" />
+                <Spline className="w-3.5 h-3.5 text-slate-300" />
                 <div>
-                  <div className="font-medium">{isKo ? "꺾은선(엘보) 커넥터" : "Elbow Orthogonal"}</div>
-                  <div className="text-[10px] text-slate-400">Clean 90° flowchart route</div>
+                  <div className="font-medium">{isKo ? "꺾은선 연결선" : "Elbow Orthogonal"}</div>
+                  <div className="text-[10px] text-slate-400">
+                    {isKo ? "직각 순서도 경로 연결" : "Clean 90° flowchart route"}
+                  </div>
                 </div>
               </button>
             </div>
@@ -385,19 +399,23 @@ export const CanvasInsertBar: React.FC = () => {
             type="button"
             id="btn-insert-overlay-image"
             onClick={() => setOpenMenu((m) => (m === "image" ? null : "image"))}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
               openMenu === "image"
-                ? "bg-blue-600/20 border-blue-500/40 text-blue-200"
-                : "bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-slate-200 hover:text-white"
+                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
+                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
             }`}
-            title={isKo ? "이미지 추가" : "Insert Free-Form Image"}
+            title={isKo ? "이미지 추가" : "Insert Image"}
           >
-            <ImageIcon className="w-3.5 h-3.5 text-sky-400" />
+            <ImageIcon
+              className={`w-3.5 h-3.5 transition-colors ${
+                openMenu === "image" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            />
             <span className="text-[11px] font-medium">{isKo ? "이미지" : "Image"}</span>
           </button>
 
           {openMenu === "image" && (
-            <div className="absolute left-0 top-full mt-1.5 w-72 bg-[#151921] border border-white/[0.12] rounded-lg shadow-2xl p-3 z-50 space-y-2.5">
+            <div className="absolute left-0 top-full mt-1.5 w-72 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl p-3 z-50 space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-slate-200">
                   {isKo ? "캔버스 이미지 추가" : "Insert Image Object"}
@@ -414,7 +432,7 @@ export const CanvasInsertBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-2 px-3 rounded-md bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-200 text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="w-full py-2 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isKo ? "파일 업로드..." : "Upload from Device..."}</span>
@@ -434,7 +452,7 @@ export const CanvasInsertBar: React.FC = () => {
                     value={imageUrlInput}
                     onChange={(e) => setImageUrlInput(e.target.value)}
                     placeholder="https://..."
-                    className="w-full bg-slate-950/80 border border-white/[0.1] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500"
+                    className="w-full bg-[#090c12] border border-white/[0.1] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500"
                   />
                 </div>
                 <button
@@ -442,7 +460,7 @@ export const CanvasInsertBar: React.FC = () => {
                   disabled={!imageUrlInput.trim()}
                   className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white text-[11px] font-medium cursor-pointer"
                 >
-                  Add
+                  {isKo ? "추가" : "Add"}
                 </button>
               </form>
 
@@ -458,7 +476,7 @@ export const CanvasInsertBar: React.FC = () => {
                       onClick={() => handleAddImageUrl(preset.url)}
                       className="text-left p-1.5 rounded bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-[10px] text-slate-300 hover:text-white truncate cursor-pointer transition"
                     >
-                      {preset.label}
+                      {isKo ? preset.labelKo : preset.label}
                     </button>
                   ))}
                 </div>
@@ -469,8 +487,7 @@ export const CanvasInsertBar: React.FC = () => {
 
         {/* Active Smart Connector Instruction Chip */}
         {connectorDraft?.active && (
-          <div className="ml-2 px-2.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 text-[11px] flex items-center gap-2 whitespace-nowrap shrink-0 animate-fadeIn">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="ml-2 px-2.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/35 text-blue-200 text-[11px] flex items-center gap-2 whitespace-nowrap shrink-0 animate-fadeIn">
             <span>
               {connectorDraft.sourceId
                 ? isKo
@@ -505,9 +522,11 @@ export const CanvasInsertBar: React.FC = () => {
       <div className="flex items-center gap-3 text-[11px] text-slate-400 whitespace-nowrap shrink-0">
         {existingElements.length > 0 && (
           <div className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-slate-400" />
+            <Layers className="w-3.5 h-3.5 text-slate-500" />
             <span className="font-mono tabular-nums">
-              {existingElements.length} {existingElements.length === 1 ? "object" : "objects"}
+              {isKo
+                ? `개체 ${existingElements.length}개`
+                : `${existingElements.length} ${existingElements.length === 1 ? "object" : "objects"}`}
             </span>
           </div>
         )}

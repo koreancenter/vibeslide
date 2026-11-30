@@ -2,15 +2,15 @@
 @import "tailwindcss";
 
 :root {
-  --color-surface-base: #0b0d11;
-  --color-surface-subtle: #101318;
-  --color-surface-card: #151921;
-  --color-surface-elevated: #1c212c;
+  --color-surface-base: #090b0f;
+  --color-surface-subtle: #0d1016;
+  --color-surface-card: #131720;
+  --color-surface-elevated: #181d28;
   --color-border-subtle: rgba(255, 255, 255, 0.07);
-  --color-border-default: rgba(255, 255, 255, 0.12);
-  --color-border-focus: rgba(99, 102, 241, 0.5);
+  --color-border-default: rgba(255, 255, 255, 0.11);
+  --color-border-focus: rgba(59, 130, 246, 0.5);
   --color-accent-primary: #3b82f6;
-  --color-accent-secondary: #6366f1;
+  --color-accent-secondary: #60a5fa;
 }
 
 /* Global Typography Foundation */

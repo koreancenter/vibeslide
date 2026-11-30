@@ -71,17 +71,17 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
 
   return (
     <div
-      className="absolute left-0 top-full mt-1.5 w-[340px] bg-[#151921] border border-white/[0.12] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] p-3 z-50 space-y-3 text-slate-200 animate-fadeIn"
+      className="absolute left-0 top-full mt-1.5 w-[340px] bg-[#121620] border border-white/[0.1] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.75)] p-3 z-50 space-y-3 text-slate-200 animate-fadeIn"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-white">
-            {isKo ? "벡터 도형 라이브러리" : "Vector Shape Library"}
+            {isKo ? "도형 라이브러리" : "Shape Library"}
           </span>
           <span
-            className="w-2.5 h-2.5 rounded-full border border-white/25"
+            className="w-2.5 h-2.5 rounded-sm border border-white/25"
             style={{ backgroundColor: theme.accentColor }}
             title={`Theme Accent: ${theme.name}`}
           />
@@ -98,8 +98,8 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
 
       {/* Theme-Adaptive Style Presets */}
       <div>
-        <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1.5">
-          {isKo ? "테마 연동 스타일 프리셋" : "Theme Style Preset"}
+        <div className="text-[11px] font-medium text-slate-400 mb-1.5">
+          {isKo ? "테마 연동 스타일" : "Theme Style Preset"}
         </div>
         <div className="grid grid-cols-4 gap-1.5">
           {PRESETS.map((preset) => {
@@ -112,8 +112,8 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
                 onClick={() => setSelectedPreset(preset.id)}
                 className={`flex flex-col items-center gap-1 p-1.5 rounded-lg border text-center transition cursor-pointer ${
                   active
-                    ? "bg-blue-600/20 border-blue-500/60 text-white"
-                    : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-300"
+                    ? "bg-blue-600/20 border-blue-500/50 text-white"
+                    : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.07] text-slate-300"
                 }`}
               >
                 <span
@@ -136,8 +136,8 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
 
       {/* Geometric & Callout Shapes */}
       <div>
-        <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1.5">
-          {isKo ? "기본 도형 & 말풍선" : "Shapes & Callouts"}
+        <div className="text-[11px] font-medium text-slate-400 mb-1.5">
+          {isKo ? "기본 도형" : "Shapes & Callouts"}
         </div>
         <div className="grid grid-cols-4 gap-1.5">
           {basicShapes.map((item) => (
@@ -146,7 +146,7 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
               type="button"
               id={`btn-shape-${item.variant}`}
               onClick={() => onSelectShape(item.variant, selectedPreset)}
-              className="group flex flex-col items-center justify-center gap-1 p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.1] border border-white/[0.06] hover:border-blue-500/40 transition cursor-pointer"
+              className="group flex flex-col items-center justify-center gap-1 p-2 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.06] hover:border-white/[0.15] transition cursor-pointer"
               title={isKo ? item.labelKo : item.label}
             >
               <div className="w-7 h-6 flex items-center justify-center">
@@ -168,7 +168,7 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
 
       {/* Block Arrows */}
       <div>
-        <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider mb-1.5">
+        <div className="text-[11px] font-medium text-slate-400 mb-1.5">
           {isKo ? "블록 화살표" : "Block Arrows"}
         </div>
         <div className="grid grid-cols-5 gap-1.5">

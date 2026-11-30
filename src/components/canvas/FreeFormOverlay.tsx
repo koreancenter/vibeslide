@@ -32,6 +32,7 @@ import {
   SlideData,
 } from "../../types";
 import { OverlayAlignment, ResizeHandle, SnapGuide } from "./hooks/useCanvasInteractions";
+import { useModalContext } from "../../context/ModalContext";
 import { getLucideIconComponent } from "../../data/iconRegistry";
 import { getElementBuildInState } from "../../utils/componentAnimation";
 import {
@@ -201,6 +202,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
   onDeleteElement,
   onNudgeElement,
 }) => {
+  const { activeModals } = useModalContext();
+  const hasOpenModal = activeModals.size > 0;
   const selectedElementRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [editingDraftText, setEditingDraftText] = useState("");
@@ -807,11 +810,12 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
 
       {/* Floating Layering, Alignment & Style Context Toolbar (Portal) */}
       {editable &&
+        !hasOpenModal &&
         selectedElement &&
         toolbarPos &&
         createPortal(
           <div
-            className="fixed z-[9998] select-none pointer-events-auto animate-fadeIn"
+            className="fixed z-30 select-none pointer-events-auto animate-fadeIn"
             style={{
               top: `${toolbarPos.top}px`,
               left: `${toolbarPos.left}px`,
@@ -821,7 +825,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative flex items-center gap-0.5 bg-[#121620]/95 backdrop-blur-xl border border-white/[0.14] shadow-[0_14px_36px_rgba(0,0,0,0.65)] rounded-lg px-1.5 py-1 text-slate-200 text-xs">
+            <div className="relative flex items-center gap-0.5 bg-[#121620]/95 backdrop-blur-xl border border-white/[0.1] shadow-[0_14px_36px_rgba(0,0,0,0.65)] rounded-lg px-1.5 py-1 text-slate-200 text-xs">
               {/* Layering Controls */}
               <button
                 type="button"
@@ -886,7 +890,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                     className="flex items-center gap-1 px-2 py-1 rounded hover:bg-white/10 text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap"
                     title="Switch Straight / Elbow Routing"
                   >
-                    <Spline className="w-3.5 h-3.5 text-emerald-400" />
+                    <Spline className="w-3.5 h-3.5 text-slate-300" />
                     <span className="text-[11px] font-medium">
                       {selectedElement.connector?.connectorType === "straight" ? "Straight" : "Elbow"}
                     </span>
@@ -911,11 +915,11 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                     title="Cycle Arrowheads (End → Both ↔ None)"
                   >
                     {selectedElement.connector?.arrowStart && selectedElement.connector?.arrowEnd ? (
-                      <ArrowLeftRight className="w-3.5 h-3.5 text-blue-400" />
+                      <ArrowLeftRight className="w-3.5 h-3.5 text-slate-300" />
                     ) : !selectedElement.connector?.arrowStart && !selectedElement.connector?.arrowEnd ? (
                       <Minus className="w-3.5 h-3.5 text-slate-400" />
                     ) : (
-                      <ArrowRight className="w-3.5 h-3.5 text-blue-400" />
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
                     )}
                     <span className="text-[11px] font-medium">Arrows</span>
                   </button>
@@ -941,7 +945,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                   </button>
 
                   {openSubMenu === "align" && (
-                    <div className="absolute left-0 top-full mt-2 w-44 bg-[#151921] border border-white/[0.12] rounded-lg shadow-2xl p-1.5 z-50">
+                    <div className="absolute left-0 top-full mt-2 w-44 bg-[#121620] border border-white/[0.12] rounded-lg shadow-2xl p-1.5 z-50">
                       <div className="text-[10px] text-slate-400 px-1.5 py-1 font-medium">
                         Align to Slide
                       </div>
@@ -1031,12 +1035,12 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                   title="Style & Appearance"
                   aria-label="Style & Appearance"
                 >
-                  <Palette className="w-3.5 h-3.5 text-blue-400" />
+                  <Palette className="w-3.5 h-3.5 text-slate-300" />
                   <span className="text-[11px] font-medium">Style</span>
                 </button>
 
                 {openSubMenu === "style" && (
-                  <div className="absolute left-0 top-full mt-2 w-60 bg-[#151921] border border-white/[0.12] rounded-lg shadow-2xl p-2.5 z-50 space-y-2.5">
+                  <div className="absolute left-0 top-full mt-2 w-60 bg-[#121620] border border-white/[0.12] rounded-lg shadow-2xl p-2.5 z-50 space-y-2.5">
                     {/* Theme Presets for Shapes */}
                     {selectedElement.type === "shape" && (
                       <div>

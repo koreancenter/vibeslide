@@ -162,7 +162,7 @@ function AppWorkspace() {
   }, [modalCtx, undo, redo, triggerToast]);
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#0c0d10] text-gray-100 overflow-hidden font-sans select-none relative">
+    <div className="w-screen h-screen flex flex-col bg-[#090b0f] text-slate-100 overflow-hidden font-sans select-none relative">
       {/* Top Navigation Bar */}
       <div className="no-print">
         <Navbar
@@ -172,7 +172,7 @@ function AppWorkspace() {
       </div>
 
       {/* Main 2-Pane Workspace */}
-      <div className="flex-1 flex overflow-hidden relative no-print bg-[#0b0d11]">
+      <div className="flex-1 flex overflow-hidden relative no-print bg-[#090b0f]">
         {/* Left Slide Editor & Navigator Sidebar */}
         {showLeftPanel && activeSlide && (
           <SlideEditor
@@ -244,7 +244,7 @@ function AppWorkspace() {
             )}
 
             <div
-              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8)] rounded-xl overflow-hidden ring-1 ring-white/10 flex items-center justify-center bg-black antialiased"
+              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden ring-1 ring-white/[0.08] flex items-center justify-center bg-black antialiased"
               style={{
                 transform: `scale(${canvasZoom / 100})`,
                 transformOrigin: "center center",
@@ -333,8 +333,7 @@ function AppWorkspace() {
         </div>
       ) : toastMessage ? (
         <div className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none">
-          <div className="px-3.5 py-1.5 rounded-lg bg-[#151921] border border-white/[0.12] shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-2">
-            <div className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+          <div className="px-3.5 py-1.5 rounded-lg bg-[#121620] border border-white/[0.1] shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         </div>

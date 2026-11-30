@@ -11,6 +11,7 @@ import {
   Sparkles,
   ArrowUp,
   ArrowDown,
+  X,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
 import {
@@ -128,7 +129,7 @@ export const AnimationTimeline: React.FC = () => {
     };
   }, []);
 
-  if (!activeSlide) return null;
+  if (!activeSlide || !isAnimationTimelineOpen) return null;
 
   const isBuildInEnabled = activeSlide.buildInConfig?.enabled !== false;
   const selectedTrack: SlideAnimationTrack | null =
@@ -270,71 +271,65 @@ export const AnimationTimeline: React.FC = () => {
   return (
     <section
       aria-label="Animation Timeline Studio"
-      className="bg-[#0c0e14] border-t border-white/[0.08] text-xs text-slate-300 shrink-0 select-none z-20"
+      className="bg-[#090b0f] border-t border-white/[0.08] text-xs text-slate-300 shrink-0 select-none z-20"
     >
-      {/* Top Studio Header Bar (Always visible; acts as drawer toggle when collapsed) */}
-      <div className="h-9 px-3 flex items-center justify-between gap-2 bg-[#0e1118]">
+      {/* Top Studio Header Bar */}
+      <div className="h-9 px-3 flex items-center justify-between gap-2 bg-[#0d1016]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             id="btn-toggle-animation-timeline"
-            onClick={() => setIsAnimationTimelineOpen((v) => !v)}
-            className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/[0.06] text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
+            onClick={() => setIsAnimationTimelineOpen(false)}
+            className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-white/[0.06] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            {isAnimationTimelineOpen ? (
-              <ChevronDown className="w-3.5 h-3.5 text-violet-400" />
-            ) : (
-              <ChevronUp className="w-3.5 h-3.5 text-violet-400" />
-            )}
-            <Sparkles className="w-3.5 h-3.5 text-violet-400" />
+            <ChevronDown className="w-3.5 h-3.5 text-blue-400" />
+            <Sparkles className="w-3.5 h-3.5 text-slate-400" />
             <span className="text-[11px] font-semibold">
               {isKo ? "애니메이션 타임라인" : "Animation Timeline"}
             </span>
           </button>
 
           <span className="text-[11px] font-mono tabular-nums text-slate-400 whitespace-nowrap shrink-0">
-            {tracks.length} {tracks.length === 1 ? "item" : "items"} · {schedule.totalSteps}{" "}
-            {schedule.totalSteps === 1 ? "click" : "clicks"} ·{" "}
+            {tracks.length} {isKo ? "개체" : tracks.length === 1 ? "item" : "items"} · {schedule.totalSteps}{" "}
+            {isKo ? "클릭" : schedule.totalSteps === 1 ? "click" : "clicks"} ·{" "}
             {(schedule.totalDurationMs / 1000).toFixed(2)}s
           </span>
 
           {previewBuildInStep !== undefined && (
-            <span className="px-2 py-0.5 rounded bg-violet-500/20 border border-violet-500/40 text-violet-200 text-[10px] font-mono tabular-nums whitespace-nowrap shrink-0">
-              Preview Step {previewBuildInStep}/{schedule.totalSteps}
+            <span className="px-2 py-0.5 rounded bg-blue-500/15 border border-blue-500/35 text-blue-200 text-[10px] font-mono tabular-nums whitespace-nowrap shrink-0">
+              {isKo ? "미리보기" : "Preview"} {previewBuildInStep}/{schedule.totalSteps}
             </span>
           )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {isAnimationTimelineOpen && (
-            <button
-              type="button"
-              onClick={handleToggleBuildIn}
-              role="switch"
-              aria-checked={isBuildInEnabled}
-              className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-[11px] cursor-pointer whitespace-nowrap shrink-0"
-              title="Enable or disable build-in animations for this slide"
+          <button
+            type="button"
+            onClick={handleToggleBuildIn}
+            role="switch"
+            aria-checked={isBuildInEnabled}
+            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.07] border border-white/[0.08] text-[11px] cursor-pointer whitespace-nowrap shrink-0"
+            title={isKo ? "빌드인 애니메이션 사용/해제" : "Enable or disable build-in animations for this slide"}
+          >
+            <span className="text-slate-400">{isKo ? "빌드인" : "Build-In"}</span>
+            <span
+              className={`font-semibold ${
+                isBuildInEnabled ? "text-blue-400" : "text-slate-500"
+              }`}
             >
-              <span className="text-slate-400">{isKo ? "빌드인" : "Build-In"}</span>
-              <span
-                className={`font-semibold ${
-                  isBuildInEnabled ? "text-emerald-400" : "text-slate-500"
-                }`}
-              >
-                {isBuildInEnabled ? "ON" : "OFF"}
-              </span>
-            </button>
-          )}
+              {isBuildInEnabled ? "ON" : "OFF"}
+            </span>
+          </button>
 
           <button
             type="button"
             id="btn-preview-slide-animations"
             disabled={tracks.length === 0}
             onClick={handlePlayPreview}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold border transition cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 ${
               isPlaying
-                ? "bg-rose-600/25 hover:bg-rose-600/35 border-rose-500/50 text-rose-200"
-                : "bg-violet-600/25 hover:bg-violet-600/35 border-violet-500/50 text-violet-100"
+                ? "bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-200"
+                : "bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-slate-100"
             }`}
             title={
               isKo
@@ -350,18 +345,27 @@ export const AnimationTimeline: React.FC = () => {
             ) : (
               <>
                 <Play className="w-3 h-3 fill-current" />
-                <span>{isKo ? "슬라이드 애니메이션 미리보기" : "Preview Slide Animations"}</span>
+                <span>{isKo ? "애니메이션 미리보기" : "Preview Animations"}</span>
               </>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsAnimationTimelineOpen(false)}
+            className="p-1 rounded-md hover:bg-white/[0.08] text-slate-400 hover:text-white transition-colors cursor-pointer shrink-0"
+            title={isKo ? "타임라인 닫기" : "Close Timeline"}
+            aria-label={isKo ? "타임라인 닫기" : "Close Timeline"}
+          >
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Collapsible Timeline Studio Drawer */}
-      {isAnimationTimelineOpen && (
-        <div className="h-64 flex flex-col border-t border-white/[0.08] bg-[#0b0d13]">
-          {/* Active Track Inspector Strip */}
-          <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#121620] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      {/* Timeline Studio Drawer */}
+      <div className="h-60 flex flex-col border-t border-white/[0.08] bg-[#0a0d12]">
+        {/* Active Track Inspector Strip */}
+        <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#121620] flex flex-wrap items-center justify-between gap-2 shrink-0">
             {selectedTrack ? (
               <>
                 <div className="flex items-center gap-2 min-w-0">
@@ -416,7 +420,7 @@ export const AnimationTimeline: React.FC = () => {
                           `Set Effect (${e.target.value})`
                         )
                       }
-                      className="bg-slate-950 border border-white/[0.12] rounded-md px-2 py-0.5 text-[11px] text-slate-100 outline-none focus:border-violet-500 cursor-pointer"
+                      className="bg-[#090b0f] border border-white/[0.12] rounded-md px-2 py-0.5 text-[11px] text-slate-100 outline-none focus:border-blue-500 cursor-pointer"
                     >
                       {EFFECT_OPTIONS.map((ef) => (
                         <option key={ef.id} value={ef.id}>
@@ -447,7 +451,7 @@ export const AnimationTimeline: React.FC = () => {
                           "Adjust Animation Duration"
                         )
                       }
-                      className="w-14 bg-slate-950 border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-violet-500"
+                      className="w-14 bg-[#090b0f] border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
                     />
                     <span>ms</span>
                   </label>
@@ -469,7 +473,7 @@ export const AnimationTimeline: React.FC = () => {
                           "Adjust Animation Delay"
                         )
                       }
-                      className="w-14 bg-slate-950 border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-violet-500"
+                      className="w-14 bg-[#090b0f] border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
                     />
                     <span>ms</span>
                   </label>
@@ -571,7 +575,7 @@ export const AnimationTimeline: React.FC = () => {
                       onClick={() => handleTrackSelect(track)}
                       className={`flex items-center h-9 transition-colors cursor-pointer ${
                         isSelected
-                          ? "bg-violet-500/[0.12]"
+                          ? "bg-blue-500/[0.12]"
                           : "hover:bg-white/[0.03]"
                       } ${isDragging ? "opacity-40" : ""} ${
                         isDragTarget ? "border-t-2 border-t-blue-400 bg-blue-500/10" : ""
@@ -683,8 +687,7 @@ export const AnimationTimeline: React.FC = () => {
               </div>
             </div>
           )}
-        </div>
-      )}
+      </div>
     </section>
   );
 };

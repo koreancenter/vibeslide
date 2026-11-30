@@ -141,6 +141,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   const onAutoSelectLayout = props.onAutoSelectLayout || slideCtx.handleAutoSelectLayout;
   const onApplyTransitionToAll = props.onApplyTransitionToAll || slideCtx.handleApplyTransitionToAll;
 
+  const isKo = language === "ko";
   const [openMenu, setOpenMenu] = useState<MenuType>(null);
   const menuBarRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -192,7 +193,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   return (
     <header
       ref={menuBarRef}
-      className="h-10 bg-[#0b0d11] border-b border-white/[0.08] flex items-center justify-between px-3 text-xs select-none relative z-50 text-slate-300"
+      className="h-10 bg-[#090b0f] border-b border-white/[0.08] flex items-center justify-between px-3 text-xs select-none relative z-50 text-slate-300"
     >
       <input
         type="file"
@@ -202,11 +203,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         className="hidden"
       />
 
-      {/* Left: App Logo & VS Code Style Text Menus */}
-      <div className="flex items-center space-x-0.5">
-        {/* App Title */}
-        <div className="flex items-center space-x-2 px-3 py-1 text-slate-200 font-semibold text-xs tracking-tight mr-1 border-r border-white/[0.08]">
-          <span className="w-2 h-2 rounded-full bg-blue-500 inline-block animate-pulse" />
+      {/* Left: App Title & Minimal Menus */}
+      <div className="flex items-center space-x-0.5 min-w-0">
+        <div className="flex items-center px-2.5 py-1 text-slate-100 font-semibold text-xs tracking-tight mr-1 border-r border-white/[0.08] whitespace-nowrap shrink-0">
           <span>AI Slide Builder</span>
         </div>
 
@@ -216,44 +215,44 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-file"
             onClick={() => handleMenuClick("file")}
             onMouseEnter={() => handleMenuHover("file")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer whitespace-nowrap ${
               openMenu === "file" ? "bg-white/[0.08] text-white" : ""
             }`}
           >
-            File
+            {isKo ? "파일" : "File"}
           </button>
           {openMenu === "file" && (
-            <div className="absolute top-full left-0 mt-1 w-60 bg-[#151921] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
+            <div className="absolute top-full left-0 mt-1 w-60 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
               <button
                 onClick={() => closeAndRun(onCreateNewDeck)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>New Presentation</span>
+                <span>{isKo ? "새 프레젠테이션" : "New Presentation"}</span>
               </button>
               <button
                 onClick={() => closeAndRun(onExportJson)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Save / Backup JSON</span>
-                <span className="text-[10px] text-slate-400 group-hover:text-blue-200 font-mono">Ctrl+S</span>
+                <span>{isKo ? "JSON 저장 / 백업" : "Save / Backup JSON"}</span>
+                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+S</span>
               </button>
               <button
                 onClick={() => {
                   setOpenMenu(null);
                   fileInputRef.current?.click();
                 }}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Open JSON...</span>
-                <span className="text-[10px] text-slate-400 group-hover:text-blue-200 font-mono">Ctrl+O</span>
+                <span>{isKo ? "JSON 열기..." : "Open JSON..."}</span>
+                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+O</span>
               </button>
 
               <button
                 onClick={() => closeAndRun(onOpenAiImport || (() => {}))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Import Document via AI...</span>
-                <span className="text-[10px] text-amber-300 font-mono">AI</span>
+                <span>{isKo ? "AI로 문서 가져오기..." : "Import Document via AI..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">AI</span>
               </button>
 
               <div className="my-1 border-t border-white/[0.08]" />
@@ -261,34 +260,36 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               {onOpenPdfExport && (
                 <button
                   onClick={() => closeAndRun(onOpenPdfExport)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>Export PDF...</span>
+                  <span>{isKo ? "PDF 내보내기..." : "Export PDF..."}</span>
                 </button>
               )}
               <button
                 id="btn-export-pptx"
                 disabled={Boolean(slideCtx.pptxExportProgress)}
                 onClick={() => closeAndRun(onExportPptx)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer disabled:opacity-50"
               >
-                <span className="whitespace-nowrap">Export as PowerPoint (.pptx)</span>
-                <span className="text-[10px] text-orange-300 font-mono">PPTX</span>
+                <span className="whitespace-nowrap">
+                  {isKo ? "PowerPoint 내보내기 (.pptx)" : "Export as PowerPoint (.pptx)"}
+                </span>
+                <span className="text-[10px] text-slate-400 font-mono">PPTX</span>
               </button>
               <button
                 onClick={() => closeAndRun(onPrint)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Print View</span>
-                <span className="text-[10px] text-slate-400 group-hover:text-blue-200 font-mono">Ctrl+P</span>
+                <span>{isKo ? "인쇄 보기" : "Print View"}</span>
+                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+P</span>
               </button>
 
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-blue-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-slate-200 font-medium"
               >
-                <span>Publish to Web & Embed...</span>
-                <span className="text-[10px] text-blue-400 font-mono">1-Click</span>
+                <span>{isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}</span>
+                <span className="text-[10px] text-blue-400 font-mono">Web</span>
               </button>
 
               <div className="my-1 border-t border-white/[0.08]" />
@@ -296,9 +297,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               {onOpenDriveSync && (
                 <button
                   onClick={() => closeAndRun(onOpenDriveSync)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>Google Drive Sync...</span>
+                  <span>{isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}</span>
                   {driveSyncConfig?.isConnected && (
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                   )}
@@ -306,18 +307,18 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               )}
               <button
                 onClick={() => closeAndRun(onShare)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Copy Share Link</span>
+                <span>{isKo ? "공유 링크 복사" : "Copy Share Link"}</span>
               </button>
 
               <div className="my-1 border-t border-white/[0.08]" />
 
               <button
                 onClick={() => closeAndRun(onResetDeck)}
-                className="w-full text-left px-3 py-1.5 hover:bg-rose-500/20 hover:text-rose-200 flex items-center justify-between text-rose-300 group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-rose-500/15 hover:text-rose-200 flex items-center justify-between text-rose-300 text-xs transition-colors cursor-pointer"
               >
-                <span>Reset to Master Plan</span>
+                <span>{isKo ? "기본 덱으로 초기화" : "Reset to Master Plan"}</span>
               </button>
             </div>
           )}
@@ -329,29 +330,29 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-edit"
             onClick={() => handleMenuClick("edit")}
             onMouseEnter={() => handleMenuHover("edit")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer whitespace-nowrap ${
               openMenu === "edit" ? "bg-white/[0.08] text-white" : ""
             }`}
           >
-            Edit
+            {isKo ? "편집" : "Edit"}
           </button>
           {openMenu === "edit" && (
-            <div className="absolute top-full left-0 mt-1 w-60 bg-[#151921] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
+            <div className="absolute top-full left-0 mt-1 w-56 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
               <button
                 onClick={() => closeAndRun(() => onUndo && onUndo())}
                 disabled={!canUndo}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Undo</span>
-                <span className="text-[10px] text-slate-400 group-hover:text-blue-200 font-mono">Ctrl+Z</span>
+                <span>{isKo ? "실행 취소" : "Undo"}</span>
+                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+Z</span>
               </button>
               <button
                 onClick={() => closeAndRun(() => onRedo && onRedo())}
                 disabled={!canRedo}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
               >
-                <span>Redo</span>
-                <span className="text-[10px] text-slate-400 group-hover:text-blue-200 font-mono">Ctrl+Y</span>
+                <span>{isKo ? "다시 실행" : "Redo"}</span>
+                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+Y</span>
               </button>
 
               <div className="my-1 border-t border-white/[0.08]" />
@@ -359,10 +360,10 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               {onOpenHistory && (
                 <button
                   onClick={() => closeAndRun(onOpenHistory)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>History</span>
-                  <span className="text-[10px] text-slate-400 font-mono">({pastCount})</span>
+                  <span>{isKo ? "편집 기록" : "History"}</span>
+                  <span className="text-[10px] text-slate-400 font-mono tabular-nums">({pastCount})</span>
                 </button>
               )}
             </div>
@@ -375,97 +376,96 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-ai"
             onClick={() => handleMenuClick("ai")}
             onMouseEnter={() => handleMenuHover("ai")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-all flex items-center space-x-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors flex items-center space-x-1 cursor-pointer whitespace-nowrap ${
               openMenu === "ai" ? "bg-white/[0.08] text-white" : ""
             }`}
           >
-            <span>AI Tools</span>
+            <span>{isKo ? "AI 도구" : "AI Tools"}</span>
           </button>
           {openMenu === "ai" && (
-            <div className="absolute top-full left-0 mt-1 w-64 bg-[#151921] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
+            <div className="absolute top-full left-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("aiPromptBar"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-amber-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer text-slate-100 font-medium"
               >
-                <span>Universal AI Prompt Launcher...</span>
-                <span className="text-[10px] text-amber-400/80 font-mono">⌘K</span>
+                <span>{isKo ? "통합 AI 프롬프트 실행..." : "Universal AI Prompt Launcher..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">⌘K</span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("ragDiffReview"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-blue-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Intranet RAG Auto-Pilot Diff...</span>
-                <span className="text-[10px] bg-blue-500/20 text-blue-300 px-1.5 py-0.5 rounded font-mono">
+                <span>{isKo ? "사내 RAG 수치 검토..." : "Intranet RAG Auto-Pilot Diff..."}</span>
+                <span className="text-[10px] text-blue-400 font-mono tabular-nums">
                   {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0
-                    ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length} Patches`
+                    ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length}`
                     : "RAG"}
                 </span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("constitution"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-amber-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Design Constitution & Governance...</span>
-                <span className="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-mono">
-                  {slideCtx.constitution?.enabled ? "Active" : "Off"}
+                <span>{isKo ? "디자인 거버넌스 규칙..." : "Design Constitution & Governance..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">
+                  {slideCtx.constitution?.enabled ? "ON" : "OFF"}
                 </span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("brandKit"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-sky-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Brand Kit & Corporate Styles...</span>
-                <span className="text-[10px] bg-sky-500/20 text-sky-300 px-1.5 py-0.5 rounded font-mono">
-                  {slideCtx.activeBrandKitId ? "Active" : `${slideCtx.brandKits.length}`}
+                <span>{isKo ? "브랜드 키트 및 기업 스타일..." : "Brand Kit & Corporate Styles..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono tabular-nums">
+                  {slideCtx.activeBrandKitId ? "ON" : `${slideCtx.brandKits.length}`}
                 </span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("aiSettings"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>AI Model & Local Ollama Settings...</span>
+                <span>{isKo ? "AI 모델 및 로컬 Ollama 설정..." : "AI Model & Local Ollama Settings..."}</span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("timelineAnimation"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-violet-300 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Component Animation Timeline...</span>
-                <span className="text-[10px] bg-violet-500/20 text-violet-300 px-1.5 py-0.5 rounded font-mono">Build-In</span>
+                <span>{isKo ? "요소 등장 애니메이션 설정..." : "Component Animation Timeline..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">Motion</span>
               </button>
               <div className="my-1 border-t border-white/[0.08]" />
               <button
                 onClick={() => closeAndRun(onOpenBatchTranslate)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Batch Translate All Slides...</span>
-                <span className="text-[10px] text-blue-300 font-mono">KO↔ID</span>
+                <span>{isKo ? "전체 슬라이드 일괄 번역..." : "Batch Translate All Slides..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">KO↔ID</span>
               </button>
               <button
                 onClick={() => closeAndRun(onApplySuggestion)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>Apply AI Improvements</span>
+                <span>{isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}</span>
               </button>
               <button
                 onClick={() => closeAndRun(onAutoSelectLayout)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>AI Recommend Layout</span>
+                <span>{isKo ? "AI 레이아웃 추천" : "AI Recommend Layout"}</span>
               </button>
               {onOpenThemeRecommender && (
                 <button
                   onClick={() => closeAndRun(onOpenThemeRecommender)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>AI Recommend Design Theme</span>
+                  <span>{isKo ? "AI 디자인 테마 추천" : "AI Recommend Design Theme"}</span>
                 </button>
               )}
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("themeSettings"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-amber-200 font-medium"
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>테마 설정 (한국의 사계 & B&W)...</span>
-                <span className="text-[10px] text-amber-400 font-mono">Theme</span>
+                <span>{isKo ? "테마 설정 (한국의 사계 & B&W)..." : "Theme Settings (Four Seasons & B&W)..."}</span>
               </button>
             </div>
           )}
@@ -477,26 +477,26 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-help"
             onClick={() => handleMenuClick("help")}
             onMouseEnter={() => handleMenuHover("help")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-all flex items-center space-x-1 cursor-pointer ${
+            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors flex items-center space-x-1 cursor-pointer whitespace-nowrap ${
               openMenu === "help" ? "bg-white/[0.08] text-white" : ""
             }`}
           >
-            <span>Help</span>
+            <span>{isKo ? "도움말" : "Help"}</span>
           </button>
           {openMenu === "help" && (
-            <div className="absolute top-full left-0 mt-1 w-48 bg-[#151921] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
+            <div className="absolute top-full left-0 mt-1 w-48 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
               {onOpenShortcuts && (
                 <button
                   onClick={() => closeAndRun(onOpenShortcuts)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.08] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>Keyboard Shortcuts</span>
+                  <span>{isKo ? "키보드 단축키" : "Keyboard Shortcuts"}</span>
                 </button>
               )}
               <div className="my-1 border-t border-white/[0.08]" />
               <div className="px-3 py-1.5 text-[11px] text-slate-400">
                 <div className="font-semibold text-slate-200">AI Slide Builder</div>
-                <div>v1.0.0 (KIND 2026 Edition)</div>
+                <div>v1.0.0</div>
               </div>
             </div>
           )}
@@ -504,39 +504,46 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
       </div>
 
       {/* Center: Slide Position Indicator */}
-      <div className="hidden 2xl:flex items-center space-x-2 text-slate-400 font-mono text-[11px] whitespace-nowrap shrink-0">
-        <span>Slide {activeSlideIndex + 1} of {totalSlides}</span>
+      <div className="hidden 2xl:flex items-center space-x-2 text-slate-400 font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0">
+        <span>
+          {isKo
+            ? `슬라이드 ${activeSlideIndex + 1} / ${totalSlides}`
+            : `Slide ${activeSlideIndex + 1} / ${totalSlides}`}
+        </span>
       </div>
 
       {/* Right: Quick Action Present Button & Panel Toggles */}
-      <div className="flex items-center space-x-1.5">
-        {/* Design Constitution Status Badge */}
+      <div className="flex items-center space-x-1.5 shrink-0">
+        {/* Design Constitution Status */}
         {slideCtx.constitution?.enabled && (
           <button
             id="nav-badge-constitution"
             onClick={() => modalCtx.openModal("constitution")}
-            className="flex items-center space-x-1.5 px-2.5 py-1 bg-amber-950/50 hover:bg-amber-900/70 border border-amber-500/40 rounded-md text-amber-300 hover:text-white transition cursor-pointer text-[11px] font-medium shadow-sm animate-fadeIn whitespace-nowrap shrink-0"
+            className="hidden lg:flex items-center space-x-1 px-2 py-1 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-300 hover:text-white transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0"
             title={
               slideCtx.constitution.attachedFileName
-                ? `⚖️ Constitution Active (${slideCtx.constitution.attachedFileName})`
-                : `⚖️ Design Constitution Active: ${slideCtx.constitution.rulesText.slice(0, 80)}`
+                ? `Design Constitution Active (${slideCtx.constitution.attachedFileName})`
+                : `Design Constitution Active: ${slideCtx.constitution.rulesText.slice(0, 80)}`
             }
           >
-            <span className="text-xs">⚖️</span>
-            <span className="font-semibold tracking-tight">Constitution Active</span>
+            <span>{isKo ? "디자인 규칙" : "Rules"}</span>
           </button>
         )}
 
-        {/* RAG Auto-Pilot Diff Pill Badge */}
+        {/* RAG Auto-Pilot Diff */}
         {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
           <button
             id="nav-btn-rag-diff-pill"
             onClick={() => modalCtx.openModal("ragDiffReview")}
-            className="flex items-center space-x-1.5 px-2.5 py-1 bg-blue-950/60 hover:bg-blue-900/80 border border-blue-500/40 rounded-md text-blue-300 hover:text-white transition cursor-pointer text-[11px] font-medium shadow-sm animate-pulse"
-            title="Intranet RAG Auto-Pilot: 최신 참조 문서와의 수치 차이 검토"
+            className="flex items-center space-x-1 px-2 py-1 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-200 hover:text-white transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
+            title={
+              isKo
+                ? "Intranet RAG Auto-Pilot: 최신 참조 문서와의 수치 차이 검토"
+                : "Intranet RAG Auto-Pilot: Review numeric diffs"
+            }
           >
             <Sparkles className="w-3 h-3 text-blue-400" />
-            <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length} Patches</span>
+            <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length}</span>
           </button>
         )}
 
@@ -545,7 +552,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           <button
             id="nav-btn-drivesync"
             onClick={() => onOpenDriveSync && onOpenDriveSync()}
-            className="flex items-center justify-center p-1.5 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/40 rounded-md text-emerald-400 transition cursor-pointer relative"
+            className="flex items-center justify-center p-1.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-300 hover:text-white transition-colors cursor-pointer relative shrink-0"
             title={driveSyncConfig.fileName ? `Google Drive: ${driveSyncConfig.fileName}` : "Google Drive Connected"}
             aria-label="Google Drive Sync Status"
           >
@@ -554,18 +561,18 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           </button>
         )}
 
-        {/* Save Status Badge (Icon only) */}
+        {/* Save Status Icon */}
         <div
           id="nav-status-save"
-          className="flex items-center justify-center p-1.5 bg-white/[0.04] border border-white/[0.08] rounded-md text-slate-300 select-none"
+          className="flex items-center justify-center p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-md text-slate-400 select-none shrink-0"
           title={
             saveStatus === "saving"
-              ? "Saving..."
+              ? isKo ? "저장 중..." : "Saving..."
               : saveStatus === "saved"
               ? lastSavedAt
-                ? `Saved (${new Date(lastSavedAt).toLocaleTimeString()})`
-                : "Saved"
-              : "Save Error"
+                ? `${isKo ? "저장됨" : "Saved"} (${new Date(lastSavedAt).toLocaleTimeString()})`
+                : isKo ? "저장됨" : "Saved"
+              : isKo ? "저장 오류" : "Save Error"
           }
           aria-label="Save Status"
         >
@@ -573,17 +580,27 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             <RefreshCw className="w-3.5 h-3.5 text-blue-400 animate-spin" />
           )}
           {saveStatus === "saved" && (
-            <Check className="w-3.5 h-3.5 text-emerald-400" />
+            <Check className="w-3.5 h-3.5 text-slate-400" />
           )}
           {saveStatus === "error" && (
             <RefreshCw className="w-3.5 h-3.5 text-rose-400" />
           )}
         </div>
 
-        <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
+        {/* Compact Language Switch (KO / EN) */}
+        <button
+          type="button"
+          id="nav-btn-lang-toggle"
+          onClick={() => onLanguageChange(isKo ? "en" : "ko")}
+          className="px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-mono text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          title={isKo ? "Switch UI to English" : "한국어 UI로 전환"}
+          aria-label={isKo ? "Switch UI to English" : "한국어 UI로 전환"}
+        >
+          {isKo ? "KO" : "EN"}
+        </button>
 
         {/* Screen Zoom & Canvas Controls */}
-        <div className="flex items-center space-x-0.5 bg-white/[0.04] border border-white/[0.08] rounded-md px-1 py-0.5 text-xs text-slate-300 font-mono select-none">
+        <div className="flex items-center space-x-0.5 bg-white/[0.03] border border-white/[0.08] rounded-md px-1 py-0.5 text-xs text-slate-300 font-mono select-none shrink-0">
           <button
             type="button"
             id="btn-zoom-out"
@@ -591,9 +608,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               slideCtx.setIsAutoFit(false);
               onZoomChange((z: number) => Math.max(z - 10, 50));
             }}
-            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition cursor-pointer"
-            title="Zoom Out"
-            aria-label="Zoom Out"
+            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition-colors cursor-pointer"
+            title={isKo ? "축소" : "Zoom Out"}
+            aria-label={isKo ? "축소" : "Zoom Out"}
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -605,9 +622,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               slideCtx.setIsAutoFit(false);
               onZoomChange(100);
             }}
-            className="px-1.5 py-0.5 hover:bg-white/[0.08] rounded text-[11px] text-slate-300 hover:text-white transition cursor-pointer text-center min-w-[38px] tabular-nums"
-            title="Reset to 100%"
-            aria-label="Reset to 100%"
+            className="px-1.5 py-0.5 hover:bg-white/[0.08] rounded text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer text-center min-w-[38px] tabular-nums"
+            title={isKo ? "100%로 초기화" : "Reset to 100%"}
+            aria-label={isKo ? "100%로 초기화" : "Reset to 100%"}
           >
             {canvasZoom}%
           </button>
@@ -619,9 +636,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               slideCtx.setIsAutoFit(false);
               onZoomChange((z: number) => Math.min(z + 10, 140));
             }}
-            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition cursor-pointer"
-            title="Zoom In"
-            aria-label="Zoom In"
+            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition-colors cursor-pointer"
+            title={isKo ? "확대" : "Zoom In"}
+            aria-label={isKo ? "확대" : "Zoom In"}
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -635,33 +652,33 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               slideCtx.setIsAutoFit(true);
               slideCtx.recalculateAutoFit();
               slideCtx.triggerToast(
-                language === "ko" ? "화면 맞춤(Auto Fit) 활성화" : "Fit to Screen Enabled"
+                isKo ? "화면 맞춤(Auto Fit) 활성화" : "Fit to Screen Enabled"
               );
             }}
-            className={`px-1.5 py-0.5 flex items-center space-x-1 rounded text-[11px] transition cursor-pointer ${
+            className={`px-1.5 py-0.5 flex items-center space-x-1 rounded text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
               slideCtx.isAutoFit
-                ? "bg-blue-600/30 text-blue-300 font-medium border border-blue-500/30"
+                ? "bg-blue-600/20 text-blue-300 font-medium border border-blue-500/35"
                 : "hover:bg-white/[0.08] text-slate-400 hover:text-white"
             }`}
-            title="Fit to Screen"
-            aria-label="Fit to Screen"
+            title={isKo ? "화면에 맞추기" : "Fit to Screen"}
+            aria-label={isKo ? "화면에 맞추기" : "Fit to Screen"}
           >
             <Maximize className="w-3 h-3" />
-            <span className="hidden sm:inline">Fit</span>
+            <span className="hidden sm:inline">{isKo ? "맞춤" : "Fit"}</span>
           </button>
         </div>
-
-        <div className="w-px h-3.5 bg-white/[0.08] mx-0.5" />
 
         {/* Toggle Left Sidebar (Icon only) */}
         <button
           id="nav-btn-toggle-left-panel"
           onClick={onToggleLeftPanel}
-          className={`p-1.5 rounded-md hover:bg-white/[0.08] transition cursor-pointer ${
-            showLeftPanel ? "text-blue-400 bg-white/[0.08]" : "text-slate-400 hover:text-white"
+          className={`p-1.5 rounded-md border transition-colors cursor-pointer shrink-0 ${
+            showLeftPanel
+              ? "text-white bg-white/[0.08] border-white/[0.12]"
+              : "text-slate-400 hover:text-white bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.07]"
           }`}
-          title="Toggle Left Panel"
-          aria-label="Toggle Left Panel"
+          title={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
+          aria-label={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
         >
           <PanelLeft className="w-3.5 h-3.5" />
         </button>
@@ -670,16 +687,20 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         <button
           id="nav-btn-collab"
           onClick={() => modalCtx.openModal("collab")}
-          className={`flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition cursor-pointer ${
-            collab.isConnected
-              ? "bg-emerald-950/50 hover:bg-emerald-900/60 border-emerald-500/40 text-emerald-300"
-              : "bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.08] text-slate-400"
-          }`}
-          title={`실시간 다자 협업 (Room: ${collab.roomId}, ${collab.users.length + 1}명 접속 중). 클릭하여 협업 설정.`}
+          className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
+          title={
+            isKo
+              ? `실시간 협업 (Room: ${collab.roomId}, ${collab.users.length + 1}명 접속)`
+              : `Live Collaboration (Room: ${collab.roomId}, ${collab.users.length + 1} online)`
+          }
         >
-          <span className={`w-1.5 h-1.5 rounded-full ${collab.isConnected ? "bg-emerald-400 animate-pulse" : "bg-slate-500"}`} />
-          <Users className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Live</span>
+          <span
+            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+              collab.isConnected ? "bg-emerald-400" : "bg-slate-500"
+            }`}
+          />
+          <Users className="w-3.5 h-3.5 text-slate-400" />
+          <span className="hidden xl:inline">{isKo ? "협업" : "Live"}</span>
           <span>({collab.users.length + 1})</span>
         </button>
 
@@ -688,31 +709,35 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           id="nav-btn-theme-settings"
           type="button"
           onClick={() => modalCtx.openModal("themeSettings")}
-          className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-          title={`테마 설정: ${currentTheme.name} (한국의 사계 봄·여름·가을·겨울 & Black & White)`}
-          aria-label="테마 설정"
+          className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          title={
+            isKo
+              ? `테마 설정: ${currentTheme.name} (한국의 사계 & Black & White)`
+              : `Themes: ${currentTheme.name} (Korean Four Seasons & B&W)`
+          }
+          aria-label={isKo ? "테마 설정" : "Theme Settings"}
         >
           <span
-            className="w-2.5 h-2.5 rounded-sm border border-white/30 shrink-0"
+            className="w-2.5 h-2.5 rounded-sm border border-white/25 shrink-0"
             style={{ backgroundColor: currentTheme.accentColor }}
           />
-          <span>테마 설정</span>
+          <span>{isKo ? "테마 설정" : "Themes"}</span>
         </button>
 
         {/* Quick Brand Kit Manager Button */}
         <button
           id="nav-btn-brand-kit"
           onClick={() => modalCtx.openModal("brandKit")}
-          className={`flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition cursor-pointer whitespace-nowrap shrink-0 ${
+          className={`flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
             slideCtx.activeBrandKitId
-              ? "bg-sky-950/50 hover:bg-sky-900/60 border-sky-500/40 text-sky-300"
-              : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-slate-300 hover:text-white"
+              ? "bg-white/[0.08] border-white/[0.16] text-white"
+              : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-300 hover:text-white"
           }`}
-          title="Brand Kit Manager (Colors, Google Fonts & Logo Watermark)"
-          aria-label="Brand Kit Manager"
+          title={isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
+          aria-label={isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
         >
-          <Palette className="w-3.5 h-3.5 text-sky-400" />
-          <span className="hidden xl:inline">Brand Kit</span>
+          <Palette className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+          <span className="hidden xl:inline">{isKo ? "브랜드 키트" : "Brand Kit"}</span>
         </button>
 
         <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
@@ -727,26 +752,26 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("account");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-blue-500/35 bg-blue-950/40 hover:bg-blue-900/60 text-blue-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-              title={`내 계정 (${auth.user?.displayName || ""} · @${auth.user?.username || ""})`}
-              aria-label="내 계정"
+              className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={`${isKo ? "내 계정" : "My Account"} (${auth.user?.displayName || ""} · @${auth.user?.username || ""})`}
+              aria-label={isKo ? "내 계정" : "My Account"}
             >
-              <User className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-              <span>내 계정</span>
+              <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{isKo ? "내 계정" : "My Account"}</span>
             </button>
             <button
               id="nav-btn-logout"
               type="button"
               onClick={async () => {
                 await auth.logout();
-                slideCtx.triggerToast("로그아웃되었습니다.");
+                slideCtx.triggerToast(isKo ? "로그아웃되었습니다." : "Signed out.");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.04] hover:bg-rose-500/20 hover:border-rose-500/40 text-slate-300 hover:text-rose-200 transition cursor-pointer whitespace-nowrap shrink-0"
-              title="로그아웃"
-              aria-label="로그아웃"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-rose-500/15 hover:border-rose-500/35 text-slate-300 hover:text-rose-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={isKo ? "로그아웃" : "Sign Out"}
+              aria-label={isKo ? "로그아웃" : "Sign Out"}
             >
               <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>로그아웃</span>
+              <span>{isKo ? "로그아웃" : "Sign Out"}</span>
             </button>
           </>
         ) : (
@@ -758,12 +783,12 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("register");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-emerald-500/35 bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-              title="로컬 계정 만들기"
-              aria-label="로컬 계정 만들기"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={isKo ? "로컬 계정 만들기" : "Create Account"}
+              aria-label={isKo ? "로컬 계정 만들기" : "Create Account"}
             >
-              <UserPlus className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
-              <span>로컬 계정 만들기</span>
+              <UserPlus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{isKo ? "로컬 계정 만들기" : "Create Account"}</span>
             </button>
             <button
               id="nav-btn-login"
@@ -772,12 +797,12 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("login");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-blue-500/35 bg-blue-950/40 hover:bg-blue-900/60 text-blue-200 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-              title="로그인"
-              aria-label="로그인"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title={isKo ? "로그인" : "Sign In"}
+              aria-label={isKo ? "로그인" : "Sign In"}
             >
-              <LogIn className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-              <span>로그인</span>
+              <LogIn className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <span>{isKo ? "로그인" : "Sign In"}</span>
             </button>
           </>
         )}
@@ -786,9 +811,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         <button
           id="nav-btn-publish"
           onClick={() => modalCtx.openModal("webPublish")}
-          className="p-1.5 rounded-md hover:bg-white/[0.08] text-blue-400 hover:text-blue-300 transition cursor-pointer border border-blue-500/30 bg-blue-950/30"
-          title="Publish to Web & Embed..."
-          aria-label="Publish to Web & Embed"
+          className="p-1.5 rounded-md bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer border border-white/[0.08] shrink-0"
+          title={isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
+          aria-label={isKo ? "웹 게시 및 임베드" : "Publish to Web & Embed"}
         >
           <Globe className="w-3.5 h-3.5" />
         </button>
@@ -797,22 +822,23 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         <button
           id="nav-btn-timeline"
           onClick={() => modalCtx.openModal("timelineAnimation")}
-          className="p-1.5 rounded-md hover:bg-white/[0.08] text-violet-400 hover:text-violet-300 transition cursor-pointer border border-violet-500/30 bg-violet-950/30"
-          title="Slide Component Animation & Timeline"
-          aria-label="Slide Component Animation & Timeline"
+          className="p-1.5 rounded-md bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer border border-white/[0.08] shrink-0"
+          title={isKo ? "요소 등장 애니메이션 설정" : "Slide Component Animation"}
+          aria-label={isKo ? "요소 등장 애니메이션 설정" : "Slide Component Animation"}
         >
           <Sliders className="w-3.5 h-3.5" />
         </button>
 
-        {/* Start Presentation Button (Icon only, 1 Function 1 Button) */}
+        {/* Start Presentation Button (Sole Dominant Primary CTA) */}
         <button
           id="nav-btn-start-presentation"
           onClick={onStartPresentation}
-          className="p-1.5 rounded-md bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm cursor-pointer"
-          title="Start Presentation (F5)"
-          aria-label="Start Presentation (F5)"
+          className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+          title={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
+          aria-label={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
         >
-          <Play className="w-3.5 h-3.5 fill-current" />
+          <Play className="w-3 h-3 fill-current shrink-0" />
+          <span className="hidden sm:inline">{isKo ? "발표" : "Present"}</span>
         </button>
       </div>
     </header>

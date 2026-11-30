@@ -202,11 +202,11 @@ export const BrandKitModal: React.FC = () => {
         role="dialog"
         aria-modal="true"
         aria-label="Brand Kit Manager"
-        className="bg-[#10141e] border border-white/[0.1] rounded-2xl w-full max-w-5xl max-h-[90vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
+        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-5xl max-h-[90vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#141925] border-b border-white/[0.08] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-6 py-4 bg-[#121620] border-b border-white/[0.08] flex items-center justify-between gap-4 shrink-0">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-white tracking-tight truncate">
               {isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
@@ -231,12 +231,12 @@ export const BrandKitModal: React.FC = () => {
         {/* Main 2-Pane Body */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Left Rail: Saved Brand Kits */}
-          <aside className="w-full md:w-64 bg-[#0c1018] border-b md:border-b-0 md:border-r border-white/[0.08] p-4 flex flex-col gap-3 shrink-0 overflow-y-auto custom-scrollbar">
+          <aside className="w-full md:w-64 bg-[#0a0d13] border-b md:border-b-0 md:border-r border-white/[0.08] p-4 flex flex-col gap-3 shrink-0 overflow-y-auto custom-scrollbar">
             <button
               type="button"
               id="btn-new-brand-kit"
               onClick={handleCreateNew}
-              className="w-full py-2 px-3 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/35 text-blue-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+              className="w-full py-2 px-3 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-slate-200 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{isKo ? "새 브랜드 키트" : "New Brand Kit"}</span>
@@ -682,7 +682,7 @@ export const BrandKitModal: React.FC = () => {
                     style={{ backgroundColor: draft.primaryColor }}
                   />
                   <span
-                    className="text-[10px] font-semibold uppercase tracking-wider"
+                    className="text-[11px] font-medium"
                     style={{ color: isLightPreview ? "#475569" : "#94a3b8" }}
                   >
                     {previewSlideType === "title" ? "Executive Cover" : "Strategic Summary"}
@@ -738,7 +738,7 @@ export const BrandKitModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#141925] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-3.5 bg-[#121620] border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div>
             {activeBrandKitId && (
               <button

@@ -28,7 +28,8 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   highlightedField,
   onHighlightedFieldChange,
 }) => {
-  const { constitution } = useSlideContext();
+  const { constitution, language } = useSlideContext();
+  const isKo = language === "ko";
   const [rawMarkdown, setRawMarkdown] = useState<string>("");
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -288,7 +289,11 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   const handleGenerateAiSlides = async () => {
     if (!rawMarkdown.trim()) return;
     setIsGenerating(true);
-    setStatusMessage("AI가 텍스트를 분석하고 최적 레이아웃을 생성 중입니다...");
+    setStatusMessage(
+      isKo
+        ? "AI가 텍스트를 분석하고 최적 레이아웃을 생성 중입니다..."
+        : "Analyzing content and generating optimal layouts..."
+    );
     setStatusType("info");
 
     try {
@@ -306,10 +311,18 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
         }
 
         if (data.isFallback) {
-          setStatusMessage(`할당량 초과로 일반 파싱 모드로 ${data.slides.length}개의 슬라이드가 생성되었습니다.`);
+          setStatusMessage(
+            isKo
+              ? `할당량 초과로 일반 파싱 모드로 ${data.slides.length}개의 슬라이드가 생성되었습니다.`
+              : `Generated ${data.slides.length} slides using standard parser fallback.`
+          );
           setStatusType("warning");
         } else {
-          setStatusMessage(`성공적으로 ${data.slides.length}개의 AI 슬라이드가 자동 생성되었습니다!`);
+          setStatusMessage(
+            isKo
+              ? `성공적으로 ${data.slides.length}개의 AI 슬라이드가 생성되었습니다.`
+              : `Successfully generated ${data.slides.length} AI slides.`
+          );
           setStatusType("info");
         }
         setTimeout(() => {
@@ -317,11 +330,17 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           setStatusType("info");
         }, 5000);
       } else {
-        setStatusMessage("슬라이드 생성 실패: 올바른 응답을 받지 못했습니다.");
+        setStatusMessage(
+          isKo
+            ? "슬라이드 생성 실패: 올바른 응답을 받지 못했습니다."
+            : "Failed to generate slides: invalid response."
+        );
         setStatusType("error");
       }
     } catch (err: any) {
-      setStatusMessage("오류 발생: " + (err?.message || "AI 파싱 실패"));
+      setStatusMessage(
+        (isKo ? "오류 발생: " : "Error: ") + (err?.message || (isKo ? "AI 파싱 실패" : "AI parsing failed"))
+      );
       setStatusType("error");
     } finally {
       setIsGenerating(false);
@@ -358,9 +377,9 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
                   key={num}
                   onClick={() => handleGutterLineClick(num)}
                   style={{ height: `${rowHeight}px` }}
-                  className={`w-full pr-1.5 flex items-start justify-end font-semibold cursor-pointer select-none box-border border-r-2 ${
+                  className={`w-full pr-1.5 flex items-start justify-end font-medium cursor-pointer select-none box-border border-r-2 tabular-nums ${
                     isActive
-                      ? "text-sky-400 bg-sky-500/10 font-bold border-sky-400"
+                      ? "text-slate-200 bg-white/[0.04] font-semibold border-white/30"
                       : "border-transparent hover:text-slate-300"
                   }`}
                 >
@@ -460,16 +479,16 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           id="btn-generate-ai-slides"
           onClick={handleGenerateAiSlides}
           disabled={isGenerating || !rawMarkdown.trim()}
-          className="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-medium text-xs shadow-sm flex items-center justify-center space-x-2 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-          title="Generate AI Layout"
-          aria-label="Generate AI Layout"
+          className="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] text-slate-100 font-medium text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+          title={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
+          aria-label={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
         >
           {isGenerating ? (
-            <RefreshCw className="w-4 h-4 animate-spin" />
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-400" />
           ) : (
             <>
-              <Wand2 className="w-4 h-4 text-amber-300" />
-              <span>AI 슬라이드 생성 및 업데이트</span>
+              <Wand2 className="w-3.5 h-3.5 text-slate-300" />
+              <span>{isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}</span>
             </>
           )}
         </button>

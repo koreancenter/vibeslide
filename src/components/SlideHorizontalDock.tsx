@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { SlideData } from "../types";
-import { Plus, Trash2, Copy, GripVertical, ChevronDown, ChevronUp, Layers, BookmarkPlus, ArrowLeft, ArrowRight } from "lucide-react";
+import { Plus, Trash2, Copy, GripVertical, ChevronDown, ChevronUp, Layers, BookmarkPlus, ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { renderLayoutMiniWireframe } from "./editor/wireframeHelpers";
 import { getJapaneseFallbackText } from "../utils/translationDictionary";
@@ -29,7 +29,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
   language = "en",
   onToggleCollapse,
 }) => {
-  const { setSaveTemplateTargetIndex } = useSlideContext();
+  const { setSaveTemplateTargetIndex, isAnimationTimelineOpen, setIsAnimationTimelineOpen } = useSlideContext();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
@@ -79,26 +79,40 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
 
   if (isCollapsed) {
     return (
-      <div className="h-8 bg-[#0c0e14] border-t border-white/[0.08] px-3 flex items-center justify-between text-xs text-slate-400 shrink-0 select-none z-20">
+      <div className="h-8 bg-[#090b0f] border-t border-white/[0.08] px-3 flex items-center justify-between text-xs text-slate-400 shrink-0 select-none z-20">
         <button
           type="button"
           onClick={handleToggle}
           className="flex items-center space-x-2 text-slate-300 hover:text-white transition-colors cursor-pointer"
         >
-          <Layers className="w-3.5 h-3.5 text-blue-400" />
-          <span className="font-medium text-[11px] tracking-wide">
-            {isKo ? "슬라이드 관리" : "Slide Management"} ({slides.length})
+          <Layers className="w-3.5 h-3.5 text-slate-400" />
+          <span className="font-medium text-[11px] tracking-tight">
+            {isKo ? "슬라이드 관리" : "Slide Management"}
           </span>
-          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-white/[0.06] text-slate-300">
-            #{activeSlideIndex + 1}
+          <span className="text-[10px] font-mono tabular-nums text-slate-400">
+            {activeSlideIndex + 1} / {slides.length}
           </span>
         </button>
 
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1.5">
+          <button
+            type="button"
+            id="btn-dock-toggle-timeline"
+            onClick={() => setIsAnimationTimelineOpen((v) => !v)}
+            className={`flex items-center space-x-1 px-2 py-0.5 rounded transition-colors cursor-pointer text-[11px] whitespace-nowrap ${
+              isAnimationTimelineOpen
+                ? "bg-blue-600/20 text-blue-300"
+                : "hover:bg-white/[0.08] text-slate-400 hover:text-white"
+            }`}
+            title={isKo ? "애니메이션 타임라인 열기/닫기" : "Toggle Animation Timeline"}
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{isKo ? "타임라인" : "Timeline"}</span>
+          </button>
           <button
             type="button"
             onClick={onAddSlide}
-            className="p-1 hover:bg-white/[0.08] rounded text-slate-300 hover:text-blue-400 transition cursor-pointer"
+            className="p-1 hover:bg-white/[0.08] rounded text-slate-300 hover:text-white transition-colors cursor-pointer"
             title={isKo ? "슬라이드 추가" : "Add Slide"}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -106,10 +120,10 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
           <button
             type="button"
             onClick={handleToggle}
-            className="flex items-center space-x-1 px-2 py-0.5 rounded hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer text-[11px]"
+            className="flex items-center space-x-1 px-2 py-0.5 rounded hover:bg-white/[0.08] text-slate-400 hover:text-white transition-colors cursor-pointer text-[11px]"
             title={isKo ? "독 펼치기" : "Expand Dock"}
           >
-            <span>{isKo ? "펼치기" : "Show Dock"}</span>
+            <span>{isKo ? "펼치기" : "Show"}</span>
             <ChevronUp className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -118,24 +132,24 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
   }
 
   return (
-    <div className="bg-[#0c0e14]/95 backdrop-blur-md border-t border-white/[0.08] px-3.5 pt-2 pb-2.5 flex flex-col shrink-0 select-none z-20 transition-all">
+    <div className="bg-[#090b0f] border-t border-white/[0.08] px-3.5 pt-2 pb-2.5 flex flex-col shrink-0 select-none z-20 transition-all">
       {/* Top Header of Dock */}
       <div className="flex items-center justify-between pb-2">
         <div className="flex items-center space-x-2.5">
           <div className="flex items-center space-x-1.5">
-            <Layers className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-[11px] font-semibold tracking-wide text-slate-200">
+            <Layers className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-[11px] font-semibold tracking-tight text-slate-200">
               {isKo ? "슬라이드 관리" : "Slide Management"}
             </span>
           </div>
 
-          <div className="flex items-center space-x-1 text-[10px] font-mono text-slate-400 bg-white/[0.04] border border-white/[0.08] px-2 py-0.5 rounded-md">
-            <span className="text-blue-400 font-semibold">{activeSlideIndex + 1}</span>
-            <span>/</span>
+          <span className="text-[11px] font-mono tabular-nums text-slate-400">
+            <span className="text-slate-100 font-semibold">{activeSlideIndex + 1}</span>
+            <span className="mx-0.5 text-slate-600">/</span>
             <span>{slides.length}</span>
-          </div>
+          </span>
 
-          <span className="text-[10px] text-slate-400 hidden sm:inline">
+          <span className="text-[10px] text-slate-500 hidden sm:inline">
             {isKo ? "· 드래그하여 순서 변경" : "· Drag to reorder"}
           </span>
         </div>
@@ -144,8 +158,23 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
         <div className="flex items-center space-x-1.5">
           <button
             type="button"
+            id="btn-dock-toggle-timeline"
+            onClick={() => setIsAnimationTimelineOpen((v) => !v)}
+            className={`px-2 py-1 rounded-md border text-[11px] font-medium flex items-center space-x-1 transition-colors cursor-pointer whitespace-nowrap ${
+              isAnimationTimelineOpen
+                ? "bg-blue-600/20 border-blue-500/40 text-blue-300"
+                : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-300 hover:text-white"
+            }`}
+            title={isKo ? "애니메이션 타임라인 열기/닫기" : "Toggle Animation Timeline"}
+          >
+            <Sparkles className="w-3 h-3" />
+            <span>{isKo ? "타임라인" : "Timeline"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onAddSlide}
-            className="px-2.5 py-1 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-400 hover:text-blue-300 rounded-md transition text-xs font-medium flex items-center space-x-1 cursor-pointer active:scale-95 shadow-sm"
+            className="px-2.5 py-1 bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-slate-200 hover:text-white rounded-md transition-colors text-xs font-medium flex items-center space-x-1 cursor-pointer active:scale-95 whitespace-nowrap"
             title={isKo ? "슬라이드 추가" : "Add Slide"}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -155,7 +184,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
           <button
             type="button"
             onClick={() => onDuplicateSlide(activeSlideIndex)}
-            className="p-1.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white rounded-md transition flex items-center justify-center cursor-pointer active:scale-95"
+            className="p-1.5 bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-slate-300 hover:text-white rounded-md transition-colors flex items-center justify-center cursor-pointer active:scale-95"
             title={isKo ? "현재 슬라이드 복제" : "Duplicate Active Slide"}
           >
             <Copy className="w-3.5 h-3.5" />
@@ -169,9 +198,9 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
               }
             }}
             disabled={slides.length <= 1}
-            className={`p-1.5 rounded-md transition flex items-center justify-center border shadow-sm active:scale-95 ${
+            className={`p-1.5 rounded-md transition-colors flex items-center justify-center border active:scale-95 ${
               slides.length > 1
-                ? "bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-400 hover:text-red-300 cursor-pointer"
+                ? "bg-white/[0.03] hover:bg-rose-500/15 border-white/[0.08] hover:border-rose-500/35 text-slate-400 hover:text-rose-300 cursor-pointer"
                 : "bg-white/[0.02] border-white/[0.05] text-slate-600 cursor-not-allowed opacity-40"
             }`}
             title={isKo ? "현재 슬라이드 삭제" : "Delete Active Slide"}
@@ -179,12 +208,12 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
             <Trash2 className="w-3.5 h-3.5" />
           </button>
 
-          <div className="w-[1px] h-3.5 bg-white/[0.1] mx-0.5" />
+          <div className="w-[1px] h-3.5 bg-white/[0.08] mx-0.5" />
 
           <button
             type="button"
             onClick={handleToggle}
-            className="p-1 hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 rounded-md transition cursor-pointer"
+            className="p-1 hover:bg-white/[0.08] text-slate-400 hover:text-slate-200 rounded-md transition-colors cursor-pointer"
             title={isKo ? "독 접기" : "Collapse Dock"}
           >
             <ChevronDown className="w-3.5 h-3.5" />

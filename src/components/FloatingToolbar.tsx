@@ -14,6 +14,7 @@ import {
   Check,
   Send,
 } from "lucide-react";
+import { useModalContext } from "../context/ModalContext";
 
 export interface PolishElementCallbackParams {
   selectedText: string;
@@ -42,6 +43,8 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   onPolishElement,
   currentTone = "quiet-luxury",
 }) => {
+  const { activeModals } = useModalContext();
+  const hasOpenModal = activeModals.size > 0;
   const [position, setPosition] = useState<{ top: number; left: number; placeAbove: boolean } | null>(null);
   const [showColorPicker, setShowColorPicker] = useState(false);
 
@@ -208,7 +211,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
     }
   };
 
-  if (!position) return null;
+  if (!position || hasOpenModal) return null;
 
   const colors = ["#ffffff", "#000000", "#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6"];
 
@@ -227,7 +230,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
   return createPortal(
     <div
-      className="fixed z-[9999] animate-in fade-in zoom-in-95 duration-150 select-none pointer-events-auto"
+      className="fixed z-30 animate-in fade-in zoom-in-95 duration-150 select-none pointer-events-auto"
       style={{
         top: `${position.top}px`,
         left: `${position.left}px`,
@@ -241,18 +244,16 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       {/* 1. COMPACT INLINE AI POLISH INPUT BAR */}
       {isAiPolishOpen ? (
         <div
-          className="bg-[#0f141d]/95 backdrop-blur-xl border border-slate-700/70 shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-xl p-3 text-slate-200 text-xs w-[360px] sm:w-[420px] transition-all duration-150 ring-1 ring-violet-500/20"
+          className="bg-[#121620]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-xl p-3 text-slate-200 text-xs w-[360px] sm:w-[420px] transition-all duration-150"
           onMouseDown={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-1.5">
-              <div className="w-5 h-5 rounded-md bg-gradient-to-tr from-violet-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shadow-violet-500/30">
-                <Sparkles className="w-3 h-3" />
-              </div>
-              <span className="font-semibold text-slate-100 text-xs tracking-tight">AI Polish Element</span>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-violet-500/15 border border-violet-500/30 text-violet-300">
-                {getFieldBadgeLabel()}
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-3.5 h-3.5 text-blue-400" />
+              <span className="font-semibold text-slate-100 text-xs tracking-tight">AI 다듬기</span>
+              <span className="text-[11px] font-mono text-slate-400">
+                · {getFieldBadgeLabel()}
               </span>
             </div>
 
@@ -267,7 +268,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
           {/* Selected Quote Preview */}
           {targetInfo?.selectedText && (
-            <div className="mb-2 px-2 py-1 rounded bg-slate-900/60 border border-white/[0.06] text-[11px] text-slate-300 italic truncate border-l-2 border-l-violet-400">
+            <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-[#0b0e16] border border-white/[0.06] text-[11px] text-slate-300 italic truncate">
               "{targetInfo.selectedText}"
             </div>
           )}
@@ -287,12 +288,12 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               }}
               placeholder="요청사항 (예: 더 간결하게, 임원 보고 어조로, 수치 강조)..."
               disabled={isPolishing}
-              className="w-full bg-slate-950/80 border border-white/[0.12] focus:border-violet-500/80 focus:ring-1 focus:ring-violet-500/50 rounded-lg pl-3 pr-20 py-2 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition"
+              className="w-full bg-[#0a0d14] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-3 pr-20 py-2 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition"
             />
             <button
               onClick={() => handleSubmitPolish()}
               disabled={isPolishing}
-              className="absolute right-1 px-3 py-1.5 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-medium rounded-md text-[11px] flex items-center space-x-1 transition shadow-sm disabled:opacity-50 cursor-pointer"
+              className="absolute right-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-md text-[11px] flex items-center space-x-1 transition shadow-sm disabled:opacity-50 cursor-pointer"
               title="Enter 키로 다듬기 실행"
             >
               {isPolishing ? (
@@ -302,7 +303,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3 h-3 text-violet-200" />
+                  <Sparkles className="w-3 h-3" />
                   <span>다듬기</span>
                 </>
               )}
@@ -321,7 +322,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 key={preset.label}
                 onClick={() => handleApplyPreset(preset.inst)}
                 disabled={isPolishing}
-                className="px-2 py-0.5 rounded text-[10px] bg-white/[0.05] hover:bg-violet-500/20 text-slate-300 hover:text-violet-200 border border-white/[0.08] hover:border-violet-500/40 transition cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/[0.08] transition cursor-pointer"
               >
                 {preset.label}
               </button>
@@ -336,7 +337,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 value={selectedTone}
                 onChange={(e) => setSelectedTone(e.target.value)}
                 disabled={isPolishing}
-                className="bg-slate-900 border border-white/[0.1] rounded px-1.5 py-0.5 text-slate-200 text-[10px] outline-none cursor-pointer focus:border-violet-500"
+                className="bg-[#0a0d14] border border-white/[0.1] rounded px-1.5 py-0.5 text-slate-200 text-[10px] outline-none cursor-pointer focus:border-blue-500"
               >
                 <option value="quiet-luxury">Quiet Luxury</option>
                 <option value="consulting">McKinsey Consulting</option>
@@ -350,15 +351,15 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         </div>
       ) : (
         /* 2. STANDARD FLOATING FORMATTING TOOLBAR */
-        <div className="flex items-center space-x-1 bg-[#151921]/95 backdrop-blur-md border border-white/[0.12] shadow-2xl rounded-lg px-2 py-1 text-slate-200 text-xs">
-          {/* AI POLISH BUTTON (Lucide: Sparkles) */}
+        <div className="flex items-center space-x-1 bg-[#121620]/95 backdrop-blur-md border border-white/[0.1] shadow-2xl rounded-lg px-2 py-1 text-slate-200 text-xs">
+          {/* AI POLISH BUTTON */}
           <button
             onClick={handleOpenAiPolish}
-            className="flex items-center space-x-1.5 px-2.5 py-1 whitespace-nowrap bg-gradient-to-r from-violet-600/25 to-indigo-600/25 hover:from-violet-600/40 hover:to-indigo-600/40 text-violet-200 hover:text-white border border-violet-500/40 hover:border-violet-400/60 rounded-md transition font-medium cursor-pointer shadow-sm group"
+            className="flex items-center space-x-1.5 px-2.5 py-1 whitespace-nowrap bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 hover:text-white border border-white/[0.1] rounded-md transition font-medium cursor-pointer"
             title="AI Polish (선택 텍스트 고도화)"
           >
-            <Sparkles className="w-3.5 h-3.5 text-violet-400 group-hover:rotate-12 transition-transform duration-200" strokeWidth={1.75} />
-            <span className="font-semibold text-[11px] tracking-tight">AI Polish</span>
+            <Sparkles className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.6} />
+            <span className="font-medium text-[11px] tracking-tight">AI Polish</span>
           </button>
 
           <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
@@ -413,7 +414,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer flex items-center space-x-1"
               title="텍스트 색상"
             >
-              <Palette className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.5} />
+              <Palette className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
             </button>
             {showColorPicker && (
               <div className="absolute top-full left-0 mt-2 bg-[#151921] border border-white/[0.12] p-1.5 rounded-md shadow-xl flex space-x-1 z-50">
@@ -438,7 +439,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
               <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
               <button
                 onClick={onTranslate}
-                className="flex items-center space-x-1 px-2.5 py-1 whitespace-nowrap bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 rounded transition font-medium cursor-pointer"
+                className="flex items-center space-x-1 px-2.5 py-1 whitespace-nowrap bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/[0.1] rounded transition font-medium cursor-pointer"
                 title="번역"
               >
                 <Languages className="w-3.5 h-3.5" strokeWidth={1.5} />
