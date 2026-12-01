@@ -44,25 +44,25 @@ export const AddSlideModal: React.FC = () => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Add New Slide"
-        className="bg-[#10141e] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[86vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
+        aria-label={isKo ? "새 슬라이드 추가" : "Add New Slide"}
+        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[86vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header + Tab Switcher */}
-        <div className="px-6 py-4 bg-[#141925] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-4 bg-[#121620] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-4 min-w-0">
             <h2 className="text-base font-semibold text-white tracking-tight whitespace-nowrap">
               {isKo ? "새 슬라이드 추가" : "Add New Slide"}
             </h2>
 
-            <div className="flex items-center gap-1 p-1 bg-[#0a0d14] border border-white/[0.08] rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-[#090b0f] border border-white/[0.08] rounded-lg">
               <button
                 type="button"
                 id="tab-add-slide-layouts"
                 onClick={() => setActiveTab("layouts")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === "layouts"
-                    ? "bg-blue-600 text-white"
+                    ? "bg-white/[0.1] text-white"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -76,7 +76,7 @@ export const AddSlideModal: React.FC = () => {
                 onClick={() => setActiveTab("templates")}
                 className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === "templates"
-                    ? "bg-blue-600 text-white"
+                    ? "bg-white/[0.1] text-white"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -94,7 +94,7 @@ export const AddSlideModal: React.FC = () => {
             type="button"
             onClick={() => modalCtx.closeModal("addSlide")}
             className="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
-            aria-label="Close Add Slide Modal"
+            aria-label={isKo ? "새 슬라이드 추가 창 닫기" : "Close Add Slide Modal"}
           >
             <X className="w-4 h-4" />
           </button>
@@ -126,17 +126,17 @@ export const AddSlideModal: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => handleInsertLayout(opt.id)}
-                    className="text-left p-3 rounded-xl bg-[#0c1018] hover:bg-[#131926] border border-white/[0.08] hover:border-blue-500/50 transition cursor-pointer flex flex-col gap-2.5 group"
+                    className="text-left p-3 rounded-xl bg-[#121620] hover:bg-white/[0.05] border border-white/[0.08] hover:border-blue-500/45 transition cursor-pointer flex flex-col gap-2.5 group"
                   >
-                    <div className="w-full py-2 rounded-lg bg-[#141925] border border-white/[0.05] flex items-center justify-center group-hover:border-blue-500/30 transition">
+                    <div className="w-full py-2 rounded-lg bg-[#090b0f] border border-white/[0.06] flex items-center justify-center group-hover:border-blue-500/30 transition">
                       {renderLayoutMiniWireframe(opt.id, true)}
                     </div>
                     <div className="min-w-0">
                       <div className="text-xs font-semibold text-slate-100 group-hover:text-blue-300 truncate">
-                        {opt.label}
+                        {isKo ? opt.labelKo : opt.label}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate mt-0.5">
-                        {opt.category}
+                        {isKo ? opt.categoryKo : opt.category}
                       </div>
                     </div>
                   </button>

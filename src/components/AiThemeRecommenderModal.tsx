@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { PRESENTATION_THEMES } from "../data/themes";
 import { fetchAiThemeRecommendation } from "../utils/api";
 import { PresentationTheme, SlideData } from "../types";
+import { useSlideContext } from "../context/SlideContext";
 
 interface ThemeRecommendation {
   themeId: string;
@@ -32,6 +33,8 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
   currentTheme,
   onThemeChange,
 }) => {
+  const { language } = useSlideContext();
+  const isKo = language === "ko";
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState<RecommendationAnalysis | null>(null);
   const [originalTheme, setOriginalTheme] = useState<PresentationTheme>(currentTheme);
@@ -109,48 +112,54 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ type: "spring", stiffness: 360, damping: 32 }}
-            className="w-full max-w-xl bg-[#101520] border border-sky-400/20 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-200 relative z-10 max-h-[90vh] font-sans"
+            className="w-full max-w-xl bg-[#0e1118] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-200 relative z-10 max-h-[90vh] font-sans"
           >
-            {/* Header: No left icon, no subtitle, no badges */}
-            <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#141b29]">
+            {/* Header */}
+            <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#121620]">
               <h3 className="font-semibold text-sm text-white tracking-tight">
-                디자인 테마 추천
+                {isKo ? "디자인 테마 추천" : "Design Theme Recommendations"}
               </h3>
               <button
                 type="button"
                 onClick={handleCancelAndRestore}
-                className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-lg transition cursor-pointer"
-                aria-label="닫기"
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-white/[0.08] rounded-lg transition cursor-pointer"
+                aria-label={isKo ? "닫기" : "Close"}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Body (No box-in-box) */}
+            {/* Body */}
             <div className="p-6 overflow-y-auto space-y-5 text-xs">
               {activeSlide && (
-                <div className="pb-3 border-b border-white/[0.08] text-xs text-slate-300 truncate">
-                  슬라이드 {activeSlide.slideNumber} · {activeSlide.titleKo || "제목 없음"}
+                <div className="pb-3 border-b border-white/[0.08] text-xs text-slate-300 truncate tabular-nums">
+                  {isKo
+                    ? `슬라이드 ${activeSlide.slideNumber} · ${activeSlide.titleKo || "제목 없음"}`
+                    : `Slide ${activeSlide.slideNumber} · ${activeSlide.titleId || activeSlide.titleKo || "Untitled"}`}
                 </div>
               )}
 
               {isAnalyzing ? (
                 <div className="py-12 flex flex-col items-center justify-center space-y-3">
-                  <RefreshCw className="w-6 h-6 text-sky-400 animate-spin" />
-                  <p className="text-xs font-medium text-slate-300">슬라이드 맥락 분석 중...</p>
+                  <RefreshCw className="w-6 h-6 text-blue-400 animate-spin" />
+                  <p className="text-xs font-medium text-slate-300">
+                    {isKo ? "슬라이드 맥락 분석 중..." : "Analyzing slide context..."}
+                  </p>
                 </div>
               ) : analysis ? (
                 <div className="space-y-5">
                   <div className="pb-4 border-b border-white/[0.08]">
-                    <div className="text-xs font-medium text-sky-300 mb-1.5">추천 의견</div>
+                    <div className="text-xs font-medium text-slate-400 mb-1.5">
+                      {isKo ? "추천 의견" : "Recommendation Rationale"}
+                    </div>
                     <p className="text-xs text-slate-300 leading-relaxed">
                       {analysis.rationaleKo}
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-medium text-sky-300">
-                      추천 테마 목록
+                    <label className="block text-xs font-medium text-slate-400">
+                      {isKo ? "추천 테마 목록" : "Recommended Themes"}
                     </label>
 
                     <div className="divide-y divide-white/[0.06]">
@@ -169,7 +178,7 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
                             onClick={() => handleSelectThemeForPreview(theme.id)}
                             className={`w-full py-3 px-2.5 rounded-lg text-left transition flex items-center justify-between cursor-pointer ${
                               isSelected
-                                ? "bg-sky-500/15 text-white"
+                                ? "bg-blue-600/15 text-white"
                                 : "hover:bg-white/[0.04] text-slate-300"
                             }`}
                           >
@@ -200,10 +209,10 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
                             </div>
 
                             <div className="flex items-center space-x-3 shrink-0">
-                              <span className="text-xs font-mono text-sky-300 tabular-nums">
-                                {score}점
+                              <span className="text-xs font-mono text-blue-300 tabular-nums">
+                                {isKo ? `${score}점` : `${score}%`}
                               </span>
-                              {isSelected && <Check className="w-4 h-4 text-sky-400" />}
+                              {isSelected && <Check className="w-4 h-4 text-blue-400" />}
                             </div>
                           </button>
                         );
@@ -213,26 +222,28 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
                 </div>
               ) : (
                 <div className="py-12 text-center text-slate-400 space-y-3">
-                  <p className="text-xs text-slate-300">추천 내역을 불러오지 못했습니다.</p>
+                  <p className="text-xs text-slate-300">
+                    {isKo ? "추천 내역을 불러오지 못했습니다." : "Could not load theme recommendations."}
+                  </p>
                   <button
                     type="button"
                     onClick={triggerAnalysis}
-                    className="px-4 py-2 bg-sky-500 hover:bg-sky-400 rounded-xl text-xs font-semibold text-slate-950 transition cursor-pointer"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-500 rounded-lg text-xs font-semibold text-white transition cursor-pointer"
                   >
-                    다시 시도
+                    {isKo ? "다시 시도" : "Retry"}
                   </button>
                 </div>
               )}
             </div>
 
             {/* Footer */}
-            <div className="px-6 py-3.5 bg-[#141b29] border-t border-white/[0.08] flex items-center justify-between gap-2">
+            <div className="px-6 py-3.5 bg-[#121620] border-t border-white/[0.08] flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleCancelAndRestore}
-                className="px-3.5 py-2 rounded-xl hover:bg-white/10 text-xs font-medium text-slate-300 transition cursor-pointer"
+                className="px-3.5 py-2 rounded-lg hover:bg-white/[0.08] text-xs font-medium text-slate-300 transition cursor-pointer"
               >
-                취소 및 복원
+                {isKo ? "취소 및 복원" : "Cancel"}
               </button>
 
               <div className="flex items-center space-x-2">
@@ -240,18 +251,18 @@ export const AiThemeRecommenderModal: React.FC<AiThemeRecommenderModalProps> = (
                   type="button"
                   onClick={handleApplyAsSlideOverride}
                   disabled={isAnalyzing}
-                  className="px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/10 text-xs font-medium text-slate-200 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs font-medium text-slate-200 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
-                  현재 슬라이드만 적용
+                  {isKo ? "현재 슬라이드만 적용" : "This Slide Only"}
                 </button>
                 <button
                   type="button"
                   onClick={handleApplyToEntirePresentation}
                   disabled={isAnalyzing}
-                  className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
                 >
                   <Check className="w-3.5 h-3.5" />
-                  <span>전체 적용</span>
+                  <span>{isKo ? "전체 적용" : "Apply to Deck"}</span>
                 </button>
               </div>
             </div>

@@ -15,10 +15,19 @@ interface IconStudioModalProps {
 }
 
 const SIZE_PRESETS = [
-  { id: "sm", label: "Small", widthPct: 6, heightPct: 10.67 },
-  { id: "md", label: "Medium", widthPct: 9, heightPct: 16 },
-  { id: "lg", label: "Large", widthPct: 13, heightPct: 23.11 },
+  { id: "sm", label: "Small", labelKo: "소", widthPct: 6, heightPct: 10.67 },
+  { id: "md", label: "Medium", labelKo: "중", widthPct: 9, heightPct: 16 },
+  { id: "lg", label: "Large", labelKo: "대", widthPct: 13, heightPct: 23.11 },
 ] as const;
+
+const ICON_CATEGORY_LABELS_KO: Record<"All" | IconCategory, string> = {
+  All: "전체",
+  Business: "비즈니스",
+  Technology: "기술",
+  Finance: "금융·재무",
+  Process: "프로세스",
+  UI: "UI·일반",
+};
 
 export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClose }) => {
   const {
@@ -104,7 +113,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
         overlayElements: [...existing, newIconEl],
       },
       true,
-      `Insert Icon (${entry.label})`
+      isKo ? `아이콘 추가 (${entry.label})` : `Insert Icon (${entry.label})`
     );
     setSelectedOverlayId(newIconEl.id);
     triggerToast(
@@ -115,17 +124,17 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
 
   return (
     <div
-      className="fixed inset-0 z-[9999] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 select-none"
+      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 select-none"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[85vh] bg-[#121620] border border-white/[0.12] rounded-2xl shadow-[0_28px_70px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden text-slate-200 animate-fadeIn"
+        className="w-full max-w-3xl max-h-[85vh] bg-[#0e1118] border border-white/[0.1] rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-200 animate-fadeIn"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 bg-[#121620] border-b border-white/[0.08] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-500/35 flex items-center justify-center text-blue-400">
+            <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/35 flex items-center justify-center text-blue-400">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
@@ -144,14 +153,14 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
-            aria-label="Close Icon Studio"
+            aria-label={isKo ? "아이콘 스튜디오 닫기" : "Close Icon Studio"}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Search + Category Filter Row */}
-        <div className="px-5 py-3 border-b border-white/[0.08] bg-[#0e1119] space-y-3 shrink-0">
+        <div className="px-5 py-3 border-b border-white/[0.08] bg-[#0e1118] space-y-3 shrink-0">
           <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -165,7 +174,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                     ? "아이콘 검색 (예: target, revenue, cloud, workflow...)"
                     : "Search icons (e.g. target, revenue, cloud, workflow...)"
                 }
-                className="w-full bg-slate-950/90 border border-white/[0.1] focus:border-blue-500 rounded-lg pl-9 pr-8 py-2 text-xs text-white placeholder:text-slate-500 outline-none transition"
+                className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-9 pr-8 py-2 text-xs text-white placeholder:text-slate-500 outline-none transition"
               />
               {searchQuery && (
                 <button
@@ -179,7 +188,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
             </div>
 
             <span className="text-[11px] text-slate-400 font-mono tabular-nums whitespace-nowrap shrink-0">
-              {filteredIcons.length} {filteredIcons.length === 1 ? "icon" : "icons"}
+              {filteredIcons.length} {isKo ? "개" : filteredIcons.length === 1 ? "icon" : "icons"}
             </span>
           </div>
 
@@ -194,11 +203,11 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                   onClick={() => setActiveCategory(cat)}
                   className={`px-3 py-1 rounded-md text-[11px] font-medium border transition cursor-pointer whitespace-nowrap shrink-0 ${
                     active
-                      ? "bg-blue-600/25 border-blue-500/50 text-blue-200"
+                      ? "bg-blue-600/20 border-blue-500/45 text-blue-200"
                       : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  {cat}
+                  {isKo ? ICON_CATEGORY_LABELS_KO[cat] : cat}
                 </button>
               );
             })}
@@ -206,7 +215,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
         </div>
 
         {/* Live Vector Customization Controls */}
-        <div className="px-5 py-2.5 border-b border-white/[0.08] bg-[#151921] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div className="px-5 py-2.5 border-b border-white/[0.08] bg-[#121620] flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
           {/* Color Picker */}
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-medium text-slate-400 whitespace-nowrap">
@@ -218,7 +227,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                   key={hex}
                   type="button"
                   onClick={() => setIconColor(hex)}
-                  className={`w-5 h-5 rounded-full border transition hover:scale-110 cursor-pointer ${
+                  className={`w-5 h-5 rounded-sm border transition hover:scale-110 cursor-pointer ${
                     iconColor.toLowerCase() === hex
                       ? "border-white ring-2 ring-blue-500"
                       : "border-white/25"
@@ -228,8 +237,8 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                 />
               ))}
               <label
-                className="w-5 h-5 rounded-full border border-white/25 overflow-hidden cursor-pointer flex items-center justify-center bg-gradient-to-tr from-rose-500 via-amber-400 to-blue-500"
-                title="Custom Color"
+                className="w-5 h-5 rounded-sm border border-white/25 overflow-hidden cursor-pointer flex items-center justify-center bg-gradient-to-tr from-rose-500 via-amber-400 to-blue-500"
+                title={isKo ? "사용자 지정 색상" : "Custom Color"}
               >
                 <input
                   type="color"
@@ -254,7 +263,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                   onClick={() => setStrokeWidth(sw)}
                   className={`px-2 py-0.5 rounded text-[10px] font-mono tabular-nums border cursor-pointer transition ${
                     strokeWidth === sw
-                      ? "bg-blue-600/30 border-blue-500/60 text-white"
+                      ? "bg-blue-600/20 border-blue-500/45 text-white"
                       : "bg-white/[0.04] border-white/[0.08] text-slate-300 hover:bg-white/10"
                   }`}
                 >
@@ -277,11 +286,11 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                   onClick={() => setSelectedSize(sz.id)}
                   className={`px-2 py-0.5 rounded text-[10px] font-medium border cursor-pointer transition ${
                     selectedSize === sz.id
-                      ? "bg-blue-600/30 border-blue-500/60 text-white"
+                      ? "bg-blue-600/20 border-blue-500/45 text-white"
                       : "bg-white/[0.04] border-white/[0.08] text-slate-300 hover:bg-white/10"
                   }`}
                 >
-                  {sz.label}
+                  {isKo ? sz.labelKo : sz.label}
                 </button>
               ))}
             </div>
@@ -305,10 +314,10 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                     type="button"
                     id={`btn-icon-${entry.id}`}
                     onClick={() => handleInsertIcon(entry)}
-                    className="group flex flex-col items-center justify-center gap-2 p-3 rounded-xl bg-white/[0.025] hover:bg-white/[0.08] border border-white/[0.07] hover:border-blue-500/50 transition cursor-pointer"
-                    title={`${entry.label} (${entry.category})`}
+                    className="group flex flex-col items-center justify-center gap-2 p-3 rounded-xl bg-[#121620] hover:bg-white/[0.06] border border-white/[0.07] hover:border-blue-500/45 transition cursor-pointer"
+                    title={`${entry.label} (${isKo ? ICON_CATEGORY_LABELS_KO[entry.category] : entry.category})`}
                   >
-                    <div className="w-10 h-10 rounded-lg bg-slate-950/60 border border-white/[0.06] flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <div className="w-10 h-10 rounded-lg bg-[#090b0f] border border-white/[0.06] flex items-center justify-center group-hover:scale-110 transition-transform">
                       <IconComp
                         className="w-6 h-6"
                         style={{ color: iconColor }}

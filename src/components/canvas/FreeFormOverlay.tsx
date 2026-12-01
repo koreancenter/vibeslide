@@ -33,6 +33,7 @@ import {
 } from "../../types";
 import { OverlayAlignment, ResizeHandle, SnapGuide } from "./hooks/useCanvasInteractions";
 import { useModalContext } from "../../context/ModalContext";
+import { useOptionalSlideContext } from "../../context/SlideContext";
 import { getLucideIconComponent } from "../../data/iconRegistry";
 import { getElementBuildInState } from "../../utils/componentAnimation";
 import {
@@ -131,14 +132,16 @@ const COLOR_SWATCHES = [
   "#ef4444",
 ];
 
-const SHAPE_PRESETS: { id: CanvasShapeStylePreset; label: string }[] = [
-  { id: "solid", label: "Solid" },
-  { id: "outline", label: "Outline" },
-  { id: "glass", label: "Glass" },
-  { id: "shadow", label: "Shadow" },
+const SHAPE_PRESETS: { id: CanvasShapeStylePreset; label: string; labelKo: string }[] = [
+  { id: "solid", label: "Solid", labelKo: "솔리드" },
+  { id: "outline", label: "Outline", labelKo: "윤곽선" },
+  { id: "glass", label: "Glass", labelKo: "글래스" },
+  { id: "shadow", label: "Shadow", labelKo: "그림자" },
 ];
 
 const OverlayImageContent: React.FC<{ element: CanvasElement }> = ({ element }) => {
+  const slideCtx = useOptionalSlideContext();
+  const isKo = (slideCtx?.language ?? "ko") === "ko";
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -149,7 +152,9 @@ const OverlayImageContent: React.FC<{ element: CanvasElement }> = ({ element }) 
     return (
       <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900/80 text-slate-300 p-2 text-center select-none">
         <ImageOff className="w-6 h-6 text-slate-400 mb-1" />
-        <span className="text-[11px] font-medium truncate max-w-full">Image unavailable</span>
+        <span className="text-[11px] font-medium truncate max-w-full">
+          {isKo ? "이미지를 불러올 수 없습니다" : "Image unavailable"}
+        </span>
       </div>
     );
   }
@@ -157,7 +162,7 @@ const OverlayImageContent: React.FC<{ element: CanvasElement }> = ({ element }) 
   return (
     <img
       src={element.content}
-      alt="Canvas object"
+      alt={isKo ? "캔버스 이미지" : "Canvas object"}
       referrerPolicy="no-referrer"
       draggable={false}
       onError={() => setHasError(true)}
@@ -203,7 +208,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
   onNudgeElement,
 }) => {
   const { activeModals } = useModalContext();
-  const hasOpenModal = activeModals.size > 0;
+  const slideCtx = useOptionalSlideContext();
+  const isKo = (slideCtx?.language ?? "ko") === "ko";
+  const hasOpenModal = Array.from(activeModals).some((m) => m !== "aiPromptBar");
   const selectedElementRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [editingDraftText, setEditingDraftText] = useState("");
@@ -724,6 +731,22 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       ref={textareaRef}
                       value={editingDraftText}
                       onChange={(e) => setEditingDraftText(e.target.value)}
+                      onSelect={(e) => {
+                        if (!slideCtx || !slide) return;
+                        const target = e.currentTarget;
+                        const start = target.selectionStart ?? 0;
+                        const end = target.selectionEnd ?? 0;
+                        const selected = target.value.slice(start, end).trim();
+                        if (selected) {
+                          slideCtx.setSelectedCanvasText({
+                            text: selected,
+                            fieldType: "overlay-text",
+                            overlayId: el.id,
+                            slideId: slide.id,
+                            capturedAt: Date.now(),
+                          });
+                        }
+                      }}
                       onBlur={() => commitInlineText(el.id)}
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => e.stopPropagation()}
@@ -740,7 +763,15 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                         fontWeight: "inherit",
                         textAlign: el.style.textAlign || (el.type === "shape" ? "center" : "left"),
                       }}
-                      placeholder={el.type === "text" ? "Type text..." : "Label..."}
+                      placeholder={
+                        el.type === "text"
+                          ? isKo
+                            ? "텍스트 입력..."
+                            : "Type text..."
+                          : isKo
+                          ? "레이블..."
+                          : "Label..."
+                      }
                     />
                   ) : (
                     <div
@@ -749,7 +780,12 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                         textAlign: el.style.textAlign || (el.type === "shape" ? "center" : "left"),
                       }}
                     >
-                      {el.content || (el.type === "text" ? "Double-click to edit" : "")}
+                      {el.content ||
+                        (el.type === "text"
+                          ? isKo
+                            ? "더블 클릭하여 편집"
+                            : "Double-click to edit"
+                          : "")}
                     </div>
                   ))}
               </div>
@@ -767,8 +803,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       <div className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center pointer-events-none">
                         <button
                           type="button"
-                          aria-label="Rotate element"
-                          title="Drag to rotate (Hold Shift for 15° snap)"
+                          aria-label={isKo ? "요소 회전" : "Rotate element"}
+                          title={isKo ? "드래그하여 회전 (Shift 키로 15° 스냅)" : "Drag to rotate (Hold Shift for 15° snap)"}
                           onPointerDown={(e) => onStartRotate(e, el, canvasRef.current)}
                           onClick={(e) => e.stopPropagation()}
                           className="pointer-events-auto w-5 h-5 rounded-full bg-white border-[1.5px] border-blue-600 text-blue-600 shadow-md flex items-center justify-center hover:scale-110 transition-transform cursor-grab active:cursor-grabbing"
@@ -790,7 +826,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                         <div
                           key={handle}
                           role="button"
-                          aria-label={`Resize ${handle}`}
+                          aria-label={isKo ? `크기 조절 (${handle})` : `Resize ${handle}`}
                           onPointerDown={(e) => onStartResize(e, el, handle, canvasRef.current)}
                           onClick={(e) => e.stopPropagation()}
                           className={`pointer-events-auto absolute ${positionClass} bg-white border-[1.5px] border-blue-600 shadow-sm hover:bg-blue-500 hover:border-white transition-colors ${
@@ -831,8 +867,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 type="button"
                 onClick={() => onBringToFront(selectedElement.id)}
                 className="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
-                title="Bring to Front (Cmd/Ctrl+Shift+])"
-                aria-label="Bring to Front"
+                title={isKo ? "맨 앞으로 가져오기 (Cmd/Ctrl+Shift+])" : "Bring to Front (Cmd/Ctrl+Shift+])"}
+                aria-label={isKo ? "맨 앞으로 가져오기" : "Bring to Front"}
               >
                 <ArrowUpToLine className="w-3.5 h-3.5" />
               </button>
@@ -840,8 +876,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 type="button"
                 onClick={() => onBringForward(selectedElement.id)}
                 className="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
-                title="Bring Forward (Cmd/Ctrl+])"
-                aria-label="Bring Forward"
+                title={isKo ? "앞으로 가져오기 (Cmd/Ctrl+])" : "Bring Forward (Cmd/Ctrl+])"}
+                aria-label={isKo ? "앞으로 가져오기" : "Bring Forward"}
               >
                 <ChevronUp className="w-3.5 h-3.5" />
               </button>
@@ -849,8 +885,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 type="button"
                 onClick={() => onSendBackward(selectedElement.id)}
                 className="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
-                title="Send Backward (Cmd/Ctrl+[)"
-                aria-label="Send Backward"
+                title={isKo ? "뒤로 보내기 (Cmd/Ctrl+[)" : "Send Backward (Cmd/Ctrl+[)"}
+                aria-label={isKo ? "뒤로 보내기" : "Send Backward"}
               >
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
@@ -858,8 +894,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 type="button"
                 onClick={() => onSendToBack(selectedElement.id)}
                 className="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
-                title="Send to Back (Cmd/Ctrl+Shift+[)"
-                aria-label="Send to Back"
+                title={isKo ? "맨 뒤로 보내기 (Cmd/Ctrl+Shift+[)" : "Send to Back (Cmd/Ctrl+Shift+[)"}
+                aria-label={isKo ? "맨 뒤로 보내기" : "Send to Back"}
               >
                 <ArrowDownToLine className="w-3.5 h-3.5" />
               </button>
@@ -884,15 +920,21 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                               ? "elbow"
                               : "straight",
                         },
-                        "Toggle Connector Style"
+                        isKo ? "연결선 경로 전환" : "Toggle Connector Style"
                       )
                     }
                     className="flex items-center gap-1 px-2 py-1 rounded hover:bg-white/10 text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap"
-                    title="Switch Straight / Elbow Routing"
+                    title={isKo ? "직선 / 꺾은선 전환" : "Switch Straight / Elbow Routing"}
                   >
                     <Spline className="w-3.5 h-3.5 text-slate-300" />
                     <span className="text-[11px] font-medium">
-                      {selectedElement.connector?.connectorType === "straight" ? "Straight" : "Elbow"}
+                      {selectedElement.connector?.connectorType === "straight"
+                        ? isKo
+                          ? "직선"
+                          : "Straight"
+                        : isKo
+                        ? "꺾은선"
+                        : "Elbow"}
                     </span>
                   </button>
 
@@ -904,15 +946,27 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       const end = selectedElement.connector?.arrowEnd ?? true;
                       // Cycle: End -> Both -> None -> End
                       if (!start && end) {
-                        onUpdateConnector(selectedElement.id, { arrowStart: true, arrowEnd: true }, "Set Both Arrows");
+                        onUpdateConnector(
+                          selectedElement.id,
+                          { arrowStart: true, arrowEnd: true },
+                          isKo ? "양방향 화살표 설정" : "Set Both Arrows"
+                        );
                       } else if (start && end) {
-                        onUpdateConnector(selectedElement.id, { arrowStart: false, arrowEnd: false }, "Remove Arrows");
+                        onUpdateConnector(
+                          selectedElement.id,
+                          { arrowStart: false, arrowEnd: false },
+                          isKo ? "화살표 제거" : "Remove Arrows"
+                        );
                       } else {
-                        onUpdateConnector(selectedElement.id, { arrowStart: false, arrowEnd: true }, "Set End Arrow");
+                        onUpdateConnector(
+                          selectedElement.id,
+                          { arrowStart: false, arrowEnd: true },
+                          isKo ? "끝점 화살표 설정" : "Set End Arrow"
+                        );
                       }
                     }}
                     className="flex items-center gap-1 px-2 py-1 rounded hover:bg-white/10 text-slate-200 hover:text-white transition cursor-pointer whitespace-nowrap"
-                    title="Cycle Arrowheads (End → Both ↔ None)"
+                    title={isKo ? "화살표 모양 전환 (끝 → 양방향 ↔ 없음)" : "Cycle Arrowheads (End → Both ↔ None)"}
                   >
                     {selectedElement.connector?.arrowStart && selectedElement.connector?.arrowEnd ? (
                       <ArrowLeftRight className="w-3.5 h-3.5 text-slate-300" />
@@ -921,7 +975,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                     ) : (
                       <ArrowRight className="w-3.5 h-3.5 text-slate-300" />
                     )}
-                    <span className="text-[11px] font-medium">Arrows</span>
+                    <span className="text-[11px] font-medium">{isKo ? "화살표" : "Arrows"}</span>
                   </button>
                 </>
               )}
@@ -937,17 +991,17 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                         ? "bg-blue-600/25 text-blue-300"
                         : "hover:bg-white/10 text-slate-300 hover:text-white"
                     }`}
-                    title="Align to Slide"
-                    aria-label="Align to Slide"
+                    title={isKo ? "슬라이드 기준 정렬" : "Align to Slide"}
+                    aria-label={isKo ? "슬라이드 기준 정렬" : "Align to Slide"}
                   >
                     <AlignHorizontalJustifyCenter className="w-3.5 h-3.5" />
-                    <span className="text-[11px] font-medium">Align</span>
+                    <span className="text-[11px] font-medium">{isKo ? "정렬" : "Align"}</span>
                   </button>
 
                   {openSubMenu === "align" && (
                     <div className="absolute left-0 top-full mt-2 w-44 bg-[#121620] border border-white/[0.12] rounded-lg shadow-2xl p-1.5 z-50">
                       <div className="text-[10px] text-slate-400 px-1.5 py-1 font-medium">
-                        Align to Slide
+                        {isKo ? "슬라이드 기준 정렬" : "Align to Slide"}
                       </div>
                       <div className="grid grid-cols-3 gap-1">
                         <button
@@ -957,7 +1011,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Align Left"
+                          title={isKo ? "왼쪽 정렬" : "Align Left"}
                         >
                           <AlignLeft className="w-3.5 h-3.5" />
                         </button>
@@ -968,7 +1022,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Center Horizontally"
+                          title={isKo ? "가로 가운데 정렬" : "Center Horizontally"}
                         >
                           <AlignCenter className="w-3.5 h-3.5" />
                         </button>
@@ -979,7 +1033,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Align Right"
+                          title={isKo ? "오른쪽 정렬" : "Align Right"}
                         >
                           <AlignRight className="w-3.5 h-3.5" />
                         </button>
@@ -990,7 +1044,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Align Top"
+                          title={isKo ? "위쪽 정렬" : "Align Top"}
                         >
                           <AlignStartVertical className="w-3.5 h-3.5" />
                         </button>
@@ -1001,7 +1055,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Center Vertically"
+                          title={isKo ? "세로 가운데 정렬" : "Center Vertically"}
                         >
                           <AlignCenterVertical className="w-3.5 h-3.5" />
                         </button>
@@ -1012,7 +1066,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                             setOpenSubMenu(null);
                           }}
                           className="p-1.5 rounded hover:bg-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-                          title="Align Bottom"
+                          title={isKo ? "아래쪽 정렬" : "Align Bottom"}
                         >
                           <AlignEndVertical className="w-3.5 h-3.5" />
                         </button>
@@ -1032,11 +1086,11 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       ? "bg-blue-600/25 text-blue-300"
                       : "hover:bg-white/10 text-slate-300 hover:text-white"
                   }`}
-                  title="Style & Appearance"
-                  aria-label="Style & Appearance"
+                  title={isKo ? "스타일 및 서식" : "Style & Appearance"}
+                  aria-label={isKo ? "스타일 및 서식" : "Style & Appearance"}
                 >
                   <Palette className="w-3.5 h-3.5 text-slate-300" />
-                  <span className="text-[11px] font-medium">Style</span>
+                  <span className="text-[11px] font-medium">{isKo ? "스타일" : "Style"}</span>
                 </button>
 
                 {openSubMenu === "style" && (
@@ -1045,7 +1099,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                     {selectedElement.type === "shape" && (
                       <div>
                         <div className="text-[10px] text-slate-400 mb-1.5 font-medium">
-                          Theme Preset
+                          {isKo ? "테마 스타일 프리셋" : "Theme Preset"}
                         </div>
                         <div className="grid grid-cols-4 gap-1">
                           {SHAPE_PRESETS.map((preset) => (
@@ -1060,7 +1114,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                     theme,
                                     selectedElement.style.shapeVariant === "line"
                                   ),
-                                  `Apply Shape Preset (${preset.label})`
+                                  isKo
+                                    ? `도형 스타일 적용 (${preset.labelKo})`
+                                    : `Apply Shape Preset (${preset.label})`
                                 )
                               }
                               className={`px-1.5 py-1 rounded text-[10px] font-medium border cursor-pointer transition ${
@@ -1069,7 +1125,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                   : "bg-white/5 hover:bg-white/15 border-white/10 text-slate-300"
                               }`}
                             >
-                              {preset.label}
+                              {isKo ? preset.labelKo : preset.label}
                             </button>
                           ))}
                         </div>
@@ -1079,7 +1135,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                     {/* Fill Color (Text & Shape) */}
                     {(selectedElement.type === "text" || selectedElement.type === "shape") && (
                       <div>
-                        <div className="text-[10px] text-slate-400 mb-1.5 font-medium">Fill Color</div>
+                        <div className="text-[10px] text-slate-400 mb-1.5 font-medium">
+                          {isKo ? "채우기 색상" : "Fill Color"}
+                        </div>
                         <div className="flex flex-wrap gap-1.5">
                           {FILL_SWATCHES.map((swatch) => (
                             <button
@@ -1089,7 +1147,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                 onUpdateStyle(
                                   selectedElement.id,
                                   { backgroundColor: swatch },
-                                  "Change Element Fill"
+                                  isKo ? "배경 채우기 변경" : "Change Element Fill"
                                 )
                               }
                               className={`w-5 h-5 rounded border transition hover:scale-110 cursor-pointer ${
@@ -1104,7 +1162,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                     ? "linear-gradient(135deg, transparent 45%, #ef4444 45%, #ef4444 55%, transparent 55%)"
                                     : undefined,
                               }}
-                              title={swatch === "transparent" ? "Transparent" : swatch}
+                              title={swatch === "transparent" ? (isKo ? "투명" : "Transparent") : swatch}
                             />
                           ))}
                         </div>
@@ -1116,9 +1174,15 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       <div>
                         <div className="text-[10px] text-slate-400 mb-1.5 font-medium">
                           {selectedElement.type === "connector"
-                            ? "Line Color"
+                            ? isKo
+                              ? "선 색상"
+                              : "Line Color"
                             : selectedElement.type === "icon"
-                            ? "Icon Color"
+                            ? isKo
+                              ? "아이콘 색상"
+                              : "Icon Color"
+                            : isKo
+                            ? "글자 색상"
                             : "Text Color"}
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -1137,7 +1201,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                     selectedElement.type === "connector"
                                       ? { borderColor: swatch }
                                       : { color: swatch },
-                                    "Change Element Color"
+                                    isKo ? "요소 색상 변경" : "Change Element Color"
                                   )
                                 }
                                 className={`w-5 h-5 rounded-full border transition hover:scale-110 cursor-pointer ${
@@ -1159,7 +1223,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       selectedElement.type === "connector" ||
                       selectedElement.type === "shape") && (
                       <div className="flex items-center justify-between pt-1 border-t border-white/[0.08]">
-                        <span className="text-[10px] text-slate-400 font-medium">Stroke</span>
+                        <span className="text-[10px] text-slate-400 font-medium">
+                          {isKo ? "선 두께" : "Stroke"}
+                        </span>
                         <div className="flex items-center gap-1">
                           {(selectedElement.type === "icon"
                             ? [1.25, 1.75, 2, 3]
@@ -1172,7 +1238,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                                 onUpdateStyle(
                                   selectedElement.id,
                                   { strokeWidth: sw, borderWidth: sw },
-                                  "Change Stroke Width"
+                                  isKo ? "선 두께 변경" : "Change Stroke Width"
                                 )
                               }
                               className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums cursor-pointer ${
@@ -1195,7 +1261,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                       (selectedElement.type === "shape" &&
                         selectedElement.style.shapeVariant !== "line")) && (
                       <div className="flex items-center justify-between pt-1 border-t border-white/[0.08]">
-                        <span className="text-[10px] text-slate-400 font-medium">Font Size</span>
+                        <span className="text-[10px] text-slate-400 font-medium">
+                          {isKo ? "글꼴 크기" : "Font Size"}
+                        </span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -1203,7 +1271,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                               onUpdateStyle(
                                 selectedElement.id,
                                 { fontSize: Math.max(10, (selectedElement.style.fontSize || 16) - 2) },
-                                "Decrease Font Size"
+                                isKo ? "글꼴 크기 축소" : "Decrease Font Size"
                               )
                             }
                             className="p-1 rounded bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
@@ -1219,7 +1287,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                               onUpdateStyle(
                                 selectedElement.id,
                                 { fontSize: Math.min(72, (selectedElement.style.fontSize || 16) + 2) },
-                                "Increase Font Size"
+                                isKo ? "글꼴 크기 확대" : "Increase Font Size"
                               )
                             }
                             className="p-1 rounded bg-white/5 hover:bg-white/15 text-slate-200 cursor-pointer"
@@ -1232,7 +1300,9 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
 
                     {/* Opacity */}
                     <div className="flex items-center justify-between pt-1 border-t border-white/[0.08]">
-                      <span className="text-[10px] text-slate-400 font-medium">Opacity</span>
+                      <span className="text-[10px] text-slate-400 font-medium">
+                        {isKo ? "투명도" : "Opacity"}
+                      </span>
                       <div className="flex items-center gap-1">
                         {[0.4, 0.7, 1].map((op) => (
                           <button
@@ -1242,7 +1312,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                               onUpdateStyle(
                                 selectedElement.id,
                                 { opacity: op },
-                                "Change Element Opacity"
+                                isKo ? "투명도 변경" : "Change Element Opacity"
                               )
                             }
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums cursor-pointer ${
@@ -1268,8 +1338,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                   type="button"
                   onClick={() => onDuplicateElement(selectedElement.id)}
                   className="p-1.5 rounded hover:bg-white/10 text-slate-300 hover:text-white transition cursor-pointer"
-                  title="Duplicate (Cmd/Ctrl+D)"
-                  aria-label="Duplicate Element"
+                  title={isKo ? "복제 (Cmd/Ctrl+D)" : "Duplicate (Cmd/Ctrl+D)"}
+                  aria-label={isKo ? "요소 복제" : "Duplicate Element"}
                 >
                   <Copy className="w-3.5 h-3.5" />
                 </button>
@@ -1278,8 +1348,8 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 type="button"
                 onClick={() => onDeleteElement(selectedElement.id)}
                 className="p-1.5 rounded hover:bg-rose-500/20 text-rose-400 hover:text-rose-300 transition cursor-pointer"
-                title="Delete (Del / Backspace)"
-                aria-label="Delete Element"
+                title={isKo ? "삭제 (Del / Backspace)" : "Delete (Del / Backspace)"}
+                aria-label={isKo ? "요소 삭제" : "Delete Element"}
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>

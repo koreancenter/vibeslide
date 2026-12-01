@@ -14,13 +14,13 @@ export const Button: React.FC<ButtonProps> = ({
   children,
   ...props
 }) => {
-  const baseStyles = "flex items-center justify-center space-x-1.5 rounded font-medium transition disabled:opacity-40";
-  
+  const baseStyles = "flex items-center justify-center space-x-1.5 rounded-lg font-medium transition cursor-pointer disabled:opacity-40 whitespace-nowrap";
+
   const variants = {
-    primary: "bg-[#094771] hover:bg-[#0e639c] text-white",
-    secondary: "bg-[#2d2d2d] hover:bg-[#37373d] border border-[#3c3c3c] text-gray-200",
-    danger: "bg-rose-900/60 hover:bg-rose-800/80 text-rose-200",
-    ghost: "bg-transparent hover:bg-[#2d2d2d] text-gray-400 hover:text-white"
+    primary: "bg-blue-600 hover:bg-blue-500 text-white font-semibold",
+    secondary: "bg-[#121620] hover:bg-white/[0.08] border border-white/[0.1] text-slate-200",
+    danger: "bg-rose-900/60 hover:bg-rose-800/80 border border-rose-500/30 text-rose-200",
+    ghost: "bg-transparent hover:bg-white/[0.08] text-slate-400 hover:text-white"
   };
 
   const sizes = {

@@ -53,18 +53,18 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
   }, [contextMenu]);
 
   return (
-    <div className="flex-1 flex flex-col p-3.5 overflow-hidden bg-[#0e1117] space-y-3 select-none">
+    <div className="flex-1 flex flex-col p-3.5 overflow-hidden bg-[#0e1118] space-y-3 select-none">
       <div className="flex items-center justify-between pb-1">
-        <span className="text-[11px] text-slate-400 font-semibold uppercase tracking-wider font-mono">
-          전체 슬라이드 ({slides.length})
+        <span className="text-xs text-slate-300 font-semibold tabular-nums">
+          {isKo ? `슬라이드 (${slides.length})` : `Slides (${slides.length})`}
         </span>
         <div className="flex items-center space-x-1.5">
           <button
             type="button"
             onClick={onAddSlide}
-            className="p-1.5 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-400 hover:text-blue-300 rounded-md transition flex items-center justify-center cursor-pointer shadow-sm active:scale-95"
-            title="슬라이드 추가"
-            aria-label="슬라이드 추가"
+            className="p-1.5 bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-400 hover:text-blue-300 rounded-md transition flex items-center justify-center cursor-pointer active:scale-95"
+            title={isKo ? "슬라이드 추가" : "Add Slide"}
+            aria-label={isKo ? "슬라이드 추가" : "Add Slide"}
           >
             <Plus className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -76,13 +76,13 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
               }
             }}
             disabled={slides.length <= 1}
-            className={`p-1.5 rounded-md transition flex items-center justify-center border shadow-sm active:scale-95 ${
+            className={`p-1.5 rounded-md transition flex items-center justify-center border active:scale-95 ${
               slides.length > 1
-                ? "bg-red-500/10 hover:bg-red-500/20 border-red-500/20 text-red-400 hover:text-red-300 cursor-pointer"
+                ? "bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/25 text-rose-400 hover:text-rose-300 cursor-pointer"
                 : "bg-white/[0.02] border-white/[0.05] text-slate-600 cursor-not-allowed opacity-40"
             }`}
-            title="선택된 슬라이드 삭제"
-            aria-label="선택된 슬라이드 삭제"
+            title={isKo ? "선택된 슬라이드 삭제" : "Delete Selected Slide"}
+            aria-label={isKo ? "선택된 슬라이드 삭제" : "Delete Selected Slide"}
           >
             <Trash2 className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -148,12 +148,12 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
                       ? "border-blue-500 bg-blue-500/10 scale-[1.01] shadow-sm"
                       : isActive
                       ? "bg-blue-600/10 border-blue-500/80 text-white shadow-sm ring-1 ring-blue-500/30"
-                      : "bg-[#151921] border-white/[0.08] hover:border-white/20 text-slate-300"
+                      : "bg-[#121620] border-white/[0.08] hover:border-white/20 text-slate-300"
                   }`}
                 >
                   <div className="flex items-center space-x-2.5 min-w-0 flex-1">
                     {/* Slide Number */}
-                    <span className={`text-[10px] font-mono font-bold w-5 h-5 rounded flex items-center justify-center shrink-0 ${
+                    <span className={`text-[10px] font-mono font-bold w-5 h-5 rounded flex items-center justify-center shrink-0 tabular-nums ${
                       isActive ? "bg-blue-600 text-white" : "bg-white/[0.06] text-slate-400"
                     }`}>
                       {idx + 1}
@@ -161,7 +161,7 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
 
                     {/* Slide Title */}
                     <div className="truncate text-xs font-medium">
-                      {s.titleKo || s.titleId || `Slide ${idx + 1}`}
+                      {(isKo ? s.titleKo : s.titleId) || s.titleKo || s.titleId || `Slide ${idx + 1}`}
                     </div>
                   </div>
 
@@ -171,7 +171,7 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
                       <button
                         type="button"
                         onClick={() => setSaveTemplateTargetIndex(idx)}
-                        className="p-1 rounded hover:bg-indigo-500/20 text-slate-400 hover:text-indigo-300 transition cursor-pointer"
+                        className="p-1 rounded hover:bg-blue-600/20 text-slate-400 hover:text-blue-300 transition cursor-pointer"
                         title={isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
                         aria-label={isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
                       >
@@ -180,9 +180,9 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
                       <button
                         type="button"
                         onClick={() => onDuplicateSlide(idx)}
-                        className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
-                        title="복사"
-                        aria-label="슬라이드 복사"
+                        className="p-1 rounded hover:bg-white/[0.1] text-slate-400 hover:text-white transition cursor-pointer"
+                        title={isKo ? "복사" : "Duplicate"}
+                        aria-label={isKo ? "슬라이드 복사" : "Duplicate Slide"}
                       >
                         <Copy className="w-3 h-3" strokeWidth={1.5} />
                       </button>
@@ -208,10 +208,10 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
           ref={contextMenuRef}
           role="menu"
           style={{ left: contextMenu.x, top: contextMenu.y }}
-          className="fixed z-[160] w-52 bg-[#141821] border border-white/[0.14] rounded-xl shadow-2xl py-1.5 text-xs text-slate-200 animate-fadeIn"
+          className="fixed z-[160] w-52 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl py-1.5 text-xs text-slate-200 animate-fadeIn"
         >
-          <div className="px-3 py-1 text-[10px] font-mono text-slate-400 uppercase tracking-wider border-b border-white/[0.06] mb-1">
-            Slide #{contextMenu.slideIndex + 1}
+          <div className="px-3 py-1 text-[11px] font-mono text-slate-400 border-b border-white/[0.06] mb-1 tabular-nums">
+            {isKo ? `슬라이드 #${contextMenu.slideIndex + 1}` : `Slide #${contextMenu.slideIndex + 1}`}
           </div>
           <button
             type="button"
@@ -221,7 +221,7 @@ export const SlideManagerPane: React.FC<SlideManagerPaneProps> = ({
               setContextMenu(null);
               setSaveTemplateTargetIndex(target);
             }}
-            className="w-full text-left px-3 py-1.5 hover:bg-indigo-500/20 text-indigo-300 hover:text-white flex items-center gap-2 cursor-pointer font-medium"
+            className="w-full text-left px-3 py-1.5 hover:bg-blue-600/20 text-blue-300 hover:text-white flex items-center gap-2 cursor-pointer font-medium"
           >
             <BookmarkPlus className="w-3.5 h-3.5" />
             <span>{isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}</span>

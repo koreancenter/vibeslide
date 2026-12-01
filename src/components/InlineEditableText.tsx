@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from "react";
 import { sanitizePlainText, stripHtmlTags } from "../utils/security";
+import { useOptionalSlideContext } from "../context/SlideContext";
 
 interface InlineEditableTextProps {
   value: string;
@@ -22,6 +23,21 @@ export const InlineEditableText: React.FC<InlineEditableTextProps> = ({
 }) => {
   const ref = useRef<HTMLElement>(null);
   const isEditing = useRef(false);
+  const slideCtx = useOptionalSlideContext();
+
+  const activateFieldHighlight = () => {
+    if (!slideCtx || !fieldType) return;
+    if (fieldType === "title") {
+      slideCtx.setHighlightedField("title");
+      slideCtx.setSelectedOverlayId(null);
+    } else if (fieldType === "subtitle") {
+      slideCtx.setHighlightedField("subtitle");
+      slideCtx.setSelectedOverlayId(null);
+    } else if ((fieldType === "bullet-title" || fieldType === "bullet-desc") && fieldIndex !== undefined) {
+      slideCtx.setHighlightedField(`bullets-${fieldIndex}`);
+      slideCtx.setSelectedOverlayId(null);
+    }
+  };
 
   useEffect(() => {
     if (ref.current && !isEditing.current) {
@@ -43,6 +59,7 @@ export const InlineEditableText: React.FC<InlineEditableTextProps> = ({
 
   const handleFocus = () => {
     isEditing.current = true;
+    activateFieldHighlight();
   };
 
   const handleBlur = () => {
@@ -93,6 +110,7 @@ export const InlineEditableText: React.FC<InlineEditableTextProps> = ({
     },
     onClick: (e: React.MouseEvent) => {
       e.stopPropagation();
+      activateFieldHighlight();
     },
     onDragStart: (e: React.DragEvent) => {
       e.preventDefault();

@@ -11,9 +11,11 @@ import {
   Sparkles,
   ArrowUp,
   ArrowDown,
+  Sliders,
   X,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
+import { useModalContext } from "../context/ModalContext";
 import {
   ElementAnimationEffect,
   ElementAnimationTrigger,
@@ -44,21 +46,21 @@ const TRIGGER_OPTIONS: {
     id: "onClick",
     label: "On Click",
     labelKo: "클릭 시",
-    barClass: "bg-blue-500/85 border-blue-400 text-white",
-    badgeClass: "bg-blue-500/20 text-blue-300 border-blue-500/40",
+    barClass: "bg-blue-600/85 border-blue-400 text-white",
+    badgeClass: "bg-blue-600/20 text-blue-300 border-blue-500/40",
   },
   {
     id: "withPrevious",
     label: "With Prev",
     labelKo: "이전과 함께",
-    barClass: "bg-emerald-500/85 border-emerald-400 text-slate-950",
+    barClass: "bg-emerald-600/85 border-emerald-400 text-white",
     badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
   },
   {
     id: "afterPrevious",
     label: "After Prev",
     labelKo: "이전 다음",
-    barClass: "bg-amber-500/85 border-amber-400 text-slate-950",
+    barClass: "bg-amber-600/85 border-amber-400 text-white",
     badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
   },
 ];
@@ -75,6 +77,7 @@ export const AnimationTimeline: React.FC = () => {
     setSelectedOverlayId,
     setHighlightedField,
   } = useSlideContext();
+  const modalCtx = useModalContext();
 
   const isKo = language === "ko";
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
@@ -227,7 +230,13 @@ export const AnimationTimeline: React.FC = () => {
         },
       },
       true,
-      isBuildInEnabled ? "Disable Slide Animations" : "Enable Slide Animations"
+      isKo
+        ? isBuildInEnabled
+          ? "슬라이드 애니메이션 비활성화"
+          : "슬라이드 애니메이션 활성화"
+        : isBuildInEnabled
+        ? "Disable Slide Animations"
+        : "Enable Slide Animations"
     );
   };
 
@@ -257,7 +266,11 @@ export const AnimationTimeline: React.FC = () => {
     nextIds.splice(toIdx, 0, moved);
 
     const updatedSlide = applyTrackOrderToSlide(activeSlide, nextIds);
-    handleUpdateSlide(updatedSlide, true, "Reorder Animation Timeline");
+    handleUpdateSlide(
+      updatedSlide,
+      true,
+      isKo ? "애니메이션 타임라인 순서 변경" : "Reorder Animation Timeline"
+    );
   };
 
   const moveTrackStep = (trackId: string, dir: -1 | 1) => {
@@ -270,11 +283,11 @@ export const AnimationTimeline: React.FC = () => {
 
   return (
     <section
-      aria-label="Animation Timeline Studio"
+      aria-label={isKo ? "애니메이션 타임라인 스튜디오" : "Animation Timeline Studio"}
       className="bg-[#090b0f] border-t border-white/[0.08] text-xs text-slate-300 shrink-0 select-none z-20"
     >
       {/* Top Studio Header Bar */}
-      <div className="h-9 px-3 flex items-center justify-between gap-2 bg-[#0d1016]">
+      <div className="h-9 px-3 flex items-center justify-between gap-2 bg-[#121620]">
         <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
@@ -305,6 +318,18 @@ export const AnimationTimeline: React.FC = () => {
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            id="nav-btn-timeline"
+            onClick={() => modalCtx.openModal("timelineAnimation")}
+            className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            title={isKo ? "슬라이드 일괄 등장 모션 프리셋 설정" : "Slide Component Animation Presets"}
+            aria-label={isKo ? "요소 등장 애니메이션 설정" : "Slide Component Animation"}
+          >
+            <Sliders className="w-3 h-3 text-slate-400" />
+            <span>{isKo ? "모션 프리셋" : "Presets"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleToggleBuildIn}
             role="switch"
             aria-checked={isBuildInEnabled}
@@ -317,7 +342,7 @@ export const AnimationTimeline: React.FC = () => {
                 isBuildInEnabled ? "text-blue-400" : "text-slate-500"
               }`}
             >
-              {isBuildInEnabled ? "ON" : "OFF"}
+              {isBuildInEnabled ? (isKo ? "켜짐" : "ON") : (isKo ? "꺼짐" : "OFF")}
             </span>
           </button>
 
@@ -363,7 +388,7 @@ export const AnimationTimeline: React.FC = () => {
       </div>
 
       {/* Timeline Studio Drawer */}
-      <div className="h-60 flex flex-col border-t border-white/[0.08] bg-[#0a0d12]">
+      <div className="h-60 flex flex-col border-t border-white/[0.08] bg-[#0e1118]">
         {/* Active Track Inspector Strip */}
         <div className="px-3 py-1.5 border-b border-white/[0.08] bg-[#121620] flex flex-wrap items-center justify-between gap-2 shrink-0">
             {selectedTrack ? (
@@ -379,7 +404,7 @@ export const AnimationTimeline: React.FC = () => {
 
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Trigger */}
-                  <div className="flex items-center gap-1 bg-slate-950/70 border border-white/[0.08] rounded-md p-0.5">
+                  <div className="flex items-center gap-1 bg-[#090b0f] border border-white/[0.08] rounded-md p-0.5">
                     <MousePointerClick className="w-3 h-3 text-slate-400 ml-1" />
                     {TRIGGER_OPTIONS.map((opt, i) => {
                       const isFirstTrack = tracks[0]?.id === selectedTrack.id;
@@ -393,13 +418,13 @@ export const AnimationTimeline: React.FC = () => {
                           onClick={() =>
                             handleUpdateSelectedTrack(
                               { trigger: opt.id },
-                              `Set Trigger (${opt.label})`
+                              isKo ? `트리거 변경 (${opt.labelKo})` : `Set Trigger (${opt.label})`
                             )
                           }
-                          className={`px-2 py-0.5 rounded text-[10px] font-medium transition cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-medium transition cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed border ${
                             active
-                              ? "bg-blue-600 text-white"
-                              : "text-slate-400 hover:text-white"
+                              ? "bg-blue-600/20 border-blue-500/50 text-blue-200"
+                              : "border-transparent text-slate-400 hover:text-white"
                           }`}
                         >
                           {isKo ? opt.labelKo : opt.label}
@@ -410,17 +435,21 @@ export const AnimationTimeline: React.FC = () => {
 
                   {/* Effect */}
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-slate-400">Effect</span>
+                    <span className="text-[10px] text-slate-400">{isKo ? "효과" : "Effect"}</span>
                     <select
-                      aria-label="Animation Effect"
+                      aria-label={isKo ? "애니메이션 효과" : "Animation Effect"}
                       value={selectedTrack.animation.effect}
-                      onChange={(e) =>
+                      onChange={(e) => {
+                        const nextEff = e.target.value as ElementAnimationEffect;
+                        const effMeta = EFFECT_OPTIONS.find((ef) => ef.id === nextEff);
                         handleUpdateSelectedTrack(
-                          { effect: e.target.value as ElementAnimationEffect },
-                          `Set Effect (${e.target.value})`
-                        )
-                      }
-                      className="bg-[#090b0f] border border-white/[0.12] rounded-md px-2 py-0.5 text-[11px] text-slate-100 outline-none focus:border-blue-500 cursor-pointer"
+                          { effect: nextEff },
+                          isKo
+                            ? `효과 변경 (${effMeta?.labelKo || nextEff})`
+                            : `Set Effect (${effMeta?.label || nextEff})`
+                        );
+                      }}
+                      className="bg-[#090b0f] border border-white/[0.1] rounded-md px-2 py-0.5 text-[11px] text-slate-100 outline-none focus:border-blue-500 cursor-pointer"
                     >
                       {EFFECT_OPTIONS.map((ef) => (
                         <option key={ef.id} value={ef.id}>
@@ -433,7 +462,7 @@ export const AnimationTimeline: React.FC = () => {
                   {/* Duration (ms) */}
                   <label className="flex items-center gap-1 text-[10px] text-slate-400 whitespace-nowrap">
                     <Clock className="w-3 h-3 text-slate-400" />
-                    <span>Dur</span>
+                    <span>{isKo ? "재생" : "Dur"}</span>
                     <input
                       type="number"
                       min={100}
@@ -448,17 +477,17 @@ export const AnimationTimeline: React.FC = () => {
                               Math.min(3000, Number(e.target.value) || 400)
                             ),
                           },
-                          "Adjust Animation Duration"
+                          isKo ? "애니메이션 재생 시간 조절" : "Adjust Animation Duration"
                         )
                       }
-                      className="w-14 bg-[#090b0f] border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
+                      className="w-14 bg-[#090b0f] border border-white/[0.1] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
                     />
                     <span>ms</span>
                   </label>
 
                   {/* Delay (ms) */}
                   <label className="flex items-center gap-1 text-[10px] text-slate-400 whitespace-nowrap">
-                    <span>Delay</span>
+                    <span>{isKo ? "지연" : "Delay"}</span>
                     <input
                       type="number"
                       min={0}
@@ -470,10 +499,10 @@ export const AnimationTimeline: React.FC = () => {
                           {
                             delay: Math.max(0, Math.min(3000, Number(e.target.value) || 0)),
                           },
-                          "Adjust Animation Delay"
+                          isKo ? "애니메이션 지연 시간 조절" : "Adjust Animation Delay"
                         )
                       }
-                      className="w-14 bg-[#090b0f] border border-white/[0.12] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
+                      className="w-14 bg-[#090b0f] border border-white/[0.1] rounded px-1.5 py-0.5 text-[11px] font-mono tabular-nums text-white outline-none focus:border-blue-500"
                     />
                     <span>ms</span>
                   </label>
@@ -501,12 +530,12 @@ export const AnimationTimeline: React.FC = () => {
           ) : (
             <div className="flex-1 overflow-y-auto overflow-x-hidden relative custom-scrollbar">
               {/* Ruler Header Row */}
-              <div className="sticky top-0 z-20 flex bg-[#10131c] border-b border-white/[0.08] text-[10px] text-slate-400 font-mono">
+              <div className="sticky top-0 z-20 flex bg-[#121620] border-b border-white/[0.08] text-[10px] text-slate-400 font-mono">
                 <div className="w-72 sm:w-80 shrink-0 px-3 py-1 border-r border-white/[0.08] flex items-center justify-between">
                   <span className="font-sans font-medium text-slate-300">
                     {isKo ? "등장 순서 (드래그 정렬)" : "Build Order (Drag to Reorder)"}
                   </span>
-                  <span className="text-[10px] text-slate-500">Step</span>
+                  <span className="text-[10px] text-slate-500">{isKo ? "단계" : "Step"}</span>
                 </div>
                 <div className="flex-1 relative h-6 overflow-hidden">
                   {tickMarks.map((ms) => {
@@ -586,13 +615,13 @@ export const AnimationTimeline: React.FC = () => {
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span
                             className="text-slate-500 hover:text-slate-200 cursor-grab active:cursor-grabbing shrink-0"
-                            title="Drag to reorder"
+                            title={isKo ? "드래그하여 순서 변경" : "Drag to reorder"}
                           >
                             <GripVertical className="w-3.5 h-3.5" />
                           </span>
                           <span
                             className={`px-1.5 py-0.5 rounded text-[10px] font-mono border shrink-0 tabular-nums ${trigMeta.badgeClass}`}
-                            title={trigMeta.label}
+                            title={isKo ? trigMeta.labelKo : trigMeta.label}
                           >
                             {track.animation.trigger === "onClick"
                               ? `C${track.stepIndex}`
@@ -612,8 +641,8 @@ export const AnimationTimeline: React.FC = () => {
                               moveTrackStep(track.id, -1);
                             }}
                             className="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white disabled:opacity-25 cursor-pointer"
-                            title="Move earlier"
-                            aria-label="Move animation step earlier"
+                            title={isKo ? "위로 이동" : "Move earlier"}
+                            aria-label={isKo ? "애니메이션 순서 앞으로 이동" : "Move animation step earlier"}
                           >
                             <ArrowUp className="w-3 h-3" />
                           </button>
@@ -625,8 +654,8 @@ export const AnimationTimeline: React.FC = () => {
                               moveTrackStep(track.id, 1);
                             }}
                             className="p-0.5 rounded hover:bg-white/10 text-slate-400 hover:text-white disabled:opacity-25 cursor-pointer"
-                            title="Move later"
-                            aria-label="Move animation step later"
+                            title={isKo ? "아래로 이동" : "Move later"}
+                            aria-label={isKo ? "애니메이션 순서 뒤로 이동" : "Move animation step later"}
                           >
                             <ArrowDown className="w-3 h-3" />
                           </button>
@@ -652,31 +681,46 @@ export const AnimationTimeline: React.FC = () => {
                               left: `${delayLeftPct}%`,
                               width: `${delayWidthPct}%`,
                             }}
-                            title={`Delay: ${delayMs}ms`}
+                            title={isKo ? `지연: ${delayMs}ms` : `Delay: ${delayMs}ms`}
                           />
                         )}
 
                         {/* Duration Bar */}
-                        <div
-                          className={`absolute top-1.5 bottom-1.5 rounded-md border px-2 flex items-center justify-between text-[10px] font-medium shadow-sm overflow-hidden whitespace-nowrap ${trigMeta.barClass} ${
-                            isSelected ? "ring-1 ring-white/80" : ""
-                          }`}
-                          style={{
-                            left: `${barLeftPct}%`,
-                            width: `${barWidthPct}%`,
-                          }}
-                          title={`${track.label} • ${trigMeta.label} • ${track.animation.effect} (${track.animation.duration}ms, +${track.animation.delay}ms delay)`}
-                        >
-                          <span className="truncate">{track.animation.effect}</span>
-                          <span className="ml-1.5 font-mono tabular-nums opacity-85 text-[9px] shrink-0">
-                            {track.animation.duration}ms
-                          </span>
-                        </div>
+                        {(() => {
+                          const effMeta = EFFECT_OPTIONS.find(
+                            (ef) => ef.id === track.animation.effect
+                          );
+                          const effText = isKo
+                            ? effMeta?.labelKo || track.animation.effect
+                            : effMeta?.label || track.animation.effect;
+                          const trigText = isKo ? trigMeta.labelKo : trigMeta.label;
+                          return (
+                            <div
+                              className={`absolute top-1.5 bottom-1.5 rounded-md border px-2 flex items-center justify-between text-[10px] font-medium shadow-sm overflow-hidden whitespace-nowrap ${trigMeta.barClass} ${
+                                isSelected ? "ring-1 ring-white/80" : ""
+                              }`}
+                              style={{
+                                left: `${barLeftPct}%`,
+                                width: `${barWidthPct}%`,
+                              }}
+                              title={
+                                isKo
+                                  ? `${track.label} • ${trigText} • ${effText} (${track.animation.duration}ms, 지연 +${track.animation.delay}ms)`
+                                  : `${track.label} • ${trigText} • ${effText} (${track.animation.duration}ms, +${track.animation.delay}ms delay)`
+                              }
+                            >
+                              <span className="truncate">{effText}</span>
+                              <span className="ml-1.5 font-mono tabular-nums opacity-85 text-[9px] shrink-0">
+                                {track.animation.duration}ms
+                              </span>
+                            </div>
+                          );
+                        })()}
 
                         {/* Live Playhead Needle */}
                         {isPlaying && (
                           <div
-                            className="absolute top-0 bottom-0 w-0.5 bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.85)] pointer-events-none z-10"
+                            className="absolute top-0 bottom-0 w-0.5 bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.85)] pointer-events-none z-10"
                             style={{ left: `${(playheadMs / scaleMaxMs) * 100}%` }}
                           />
                         )}

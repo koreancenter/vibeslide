@@ -1,4 +1,5 @@
 export type Language = "en" | "ko" | "ja" | "id" | "dual" | "both";
+export type LanguagePreference = "system" | "ko" | "en";
 
 export type SlideLayout =
   | "cover"
@@ -187,6 +188,15 @@ export interface CanvasElement {
   style: CanvasElementStyle;
   connector?: CanvasConnectorData;
   animation?: ElementAnimationConfig;
+}
+
+export interface SelectedCanvasText {
+  text: string;
+  fieldType: string;
+  fieldIndex?: number;
+  overlayId?: string;
+  slideId: string;
+  capturedAt: number;
 }
 
 export interface SlideData {

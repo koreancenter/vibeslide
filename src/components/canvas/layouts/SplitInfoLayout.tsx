@@ -49,6 +49,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
             return (
               <motion.div
                 key={b.id || `bullet-${idx}`}
+                data-slide-block="true"
                 layout
                 transition={{ type: "spring", stiffness: 350, damping: 28 }}
                 draggable
@@ -118,7 +119,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
                     onChange={(val) => onBulletTitleChange(idx, val)}
                     tag="div"
                     className="font-semibold text-xs sm:text-sm mb-0.5 text-left"
-                    placeholder="Key point"
+                    placeholder={language === "ko" ? "핵심 포인트" : "Key point"}
                     fieldType="bullet-title"
                     fieldIndex={idx}
                   />
@@ -127,7 +128,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
                     onChange={(val) => onBulletDescChange(idx, val)}
                     tag="div"
                     className="text-xs opacity-80 leading-relaxed text-left"
-                    placeholder="Point details..."
+                    placeholder={language === "ko" ? "상세 내용을 입력하세요..." : "Point details..."}
                     fieldType="bullet-desc"
                     fieldIndex={idx}
                   />
@@ -136,7 +137,11 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
             );
           })
         ) : (
-          <div className="text-xs opacity-70 italic">Add bullet points or description in the editor...</div>
+          <div className="text-xs opacity-70 italic">
+            {language === "ko"
+              ? "왼쪽 편집기에서 항목이나 설명을 추가해 주세요..."
+              : "Add bullet points or description in the editor..."}
+          </div>
         )}
       </div>
 
@@ -176,14 +181,18 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
               onImageChange();
             }}
             className="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-lg transition flex items-center justify-center cursor-pointer"
-            title="Change Image"
-            aria-label="Change Image"
+            title={language === "ko" ? "이미지 변경" : "Change Image"}
+            aria-label={language === "ko" ? "이미지 변경" : "Change Image"}
           >
             <Camera className="w-5 h-5" />
           </button>
         </div>
         <div className="relative z-10 text-white text-xs font-medium truncate">
-          {slide.image?.captionKo ? getText(slide.image.captionKo, slide.image.captionId) : "Visual Documentation"}
+          {slide.image?.captionKo
+            ? getText(slide.image.captionKo, slide.image.captionId)
+            : language === "ko"
+            ? "시각 자료"
+            : "Visual Documentation"}
         </div>
       </div>
         );

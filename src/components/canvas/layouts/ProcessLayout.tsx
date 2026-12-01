@@ -11,6 +11,7 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
   getText,
   buildInStep,
   buildInConfig,
+  highlightedField,
   selectedIndices,
   selectedType,
   draggedIndex,
@@ -45,6 +46,7 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
         return (
           <motion.div
             key={b.id || `bullet-${bIdx}`}
+            data-slide-block="true"
             layout
             transition={{ type: "spring", stiffness: 350, damping: 28 }}
             draggable
@@ -56,6 +58,8 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
             className={`p-4 rounded-xl border flex flex-col relative text-left group transition-all duration-200 cursor-pointer ${buildInState.className} ${
               isSelected
                 ? "ring-2 ring-violet-500 bg-violet-500/[0.04] shadow-[0_0_15px_rgba(139,92,246,0.2)] border-violet-500/50"
+                : highlightedField === `bullets-${bIdx}`
+                ? "ring-1.5 ring-blue-500/90 bg-blue-500/[0.08]"
                 : ""
             } ${
               isDragged ? "opacity-35 scale-95" : "hover:scale-[1.01]"
@@ -103,7 +107,7 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
                 className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider"
                 style={{ backgroundColor: theme.badgeBg, color: theme.badgeText }}
               >
-                Step 0{bIdx + 1}
+                {language === "ko" ? `단계 0${bIdx + 1}` : `Step 0${bIdx + 1}`}
               </div>
             </div>
             <div className="font-bold text-xs sm:text-sm mt-3.5 mb-1 text-left" style={{ color: theme.accentColor }}>

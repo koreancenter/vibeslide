@@ -1,4 +1,4 @@
-import { SlideData, DesignConstitution } from "../types";
+import { SlideData, DesignConstitution, CanvasElement } from "../types";
 import { loadDesignConstitution } from "./constitution";
 
 export async function translateTextWithAi(
@@ -205,6 +205,7 @@ export interface PolishElementParams {
   slideContext?: any;
   instructions?: string;
   tone?: string;
+  modelConfig?: any;
   constitution?: DesignConstitution;
 }
 
@@ -228,6 +229,37 @@ export async function polishElementWithAi(
 
   const data = await res.json();
   return data.revisedText || params.selectedText;
+}
+
+export interface OverlayAssistParams {
+  element: CanvasElement;
+  slideContext?: any;
+  instructions: string;
+  tone?: string;
+  modelConfig?: any;
+  attachedImage?: AttachedImagePayload | null;
+  constitution?: DesignConstitution;
+}
+
+export async function aiOverlayElementAssist(
+  params: OverlayAssistParams
+): Promise<{ updatedElement: Partial<CanvasElement>; summary?: string }> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/ai-overlay-assist", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to update selected canvas object");
+  }
+
+  return await res.json();
 }
 
 export async function generateSlidesWithAi(

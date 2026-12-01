@@ -1,5 +1,5 @@
 import React from "react";
-import { SlideData, PresentationTheme } from "../../types";
+import { SlideData, PresentationTheme, Language } from "../../types";
 import { Camera } from "lucide-react";
 
 interface SlideFrameHeaderProps {
@@ -9,6 +9,7 @@ interface SlideFrameHeaderProps {
   currentSlideIndex: number;
   onImageChange: () => void;
   getRawText: (ko?: string, id?: string) => string;
+  language?: Language;
 }
 
 export const SlideFrameHeader: React.FC<SlideFrameHeaderProps> = ({
@@ -18,7 +19,9 @@ export const SlideFrameHeader: React.FC<SlideFrameHeaderProps> = ({
   currentSlideIndex,
   onImageChange,
   getRawText,
+  language = "ko",
 }) => {
+  const isKo = language === "ko";
   const logoUrl = slide.brandWatermark?.logoUrl ?? theme.brandLogoUrl;
   const logoPos = slide.brandWatermark?.logoPosition ?? theme.brandLogoPosition ?? "top-right";
   const hasTopLeftLogo = Boolean(logoUrl && logoPos === "top-left");
@@ -46,8 +49,8 @@ export const SlideFrameHeader: React.FC<SlideFrameHeaderProps> = ({
           id="btn-open-canvas-image-tool"
           onClick={onImageChange}
           className="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white transition cursor-pointer"
-          title="Visual Asset Studio"
-          aria-label="Visual Asset Studio"
+          title={isKo ? "이미지 에셋 스튜디오" : "Visual Asset Studio"}
+          aria-label={isKo ? "이미지 에셋 스튜디오" : "Visual Asset Studio"}
         >
           <Camera className="w-3.5 h-3.5" />
         </button>

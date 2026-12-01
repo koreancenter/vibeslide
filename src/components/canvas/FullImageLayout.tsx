@@ -1,5 +1,5 @@
 import React from "react";
-import { SlideData, PresentationTheme } from "../../types";
+import { SlideData, PresentationTheme, Language } from "../../types";
 import { InlineEditableText } from "../InlineEditableText";
 import { Camera } from "lucide-react";
 
@@ -17,6 +17,7 @@ interface FullImageLayoutProps {
   onCanvasElementClick?: (field: string) => void;
   getRawText: (ko?: string, id?: string) => string;
   getText: (ko?: string, id?: string) => string;
+  language?: Language;
 }
 
 export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
@@ -33,7 +34,9 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
   onCanvasElementClick,
   getRawText,
   getText,
+  language = "ko",
 }) => {
+  const isKo = language === "ko";
   const logoUrl = slide.brandWatermark?.logoUrl ?? theme.brandLogoUrl;
   const logoPos = slide.brandWatermark?.logoPosition ?? theme.brandLogoPosition ?? "top-right";
   const hasTopLeftLogo = Boolean(logoUrl && logoPos === "top-left");
@@ -73,7 +76,7 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
         <div className={`flex items-center space-x-2 ${hasTopLeftLogo ? "pl-28 sm:pl-32" : ""}`}>
           <span className="w-2.5 h-2.5 rounded-full bg-blue-400" />
           <span className="text-xs font-bold tracking-wide uppercase text-white/90">
-            {getRawText(slide.categoryKo, slide.categoryId) || "Featured Visual"}
+            {getRawText(slide.categoryKo, slide.categoryId) || (isKo ? "대표 이미지" : "Featured Visual")}
           </span>
         </div>
         <div className="flex items-center space-x-2">
@@ -84,8 +87,8 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
               onImageChange();
             }}
             className="p-2 rounded bg-black/60 hover:bg-black/80 text-white/90 hover:text-white border border-white/30 backdrop-blur-sm transition cursor-pointer"
-            title="Change Image"
-            aria-label="Change Image"
+            title={isKo ? "이미지 변경" : "Change Image"}
+            aria-label={isKo ? "이미지 변경" : "Change Image"}
           >
             <Camera className="w-4 h-4" />
           </button>
@@ -114,7 +117,7 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
             onChange={onTitleChange}
             tag="h2"
             className="text-2xl sm:text-3xl font-bold tracking-tight text-white mb-2"
-            placeholder="Enter slide title..."
+            placeholder={isKo ? "슬라이드 제목을 입력하세요..." : "Enter slide title..."}
             fieldType="title"
           />
         </div>
@@ -131,7 +134,7 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
             onChange={onSubtitleChange}
             tag="p"
             className="text-xs sm:text-sm text-gray-200 leading-relaxed"
-            placeholder="Enter visual narrative or subtitle..."
+            placeholder={isKo ? "시각 자료 설명이나 부제목을 입력하세요..." : "Enter visual narrative or subtitle..."}
             fieldType="subtitle"
           />
         </div>
@@ -146,7 +149,7 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
       {/* Footer */}
       <div className="relative z-10 flex items-center justify-between pt-3 border-t border-white/20 text-[11px] text-white/70">
         <span>{slide.docCode || "VISUAL-2026"}</span>
-        <span>Official Strategic Presentation</span>
+        <span>{isKo ? "공식 전략 프레젠테이션" : "Official Strategic Presentation"}</span>
       </div>
     </div>
   );

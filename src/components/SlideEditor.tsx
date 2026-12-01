@@ -60,7 +60,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       style={{ width: width !== undefined ? `${width}px` : "384px" }}
     >
       {/* Sidebar Header */}
-      <div className="flex items-center justify-between bg-[#0d1016] border-b border-white/[0.08] px-3.5 h-10 shrink-0 select-none">
+      <div className="flex items-center justify-between bg-[#0e1118] border-b border-white/[0.08] px-3.5 h-9 shrink-0 select-none">
         <div className="flex items-center space-x-2">
           <FileText className="w-3.5 h-3.5 text-slate-400" />
           <span className="text-xs font-semibold text-slate-200 tracking-tight">
@@ -71,7 +71,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
         {/* Unboxed slide count indicator */}
         <span
           className="text-[11px] font-mono tabular-nums text-slate-400"
-          title="Active Slide Index"
+          title={isKo ? "현재 슬라이드 번호" : "Active Slide Index"}
         >
           {activeSlideIndex + 1} / {slides.length}
         </span>

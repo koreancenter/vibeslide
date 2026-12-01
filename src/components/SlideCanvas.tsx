@@ -34,6 +34,7 @@ interface SlideCanvasProps {
   onCanvasElementClick?: (field: string, index?: number) => void;
   onUpdateSlide?: (updatedSlide: SlideData, pushHistory?: boolean, actionName?: string) => void;
   onHighlightedFieldChange?: (field: string | null) => void;
+  onClearTextSelection?: () => void;
   onLanguageChange?: (lang: Language) => void;
   selectedOverlayId?: string | null;
   onSelectOverlayId?: (id: string | null) => void;
@@ -55,6 +56,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onCanvasElementClick,
   onUpdateSlide,
   onHighlightedFieldChange,
+  onClearTextSelection,
   onLanguageChange,
   selectedOverlayId,
   onSelectOverlayId,
@@ -80,7 +82,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     onUpdateSlide,
     onCanvasElementClick,
     externalSelectedOverlayId: selectedOverlayId,
-    onSelectOverlayId,
+    onSelectOverlayId: (id) => {
+      onSelectOverlayId?.(id);
+      if (id) {
+        onHighlightedFieldChange?.(null);
+        onClearTextSelection?.();
+      }
+    },
   });
 
   useEffect(() => {
@@ -253,12 +261,18 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   };
 
   const handleImageChange = () => {
-    const newUrl = window.prompt("이미지 URL을 입력하거나 AI 프롬프트(Cmd+K)에서 이미지를 직접 첨부하세요:", slide.image?.url || "");
+    const isKo = language === "ko";
+    const newUrl = window.prompt(
+      isKo
+        ? "이미지 URL을 입력하거나 AI 프롬프트(Cmd+K)에서 이미지를 직접 첨부하세요:"
+        : "Enter an image URL or attach an image via AI Prompt (Cmd+K):",
+      slide.image?.url || ""
+    );
     if (newUrl && onEditField) {
       onEditField("image", {
         ...slide.image,
         url: newUrl,
-        captionKo: slide.image?.captionKo || "Visual Asset",
+        captionKo: slide.image?.captionKo || (isKo ? "시각 자료" : "Visual Asset"),
         captionId: slide.image?.captionId || "Visual Asset",
       });
     }
@@ -408,7 +422,8 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
       ref={canvasRef}
       onMouseMove={handleCanvasMouseMove}
       onPointerDown={(e) => {
-        if (!(e.target as HTMLElement).closest("[data-overlay-id]")) {
+        const target = e.target as HTMLElement;
+        if (!target.closest("[data-overlay-id]")) {
           if (connectorDraft?.active && onSetConnectorDraft) {
             onSetConnectorDraft(null);
           }
@@ -417,6 +432,14 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
           }
           if (interactions.editingOverlayId) {
             interactions.setEditingOverlayId(null);
+          }
+          if (
+            !target.closest("[data-field-type]") &&
+            !target.closest('[data-collision-zone="static"]') &&
+            !target.closest("[data-slide-block]")
+          ) {
+            onHighlightedFieldChange?.(null);
+            onClearTextSelection?.();
           }
         }
       }}
@@ -504,6 +527,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             onCanvasElementClick={onCanvasElementClick}
             getRawText={getRawText}
             getText={getText}
+            language={language}
           />
         )}
 
@@ -527,6 +551,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
               currentSlideIndex={currentSlideIndex}
               onImageChange={handleImageChange}
               getRawText={getRawText}
+              language={language}
             />
 
             {/* Main Title & Subtitle */}
@@ -562,7 +587,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   onChange={handleSubtitleChange}
                   tag="p"
                   className="text-xs sm:text-sm opacity-80"
-                  placeholder="Enter subtitle..."
+                  placeholder={language === "ko" ? "부제목을 입력하세요..." : "Enter subtitle..."}
                   fieldType="subtitle"
                 />
               </div>
@@ -600,7 +625,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             </div>
 
             {/* Footer */}
-            <SlideFrameFooter slide={slide} theme={theme} />
+            <SlideFrameFooter slide={slide} theme={theme} language={language} />
           </div>
         )}
 

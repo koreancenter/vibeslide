@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { PersonalSlideTemplate } from "../types";
 import { useSlideContext } from "../context/SlideContext";
-import { renderLayoutMiniWireframe } from "./editor/wireframeHelpers";
+import { getSlideLayoutLabel, renderLayoutMiniWireframe } from "./editor/wireframeHelpers";
 
 interface TemplateLibraryProps {
   onInserted?: () => void;
@@ -57,7 +57,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
 
   if (customTemplates.length === 0) {
     return (
-      <div className="py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-white/[0.1] rounded-xl bg-[#0b0f18]">
+      <div className="py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-white/[0.1] rounded-xl bg-[#090b0f]">
         <BookmarkPlus className="w-8 h-8 text-blue-400/70 mb-3" />
         <h4 className="text-sm font-semibold text-white">
           {isKo ? "저장된 개인 슬라이드 템플릿이 없습니다" : "No Custom Templates Saved Yet"}
@@ -84,18 +84,18 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
             placeholder={
               isKo ? "템플릿 이름 또는 레이아웃 검색..." : "Search custom templates..."
             }
-            className="w-full bg-[#0b0f18] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none"
+            className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder:text-slate-500 outline-none"
           />
         </div>
 
         {categories.length > 0 && (
-          <div className="flex items-center gap-1 p-1 bg-[#0b0f18] border border-white/[0.08] rounded-lg overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-[#090b0f] border border-white/[0.08] rounded-lg overflow-x-auto">
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
               className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer whitespace-nowrap shrink-0 transition ${
                 selectedCategory === "all"
-                  ? "bg-blue-600 text-white"
+                  ? "bg-white/[0.1] text-white"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -108,7 +108,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer whitespace-nowrap shrink-0 transition ${
                   selectedCategory === cat
-                    ? "bg-blue-600 text-white"
+                    ? "bg-white/[0.1] text-white"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
@@ -135,11 +135,11 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
             return (
               <div
                 key={tpl.id}
-                className="rounded-xl bg-[#0c1018] border border-white/[0.09] hover:border-blue-500/40 p-3.5 flex flex-col justify-between gap-3 transition"
+                className="rounded-xl bg-[#121620] border border-white/[0.08] hover:border-blue-500/40 p-3.5 flex flex-col justify-between gap-3 transition"
               >
                 {/* Visual Preview Header */}
                 <div className="flex items-start justify-between gap-2.5">
-                  <div className="p-2 rounded-lg bg-[#141925] border border-white/[0.06] shrink-0">
+                  <div className="p-2 rounded-lg bg-[#090b0f] border border-white/[0.06] shrink-0">
                     {renderLayoutMiniWireframe(tpl.slide.layout, true)}
                   </div>
 
@@ -151,7 +151,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                       {tpl.name}
                     </h5>
                     <div className="text-[11px] text-slate-400 mt-1 flex flex-wrap items-center gap-1.5">
-                      <span>{tpl.slide.layout}</span>
+                      <span>{getSlideLayoutLabel(tpl.slide.layout, isKo)}</span>
                       {tpl.category && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -164,19 +164,19 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                       {bulletCount > 0 && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>{bulletCount} cards</span>
+                          <span>{isKo ? `카드 ${bulletCount}` : `${bulletCount} cards`}</span>
                         </>
                       )}
                       {statCount > 0 && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>{statCount} stats</span>
+                          <span>{isKo ? `지표 ${statCount}` : `${statCount} stats`}</span>
                         </>
                       )}
                       {overlayCount > 0 && (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span>{overlayCount} objects</span>
+                          <span>{isKo ? `개체 ${overlayCount}` : `${overlayCount} objects`}</span>
                         </>
                       )}
                     </div>
@@ -188,7 +188,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                   <button
                     type="button"
                     onClick={() => handleUseTemplate(tpl)}
-                    className="flex-1 py-1.5 px-3 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-200 hover:text-white border border-blue-500/35 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                    className="flex-1 py-1.5 px-3 rounded-lg bg-white/[0.06] hover:bg-blue-600 text-slate-200 hover:text-white border border-white/[0.1] hover:border-blue-500 text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>{isKo ? "슬라이드 삽입" : "Use Template"}</span>
@@ -199,7 +199,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                     onClick={() => deleteCustomTemplate(tpl.id)}
                     className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-rose-500/20 border border-white/[0.08] hover:border-rose-500/30 text-slate-400 hover:text-rose-300 transition cursor-pointer shrink-0"
                     title={isKo ? "템플릿 삭제" : "Delete Template"}
-                    aria-label={`Delete template ${tpl.name}`}
+                    aria-label={isKo ? `템플릿 삭제: ${tpl.name}` : `Delete template ${tpl.name}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -236,12 +236,12 @@ export const SaveSlideTemplateModal: React.FC = () => {
         (isKo
           ? targetSlide.titleKo || targetSlide.titleId
           : targetSlide.titleId || targetSlide.titleKo) ||
-        `Slide ${saveTemplateTargetIndex! + 1} Template`;
+        (isKo ? `슬라이드 ${saveTemplateTargetIndex! + 1} 템플릿` : `Slide ${saveTemplateTargetIndex! + 1} Template`);
       setName(defaultName);
       setCategory(
         (isKo
           ? targetSlide.categoryKo || targetSlide.categoryId
-          : targetSlide.categoryId || targetSlide.categoryKo) || "Custom"
+          : targetSlide.categoryId || targetSlide.categoryKo) || (isKo ? "사용자 지정" : "Custom")
       );
     }
   }, [targetSlide, saveTemplateTargetIndex, isKo]);
@@ -281,11 +281,11 @@ export const SaveSlideTemplateModal: React.FC = () => {
         onSubmit={handleSubmit}
         role="dialog"
         aria-modal="true"
-        aria-label="Save Slide as Template"
-        className="bg-[#10141e] border border-white/[0.12] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-slate-200 font-sans"
+        aria-label={isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
+        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-slate-200 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-3.5 bg-[#141925] border-b border-white/[0.08] flex items-center justify-between">
+        <div className="px-5 py-3.5 bg-[#121620] border-b border-white/[0.08] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <BookmarkPlus className="w-4 h-4 text-blue-400" />
             <h3 className="text-sm font-semibold text-white">
@@ -302,13 +302,14 @@ export const SaveSlideTemplateModal: React.FC = () => {
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-[#0b0f18] border border-white/[0.08]">
-            <div className="p-1.5 rounded-lg bg-[#141925] shrink-0">
+          <div className="flex items-center gap-3 p-3 rounded-xl bg-[#121620] border border-white/[0.08]">
+            <div className="p-1.5 rounded-lg bg-[#090b0f] shrink-0">
               {renderLayoutMiniWireframe(targetSlide.layout, true)}
             </div>
             <div className="min-w-0 text-xs">
               <div className="font-medium text-white truncate">
-                Slide #{saveTemplateTargetIndex + 1} · {targetSlide.layout}
+                {isKo ? `슬라이드 #${saveTemplateTargetIndex + 1}` : `Slide #${saveTemplateTargetIndex + 1}`} ·{" "}
+                {getSlideLayoutLabel(targetSlide.layout, isKo)}
               </div>
               <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
                 <Layers className="w-3 h-3 text-slate-400 shrink-0" />
@@ -335,8 +336,8 @@ export const SaveSlideTemplateModal: React.FC = () => {
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Q4 KPI Scorecard"
-              className="w-full bg-[#0a0d14] border border-white/[0.12] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white outline-none"
+              placeholder={isKo ? "예: Q4 KPI 요약 카드" : "e.g. Q4 KPI Scorecard"}
+              className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white outline-none"
             />
           </div>
 
@@ -352,13 +353,13 @@ export const SaveSlideTemplateModal: React.FC = () => {
               type="text"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              placeholder="e.g. Executive Summary, Financial"
-              className="w-full bg-[#0a0d14] border border-white/[0.12] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white outline-none"
+              placeholder={isKo ? "예: 경영 요약, 재무 지표" : "e.g. Executive Summary, Financial"}
+              className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white outline-none"
             />
           </div>
         </div>
 
-        <div className="px-5 py-3 bg-[#141925] border-t border-white/[0.08] flex items-center justify-end gap-2">
+        <div className="px-5 py-3 bg-[#121620] border-t border-white/[0.08] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setSaveTemplateTargetIndex(null)}

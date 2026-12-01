@@ -114,7 +114,7 @@ export const BrandKitModal: React.FC = () => {
     setSelectedKitId(null);
     setDraft(
       createEmptyDraft({
-        name: `Brand Kit ${brandKits.length + 1}`,
+        name: isKo ? `브랜드 키트 ${brandKits.length + 1}` : `Brand Kit ${brandKits.length + 1}`,
       })
     );
   };
@@ -201,7 +201,7 @@ export const BrandKitModal: React.FC = () => {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Brand Kit Manager"
+        aria-label={isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
         className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-5xl max-h-[90vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
@@ -222,7 +222,7 @@ export const BrandKitModal: React.FC = () => {
             type="button"
             onClick={() => modalCtx.closeModal("brandKit")}
             className="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
-            aria-label="Close Brand Kit Manager"
+            aria-label={isKo ? "브랜드 키트 관리자 닫기" : "Close Brand Kit Manager"}
           >
             <X className="w-4 h-4" />
           </button>
@@ -231,7 +231,7 @@ export const BrandKitModal: React.FC = () => {
         {/* Main 2-Pane Body */}
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
           {/* Left Rail: Saved Brand Kits */}
-          <aside className="w-full md:w-64 bg-[#0a0d13] border-b md:border-b-0 md:border-r border-white/[0.08] p-4 flex flex-col gap-3 shrink-0 overflow-y-auto custom-scrollbar">
+          <aside className="w-full md:w-64 bg-[#090b0f] border-b md:border-b-0 md:border-r border-white/[0.08] p-4 flex flex-col gap-3 shrink-0 overflow-y-auto custom-scrollbar">
             <button
               type="button"
               id="btn-new-brand-kit"
@@ -243,7 +243,7 @@ export const BrandKitModal: React.FC = () => {
             </button>
 
             <div className="space-y-1.5">
-              <div className="text-[11px] font-medium text-slate-400 px-1">
+              <div className="text-[11px] font-medium text-slate-400 px-1 tabular-nums">
                 {isKo ? `저장된 키트 (${brandKits.length})` : `Saved Kits (${brandKits.length})`}
               </div>
 
@@ -263,16 +263,16 @@ export const BrandKitModal: React.FC = () => {
                       onClick={() => handleSelectKit(kit)}
                       className={`group p-2.5 rounded-lg border transition cursor-pointer flex items-center justify-between gap-2 ${
                         isSelected
-                          ? "bg-blue-600/15 border-blue-500/60 text-white"
-                          : "bg-[#121722] border-white/[0.07] hover:border-white/20 text-slate-300"
+                          ? "bg-blue-600/15 border-blue-500/50 text-white"
+                          : "bg-[#121620] border-white/[0.08] hover:border-white/20 text-slate-300"
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs font-semibold truncate">{kit.name}</span>
                           {isApplied && (
-                            <span className="text-[10px] text-emerald-400 font-medium shrink-0">
-                              · Active
+                            <span className="text-[10px] text-blue-300 font-medium shrink-0">
+                              {isKo ? "· 적용됨" : "· Active"}
                             </span>
                           )}
                         </div>
@@ -280,17 +280,17 @@ export const BrandKitModal: React.FC = () => {
                           <span
                             className="w-3.5 h-3.5 rounded-sm border border-white/20"
                             style={{ backgroundColor: kit.primaryColor }}
-                            title={`Primary: ${kit.primaryColor}`}
+                            title={isKo ? `기본색: ${kit.primaryColor}` : `Primary: ${kit.primaryColor}`}
                           />
                           <span
                             className="w-3.5 h-3.5 rounded-sm border border-white/20"
                             style={{ backgroundColor: kit.secondaryColor }}
-                            title={`Secondary: ${kit.secondaryColor}`}
+                            title={isKo ? `보조색: ${kit.secondaryColor}` : `Secondary: ${kit.secondaryColor}`}
                           />
                           <span
                             className="w-3.5 h-3.5 rounded-sm border border-white/20"
                             style={{ backgroundColor: kit.accentColor }}
-                            title={`Accent: ${kit.accentColor}`}
+                            title={isKo ? `강조색: ${kit.accentColor}` : `Accent: ${kit.accentColor}`}
                           />
                           <span className="text-[10px] text-slate-400 truncate ml-1">
                             {kit.headingFont}
@@ -306,7 +306,7 @@ export const BrandKitModal: React.FC = () => {
                         }}
                         className="p-1 rounded opacity-0 group-hover:opacity-100 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition cursor-pointer shrink-0"
                         title={isKo ? "삭제" : "Delete Brand Kit"}
-                        aria-label={`Delete ${kit.name}`}
+                        aria-label={isKo ? `${kit.name} 삭제` : `Delete ${kit.name}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -363,8 +363,8 @@ export const BrandKitModal: React.FC = () => {
                   type="text"
                   value={draft.name}
                   onChange={(e) => setDraft((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="e.g. Global Enterprise 2026"
-                  className="w-full bg-[#0a0d14] border border-white/[0.12] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                  placeholder={isKo ? "예: 2026 기업 브랜드 키트" : "e.g. Global Enterprise 2026"}
+                  className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
                 />
               </div>
 
@@ -372,28 +372,28 @@ export const BrandKitModal: React.FC = () => {
                 <span className="block text-xs font-medium text-slate-300 mb-1.5">
                   {isKo ? "캔버스 바탕" : "Slide Surface"}
                 </span>
-                <div className="flex items-center gap-1 p-1 bg-[#0a0d14] border border-white/[0.1] rounded-lg">
+                <div className="flex items-center gap-1 p-1 bg-[#090b0f] border border-white/[0.1] rounded-lg">
                   <button
                     type="button"
                     onClick={() => setDraft((prev) => ({ ...prev, surfaceMode: "dark" }))}
                     className={`flex-1 py-1.5 text-xs font-medium rounded-md transition cursor-pointer whitespace-nowrap ${
                       draft.surfaceMode !== "light"
-                        ? "bg-slate-800 text-white"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-blue-600/20 border border-blue-500/50 text-white"
+                        : "border border-transparent text-slate-400 hover:text-white"
                     }`}
                   >
-                    Dark
+                    {isKo ? "다크" : "Dark"}
                   </button>
                   <button
                     type="button"
                     onClick={() => setDraft((prev) => ({ ...prev, surfaceMode: "light" }))}
                     className={`flex-1 py-1.5 text-xs font-medium rounded-md transition cursor-pointer whitespace-nowrap ${
                       draft.surfaceMode === "light"
-                        ? "bg-white text-slate-900"
-                        : "text-slate-400 hover:text-white"
+                        ? "bg-blue-600/20 border border-blue-500/50 text-white"
+                        : "border border-transparent text-slate-400 hover:text-white"
                     }`}
                   >
-                    Light
+                    {isKo ? "라이트" : "Light"}
                   </button>
                 </div>
               </div>
@@ -418,7 +418,7 @@ export const BrandKitModal: React.FC = () => {
                   return (
                     <div
                       key={item.key}
-                      className="p-3 rounded-xl bg-[#0b0f18] border border-white/[0.08] space-y-2"
+                      className="p-3 rounded-xl bg-[#121620] border border-white/[0.08] space-y-2"
                     >
                       <span className="text-[11px] font-medium text-slate-400 block">
                         {item.label}
@@ -443,7 +443,7 @@ export const BrandKitModal: React.FC = () => {
                             setDraft((prev) => ({ ...prev, [item.key]: e.target.value }))
                           }
                           placeholder="#1E40AF"
-                          className="flex-1 min-w-0 bg-[#121724] border border-white/[0.1] focus:border-blue-500 rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-white outline-none uppercase"
+                          className="flex-1 min-w-0 bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-md px-2.5 py-1.5 text-xs font-mono tabular-nums text-white outline-none uppercase"
                         />
                       </div>
                     </div>
@@ -460,7 +460,7 @@ export const BrandKitModal: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[#0b0f18] border border-white/[0.08] space-y-1.5">
+                <div className="p-3 rounded-xl bg-[#121620] border border-white/[0.08] space-y-1.5">
                   <label
                     htmlFor="brand-heading-font"
                     className="text-[11px] font-medium text-slate-400 block"
@@ -473,7 +473,7 @@ export const BrandKitModal: React.FC = () => {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, headingFont: e.target.value }))
                     }
-                    className="w-full bg-[#121724] border border-white/[0.1] focus:border-blue-500 rounded-lg px-2.5 py-2 text-xs text-white outline-none cursor-pointer"
+                    className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-2.5 py-2 text-xs text-white outline-none cursor-pointer"
                   >
                     {CURATED_GOOGLE_FONTS.map((f) => (
                       <option key={f.family} value={f.family}>
@@ -483,7 +483,7 @@ export const BrandKitModal: React.FC = () => {
                   </select>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[#0b0f18] border border-white/[0.08] space-y-1.5">
+                <div className="p-3 rounded-xl bg-[#121620] border border-white/[0.08] space-y-1.5">
                   <label
                     htmlFor="brand-body-font"
                     className="text-[11px] font-medium text-slate-400 block"
@@ -496,7 +496,7 @@ export const BrandKitModal: React.FC = () => {
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, bodyFont: e.target.value }))
                     }
-                    className="w-full bg-[#121724] border border-white/[0.1] focus:border-blue-500 rounded-lg px-2.5 py-2 text-xs text-white outline-none cursor-pointer"
+                    className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-2.5 py-2 text-xs text-white outline-none cursor-pointer"
                   >
                     {CURATED_GOOGLE_FONTS.map((f) => (
                       <option key={f.family} value={f.family}>
@@ -515,7 +515,7 @@ export const BrandKitModal: React.FC = () => {
                 <span>{isKo ? "브랜드 로고 및 워터마크 위치" : "Brand Logo & Watermark Position"}</span>
               </div>
 
-              <div className="p-4 rounded-xl bg-[#0b0f18] border border-white/[0.08] space-y-4">
+              <div className="p-4 rounded-xl bg-[#121620] border border-white/[0.08] space-y-4">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -525,7 +525,7 @@ export const BrandKitModal: React.FC = () => {
                 />
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="w-24 h-12 rounded-lg bg-[#131926] border border-white/[0.08] flex items-center justify-center overflow-hidden shrink-0 px-2">
+                  <div className="w-24 h-12 rounded-lg bg-[#090b0f] border border-white/[0.08] flex items-center justify-center overflow-hidden shrink-0 px-2">
                     {draft.logoUrl ? (
                       <img
                         src={draft.logoUrl}
@@ -534,7 +534,9 @@ export const BrandKitModal: React.FC = () => {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <span className="text-[10px] text-slate-500">No Logo</span>
+                      <span className="text-[10px] text-slate-500">
+                        {isKo ? "로고 없음" : "No Logo"}
+                      </span>
                     )}
                   </div>
 
@@ -550,7 +552,7 @@ export const BrandKitModal: React.FC = () => {
                           ? "로고 이미지 URL 입력 또는 파일 업로드..."
                           : "Paste logo image URL or upload file..."
                       }
-                      className="flex-1 bg-[#121724] border border-white/[0.1] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
+                      className="flex-1 bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 outline-none"
                     />
                     <button
                       type="button"
@@ -565,7 +567,7 @@ export const BrandKitModal: React.FC = () => {
                         type="button"
                         onClick={() => setDraft((prev) => ({ ...prev, logoUrl: "" }))}
                         className="px-2.5 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs text-rose-300 cursor-pointer shrink-0"
-                        title="Remove logo"
+                        title={isKo ? "로고 제거" : "Remove logo"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -575,7 +577,7 @@ export const BrandKitModal: React.FC = () => {
 
                 {/* Position Segmented Control */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/[0.06]">
-                  <div className="flex flex-wrap items-center gap-1 p-1 bg-[#121724] border border-white/[0.08] rounded-lg">
+                  <div className="flex flex-wrap items-center gap-1 p-1 bg-[#090b0f] border border-white/[0.08] rounded-lg">
                     {POSITION_OPTIONS.map((opt) => {
                       const active = draft.logoPosition === opt.id;
                       return (
@@ -592,10 +594,10 @@ export const BrandKitModal: React.FC = () => {
                                   : prev.hideLogoOnTitleSlide,
                             }))
                           }
-                          className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 ${
+                          className={`px-2.5 py-1 rounded-md text-xs font-medium transition cursor-pointer whitespace-nowrap shrink-0 border ${
                             active
-                              ? "bg-blue-600 text-white"
-                              : "text-slate-400 hover:text-white"
+                              ? "bg-blue-600/20 border-blue-500/50 text-white"
+                              : "border-transparent text-slate-400 hover:text-white"
                           }`}
                         >
                           {isKo ? opt.labelKo : opt.label}
@@ -632,7 +634,7 @@ export const BrandKitModal: React.FC = () => {
                 <span className="text-xs font-medium text-slate-400">
                   {isKo ? "실시간 브랜드 적용 미리보기" : "Live Slide Preview"}
                 </span>
-                <div className="flex items-center gap-1 p-0.5 bg-[#0a0d14] border border-white/[0.08] rounded-md">
+                <div className="flex items-center gap-1 p-0.5 bg-[#090b0f] border border-white/[0.08] rounded-md">
                   <button
                     type="button"
                     onClick={() => setPreviewSlideType("content")}
@@ -642,7 +644,7 @@ export const BrandKitModal: React.FC = () => {
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Content Slide
+                    {isKo ? "내용 슬라이드" : "Content Slide"}
                   </button>
                   <button
                     type="button"
@@ -653,7 +655,7 @@ export const BrandKitModal: React.FC = () => {
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Title Slide
+                    {isKo ? "표지 슬라이드" : "Title Slide"}
                   </button>
                 </div>
               </div>
@@ -670,7 +672,7 @@ export const BrandKitModal: React.FC = () => {
                 {showLogoInPreview && draft.logoUrl && (
                   <img
                     src={draft.logoUrl}
-                    alt="Logo watermark preview"
+                    alt={isKo ? "로고 워터마크 미리보기" : "Logo watermark preview"}
                     className={`absolute ${logoPositionClass} max-h-6 max-w-[110px] object-contain opacity-90 pointer-events-none`}
                     referrerPolicy="no-referrer"
                   />
@@ -685,7 +687,13 @@ export const BrandKitModal: React.FC = () => {
                     className="text-[11px] font-medium"
                     style={{ color: isLightPreview ? "#475569" : "#94a3b8" }}
                   >
-                    {previewSlideType === "title" ? "Executive Cover" : "Strategic Summary"}
+                    {previewSlideType === "title"
+                      ? isKo
+                        ? "임원용 표지"
+                        : "Executive Cover"
+                      : isKo
+                      ? "전략 요약"
+                      : "Strategic Summary"}
                   </span>
                 </div>
 
@@ -693,20 +701,35 @@ export const BrandKitModal: React.FC = () => {
                   className="text-lg font-bold tracking-tight"
                   style={{ fontFamily: formatCssFontFamily(draft.headingFont) }}
                 >
-                  {draft.name || "Corporate Presentation"} — Q4 Roadmap
+                  {draft.name || (isKo ? "기업 프레젠테이션" : "Corporate Presentation")} —{" "}
+                  {isKo ? "4분기 로드맵" : "Q4 Roadmap"}
                 </h4>
                 <p
                   className="text-xs mt-1 max-w-xl"
                   style={{ color: isLightPreview ? "#475569" : "#94a3b8" }}
                 >
-                  Heading uses {draft.headingFont}; body copy and data cards render in {draft.bodyFont}.
+                  {isKo
+                    ? `제목은 ${draft.headingFont}, 본문과 데이터 카드는 ${draft.bodyFont} 폰트로 표시됩니다.`
+                    : `Heading uses ${draft.headingFont}; body copy and data cards render in ${draft.bodyFont}.`}
                 </p>
 
                 <div className="grid grid-cols-3 gap-2.5 mt-4">
                   {[
-                    { label: "Revenue Growth", val: "+34%", bar: draft.primaryColor },
-                    { label: "Enterprise SLA", val: "99.9%", bar: draft.secondaryColor },
-                    { label: "Target Velocity", val: "2.4x", bar: draft.accentColor },
+                    {
+                      label: isKo ? "매출 성장률" : "Revenue Growth",
+                      val: "+34%",
+                      bar: draft.primaryColor,
+                    },
+                    {
+                      label: isKo ? "엔터프라이즈 SLA" : "Enterprise SLA",
+                      val: "99.9%",
+                      bar: draft.secondaryColor,
+                    },
+                    {
+                      label: isKo ? "목표 달성 속도" : "Target Velocity",
+                      val: "2.4x",
+                      bar: draft.accentColor,
+                    },
                   ].map((card) => (
                     <div
                       key={card.label}

@@ -152,7 +152,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
         </div>
 
         {/* Tab Bar */}
-        <div className="flex border-b border-white/[0.08] bg-[#0a0d13] px-6 text-xs font-medium">
+        <div className="flex border-b border-white/[0.08] bg-[#090b0f] px-6 text-xs font-medium">
           <button
             type="button"
             onClick={() => setActiveTab("url")}

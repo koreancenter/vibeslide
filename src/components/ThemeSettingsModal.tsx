@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Check, Layers, Palette, Sparkles, UserCheck, X } from "lucide-react";
+import { Check, Layers, Palette, UserCheck, X } from "lucide-react";
 import { PresentationTheme } from "../types";
 import { PRESENTATION_THEMES } from "../data/themes";
 import { useModalContext } from "../context/ModalContext";
@@ -183,8 +183,8 @@ export const ThemeSettingsModal: React.FC = () => {
     const motifText = isFeaturedSeasonal
       ? getSeasonSubtitle(theme.id, isKo)
       : isLight
-      ? "Light Mode"
-      : "Dark Mode";
+      ? isKo ? "라이트 모드" : "Light Mode"
+      : isKo ? "다크 모드" : "Dark Mode";
 
     return (
       <div
@@ -202,8 +202,8 @@ export const ThemeSettingsModal: React.FC = () => {
         }}
         className={`group text-left rounded-xl border transition-all duration-150 cursor-pointer overflow-hidden flex flex-col ${
           isSelected || isGlobalActive || isSlideOverrideActive
-            ? "border-blue-500 ring-1 ring-blue-500/40 bg-[#151c2c]"
-            : "border-white/[0.08] hover:border-white/25 bg-[#0c1018]"
+            ? "border-blue-500/70 ring-1 ring-blue-500/40 bg-[#121620]"
+            : "border-white/[0.08] hover:border-white/25 bg-[#090b0f]"
         }`}
       >
         {/* 16:9 Live Miniature Canvas Preview */}
@@ -233,9 +233,9 @@ export const ThemeSettingsModal: React.FC = () => {
             </span>
             {(isGlobalActive || isSlideOverrideActive) && (
               <span
-                className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+                className="w-4 h-4 rounded-sm flex items-center justify-center shrink-0"
                 style={{ backgroundColor: theme.accentColor, color: "#ffffff" }}
-                title="Active Theme"
+                title={isKo ? "적용 중인 테마" : "Active Theme"}
               >
                 <Check className="w-2.5 h-2.5" />
               </span>
@@ -293,7 +293,7 @@ export const ThemeSettingsModal: React.FC = () => {
                 {theme.name}
               </h3>
               <span className="text-[10px] font-mono text-slate-400 shrink-0">
-                {isLight ? "Light" : "Dark"}
+                {isLight ? (isKo ? "라이트" : "Light") : isKo ? "다크" : "Dark"}
               </span>
             </div>
             <p className="text-[11px] text-slate-400 line-clamp-2 mt-1 leading-relaxed">
@@ -307,17 +307,17 @@ export const ThemeSettingsModal: React.FC = () => {
               <span
                 className="w-3.5 h-3.5 rounded border border-white/15"
                 style={{ backgroundColor: theme.canvasBg }}
-                title="Canvas Background"
+                title={isKo ? "캔버스 배경" : "Canvas Background"}
               />
               <span
                 className="w-3.5 h-3.5 rounded border border-white/15"
                 style={{ backgroundColor: theme.accentColor }}
-                title="Primary Accent"
+                title={isKo ? "주 강조색" : "Primary Accent"}
               />
               <span
                 className="w-3.5 h-3.5 rounded border border-white/15"
                 style={{ backgroundColor: theme.accentSecondary }}
-                title="Secondary Accent"
+                title={isKo ? "보조 강조색" : "Secondary Accent"}
               />
             </div>
 
@@ -359,7 +359,7 @@ export const ThemeSettingsModal: React.FC = () => {
             <Palette className="w-4 h-4 text-slate-300 shrink-0" />
             <h2 className="text-base font-semibold text-white tracking-tight truncate">
               {isKo
-                ? "테마 설정 · 한국의 사계 & Black & White"
+                ? "테마 설정 · 한국의 사계 & 흑백"
                 : "Theme Settings · Korean Four Seasons & Black & White"}
             </h2>
           </div>
@@ -396,13 +396,10 @@ export const ThemeSettingsModal: React.FC = () => {
           <section className="space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-slate-300" />
-                  <span>
-                    {isKo
-                      ? "한국의 사계(봄·여름·가을·겨울) & Black & White"
-                      : "Korean Four Seasons (Spring·Summer·Autumn·Winter) & Black & White"}
-                  </span>
+                <h3 className="text-sm font-semibold text-white">
+                  {isKo
+                    ? "한국의 사계(봄·여름·가을·겨울) & 흑백"
+                    : "Korean Four Seasons (Spring·Summer·Autumn·Winter) & Black & White"}
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
                   {isKo

@@ -83,14 +83,14 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
           <span
             className="w-2.5 h-2.5 rounded-sm border border-white/25"
             style={{ backgroundColor: theme.accentColor }}
-            title={`Theme Accent: ${theme.name}`}
+            title={isKo ? `테마 강조색: ${theme.name}` : `Theme Accent: ${theme.name}`}
           />
         </div>
         <button
           type="button"
           onClick={onClose}
           className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-          aria-label="Close shape library"
+          aria-label={isKo ? "도형 라이브러리 닫기" : "Close shape library"}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -191,7 +191,15 @@ export const ShapePicker: React.FC<ShapePickerProps> = ({
                 />
               </div>
               <span className="text-[9px] text-slate-400 group-hover:text-white truncate max-w-full">
-                {item.variant === "arrow-bidirectional"
+                {isKo
+                  ? {
+                      "arrow-bidirectional": "양방향",
+                      "arrow-right": "우",
+                      "arrow-left": "좌",
+                      "arrow-up": "상",
+                      "arrow-down": "하",
+                    }[item.variant] || item.labelKo
+                  : item.variant === "arrow-bidirectional"
                   ? "2-Way"
                   : item.variant.replace("arrow-", "")}
               </span>

@@ -11,6 +11,10 @@ import {
   GitCommitHorizontal,
   Spline,
   Minus,
+  LayoutTemplate,
+  Wand2,
+  Check,
+  ChevronDown,
 } from "lucide-react";
 import {
   CanvasConnectorType,
@@ -22,6 +26,12 @@ import { useSlideContext } from "../../context/SlideContext";
 import { useModalContext } from "../../context/ModalContext";
 import { ShapePicker } from "../ShapePicker";
 import { buildShapePresetStyle } from "./shapeRenderUtils";
+import {
+  SLIDE_LAYOUT_OPTIONS,
+  SLIDE_TRANSITION_OPTIONS,
+  getSlideLayoutLabel,
+  renderLayoutMiniWireframe,
+} from "../editor/wireframeHelpers";
 
 const LOCAL_VISUAL_PRESETS = [
   { label: "Strategic Abstract", labelKo: "전략 추상 그래픽", url: "/assets/aistudio/image_0b70fffe.png" },
@@ -41,10 +51,17 @@ export const CanvasInsertBar: React.FC = () => {
     setConnectorDraft,
     triggerToast,
     language,
+    handleLayoutChange,
+    handleTransitionChange,
+    handleAutoSelectLayout,
+    handleApplyTransitionToAll,
+    setHoverTransition,
+    constitution,
   } = useSlideContext();
-  const { openModal } = useModalContext();
+  const { openModal, toggleModal, isModalOpen } = useModalContext();
+  const isAiPromptOpen = isModalOpen("aiPromptBar");
 
-  const [openMenu, setOpenMenu] = useState<"shape" | "image" | "connector" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"shape" | "image" | "connector" | "design" | null>(null);
   const [imageUrlInput, setImageUrlInput] = useState("");
   const barRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -432,7 +449,7 @@ export const CanvasInsertBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-2 px-3 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="w-full py-2 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-white text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>{isKo ? "파일 업로드..." : "Upload from Device..."}</span>
@@ -452,7 +469,7 @@ export const CanvasInsertBar: React.FC = () => {
                     value={imageUrlInput}
                     onChange={(e) => setImageUrlInput(e.target.value)}
                     placeholder="https://..."
-                    className="w-full bg-[#090c12] border border-white/[0.1] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500"
+                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500"
                   />
                 </div>
                 <button
@@ -485,6 +502,152 @@ export const CanvasInsertBar: React.FC = () => {
           )}
         </div>
 
+        {/* Divider between Canvas Insert tools and Slide Design / AI triggers */}
+        <div className="w-px h-4 bg-white/[0.08] mx-1 shrink-0" />
+
+        {/* Slide Layout & Transition Popover */}
+        <div className="relative">
+          <button
+            type="button"
+            id="btn-canvas-layout-transition"
+            onClick={() => setOpenMenu((m) => (m === "design" ? null : "design"))}
+            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+              openMenu === "design"
+                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
+                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
+            }`}
+            title={isKo ? "슬라이드 레이아웃 및 화면 전환" : "Slide Layout & Transition"}
+          >
+            <LayoutTemplate
+              className={`w-3.5 h-3.5 transition-colors ${
+                openMenu === "design" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
+              }`}
+            />
+            <span className="text-[11px] font-medium">
+              {getSlideLayoutLabel(activeSlide.layout, isKo)}
+            </span>
+            <ChevronDown className="w-3 h-3 text-slate-500" />
+          </button>
+
+          {openMenu === "design" && (
+            <div className="absolute left-0 top-full mt-1.5 w-[360px] bg-[#121620] border border-white/[0.1] rounded-xl shadow-2xl p-3.5 z-50 space-y-3.5">
+              {/* Layout Section */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-slate-300">
+                    {isKo ? "슬라이드 레이아웃" : "Slide Layout"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleAutoSelectLayout();
+                      setOpenMenu(null);
+                    }}
+                    className="text-[11px] font-medium text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                    <span>{isKo ? "AI 자동 추천" : "AI Auto"}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
+                  {SLIDE_LAYOUT_OPTIONS.map((opt) => {
+                    const isSelected = activeSlide.layout === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          handleLayoutChange(opt.id);
+                          setOpenMenu(null);
+                        }}
+                        className={`p-2 rounded-lg border text-left transition cursor-pointer flex flex-col gap-1.5 ${
+                          isSelected
+                            ? "bg-blue-600/15 border-blue-500/45 text-white"
+                            : "bg-[#090b0f] hover:bg-white/[0.04] border-white/[0.08] text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          {renderLayoutMiniWireframe(opt.id, false)}
+                          {isSelected && <Check className="w-3 h-3 text-blue-400 shrink-0" />}
+                        </div>
+                        <span className="text-[10px] font-medium truncate">
+                          {isKo ? opt.labelKo : opt.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Transition Section */}
+              <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-slate-300">
+                    {isKo ? "화면 전환 효과" : "Transition"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleApplyTransitionToAll();
+                      setOpenMenu(null);
+                    }}
+                    className="text-[11px] text-slate-400 hover:text-white cursor-pointer transition"
+                  >
+                    {isKo ? "전체 슬라이드에 적용" : "Apply to All"}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  {SLIDE_TRANSITION_OPTIONS.map((tr) => {
+                    const isSelected = (activeSlide.transition || "fade") === tr.id;
+                    return (
+                      <button
+                        key={tr.id}
+                        type="button"
+                        onMouseEnter={() => setHoverTransition(tr.id)}
+                        onMouseLeave={() => setHoverTransition(null)}
+                        onClick={() => {
+                          handleTransitionChange(tr.id);
+                          setHoverTransition(null);
+                          setOpenMenu(null);
+                        }}
+                        className={`px-2 py-1.5 rounded-md border text-[11px] font-medium transition cursor-pointer ${
+                          isSelected
+                            ? "bg-blue-600/15 border-blue-500/45 text-blue-200"
+                            : "bg-[#090b0f] hover:bg-white/[0.04] border-white/[0.08] text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        {isKo ? tr.labelKo : tr.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Universal AI Prompt Floating Window Toggle */}
+        <button
+          type="button"
+          id="btn-canvas-ai-prompt"
+          onClick={() => {
+            setOpenMenu(null);
+            toggleModal("aiPromptBar");
+          }}
+          className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
+            isAiPromptOpen
+              ? "bg-blue-600/20 border-blue-500/45 text-blue-200"
+              : "bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-slate-200 hover:text-white"
+          }`}
+          title={isKo ? "플로팅 AI 프롬프트 창 열기/닫기 (⌘K)" : "Toggle Floating AI Prompt Window (⌘K)"}
+        >
+          <Wand2 className="w-3.5 h-3.5 text-blue-400" />
+          <span className="text-[11px] font-medium">AI</span>
+          <kbd className="text-[10px] font-mono text-slate-400">⌘K</kbd>
+        </button>
+
         {/* Active Smart Connector Instruction Chip */}
         {connectorDraft?.active && (
           <div className="ml-2 px-2.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/35 text-blue-200 text-[11px] flex items-center gap-2 whitespace-nowrap shrink-0 animate-fadeIn">
@@ -510,16 +673,44 @@ export const CanvasInsertBar: React.FC = () => {
                 )
               }
               className="px-1.5 py-0.2 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white cursor-pointer"
-              title="Switch connector routing"
+              title={isKo ? "연결선 경로 전환" : "Switch connector routing"}
             >
-              {connectorDraft.connectorType === "straight" ? "Straight" : "Elbow"}
+              {connectorDraft.connectorType === "straight"
+                ? isKo
+                  ? "직선"
+                  : "Straight"
+                : isKo
+                ? "꺾은선"
+                : "Elbow"}
             </button>
           </div>
         )}
       </div>
 
-      {/* Right side: clean unboxed object metadata & deselect */}
+      {/* Right side: clean unboxed metadata, constitution indicator & deselect */}
       <div className="flex items-center gap-3 text-[11px] text-slate-400 whitespace-nowrap shrink-0">
+        {constitution?.enabled && (
+          <button
+            type="button"
+            id="nav-badge-constitution"
+            onClick={() => openModal("constitution")}
+            className="hidden md:inline-flex items-center gap-1 text-slate-400 hover:text-white cursor-pointer transition"
+            title={
+              isKo
+                ? constitution.attachedFileName
+                  ? `디자인 규칙 활성 (${constitution.attachedFileName})`
+                  : `디자인 규칙 활성: ${constitution.rulesText.slice(0, 80)}`
+                : constitution.attachedFileName
+                ? `Design Constitution Active (${constitution.attachedFileName})`
+                : `Design Constitution Active: ${constitution.rulesText.slice(0, 80)}`
+            }
+          >
+            <span>{isKo ? "디자인 규칙 활성" : "Rules On"}</span>
+          </button>
+        )}
+        {constitution?.enabled && existingElements.length > 0 && (
+          <span aria-hidden="true" className="hidden md:inline">·</span>
+        )}
         {existingElements.length > 0 && (
           <div className="flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5 text-slate-500" />

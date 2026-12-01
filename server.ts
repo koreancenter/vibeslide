@@ -42,6 +42,18 @@ function getAi(): GoogleGenAI | null {
   return aiClient;
 }
 
+const ALLOWED_GEMINI_TEXT_MODELS = new Set([
+  "gemini-4-hydrogen",
+  "gemini-3.1-flash-lite",
+]);
+
+function resolveGeminiModel(modelConfig?: { modelName?: string }): string {
+  const requested = typeof modelConfig?.modelName === "string" ? modelConfig.modelName.trim() : "";
+  if (ALLOWED_GEMINI_TEXT_MODELS.has(requested)) {
+    return requested;
+  }
+  return "gemini-4-hydrogen";
+}
 
 function safeParseGeminiJson<T>(rawText: string | undefined | null, fallback: T): T {
   if (!rawText) return fallback;
@@ -384,22 +396,16 @@ Only output the JSON. Do not include markdown code block ticks if possible, or w
     "academic": "Tone: Academic and vocational educational rigor (Politeknik Negeri, D3/D4, Ditjen Vokasi), objective analysis, formal bilateral agreements.",
   };
 
-  // Target-Specific Element Polishing API (Gemini 3.8 Flash)
+  // Target-Specific Element Polishing API (Gemini 4 Hydrogen / Local Ollama)
   app.post("/api/ai-polish-element", async (req, res) => {
     try {
-      const { selectedText, fieldType = "text", slideContext, instructions, tone = "quiet-luxury", constitution } = req.body;
+      const { selectedText, fieldType = "text", slideContext, instructions, tone = "quiet-luxury", modelConfig, constitution } = req.body;
       if (!selectedText || typeof selectedText !== "string" || selectedText.trim() === "") {
         return res.status(400).json({ error: "selectedText string is required" });
       }
 
       const toneDirective = TONE_SYSTEM_DIRECTIVES[tone] || TONE_SYSTEM_DIRECTIVES["quiet-luxury"];
       const constitutionDirective = getConstitutionDirective(constitution);
-      const ai = getAi();
-      if (!ai) {
-        return res.json({
-          revisedText: selectedText.trim(),
-        });
-      }
 
       const contextSummary = slideContext
         ? (typeof slideContext === "string" ? slideContext : JSON.stringify(slideContext))
@@ -423,12 +429,56 @@ ${selectedText}
 Strict Requirements:
 1. Rewrite ONLY the targeted element text.
 2. Ensure it is executive-ready, crisp, punchy, and professional for a 16:9 presentation slide.
-3. Preserve the original language of the text (e.g. if Korean, output Korean; if Indonesian, output Indonesian; if English, output English).
+3. Preserve the original language of the text (e.g. if Korean, output Korean; if Indonesian, output Indonesian; if English, output English) unless the user explicitly asks to translate it.
 4. Do NOT include markdown formatting, bullet symbols, quotation marks around the text, or conversational preambles.
 5. Return strictly JSON with the exact key "revisedText".`;
 
+      if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
+        try {
+          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
+          const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+          const ollamaRes = await fetch(endpointUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: modelConfig.modelName || "llama3.2",
+              messages: [
+                {
+                  role: "system",
+                  content: `You are an expert presentation copywriter. Return strictly valid JSON with key "revisedText".${constitutionDirective}`,
+                },
+                { role: "user", content: prompt },
+              ],
+              stream: false,
+              format: "json",
+            }),
+          });
+          if (ollamaRes.ok) {
+            const data = await ollamaRes.json();
+            const content = data.choices?.[0]?.message?.content || "";
+            const parsedOllama = safeParseGeminiJson<{ revisedText?: string }>(content, {});
+            if (parsedOllama.revisedText && parsedOllama.revisedText.trim()) {
+              return res.json({ revisedText: parsedOllama.revisedText.trim(), provider: "local-ollama" });
+            }
+          }
+        } catch (ollamaErr) {
+          console.warn("Local Ollama polish element fallback to Gemini:", ollamaErr);
+        }
+      }
+
+      if (modelConfig?.provider === "offline-rule") {
+        return res.json({ revisedText: selectedText.trim(), provider: "offline-rule" });
+      }
+
+      const ai = getAi();
+      if (!ai) {
+        return res.status(503).json({
+          error: "Gemini API key is not configured. Please check Settings > Secrets.",
+        });
+      }
+
       const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+        model: resolveGeminiModel(modelConfig),
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -454,11 +504,11 @@ Strict Requirements:
         ? parsed.revisedText.trim()
         : selectedText.trim();
 
-      res.json({ revisedText });
+      res.json({ revisedText, provider: "gemini-cloud" });
     } catch (error: any) {
       console.warn("AI Polish Element error:", error?.message || error);
-      res.json({
-        revisedText: req.body?.selectedText || "",
+      res.status(500).json({
+        error: error?.message || "Failed to polish selected text.",
       });
     }
   });
@@ -561,8 +611,8 @@ Requirements:
         }
       }
 
-      // 2. Fallback to Gemini Cloud
-      const ai = getAi();
+      // 2. Fallback to Gemini Cloud (skip if offline-rule explicitly chosen)
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
       if (!ai) {
         const fallbackSlide = { ...(currentSlide || {}) };
         if (hasAttachedImage) {
@@ -579,7 +629,10 @@ Requirements:
             fallbackSlide.subtitleKo = instructions;
           }
         }
-        return res.json({ result: fallbackSlide, note: "Gemini API key not configured, local fallback applied" });
+        return res.json({
+          result: fallbackSlide,
+          provider: modelConfig?.provider === "offline-rule" ? "offline-rule" : "fallback",
+        });
       }
 
       const contents: any[] = [];
@@ -594,7 +647,7 @@ Requirements:
       contents.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+        model: resolveGeminiModel(modelConfig),
         contents,
         config: {
           responseMimeType: "application/json",
@@ -637,10 +690,192 @@ Requirements:
     }
   });
 
+  // AI Selected Canvas Overlay Object Assist (Text Box, Shape, Icon, Image, Connector)
+  app.post("/api/ai-overlay-assist", async (req, res) => {
+    try {
+      const { element, slideContext, instructions, tone = "quiet-luxury", modelConfig, attachedImage, constitution } = req.body;
+      if (!element || typeof element !== "object") {
+        return res.status(400).json({ error: "Selected canvas element is required" });
+      }
+      if (!instructions || typeof instructions !== "string" || instructions.trim() === "") {
+        return res.status(400).json({ error: "Instructions are required" });
+      }
+
+      const toneDirective = TONE_SYSTEM_DIRECTIVES[tone] || TONE_SYSTEM_DIRECTIVES["quiet-luxury"];
+      const constitutionDirective = getConstitutionDirective(constitution);
+      const hasAttachedImage = Boolean(attachedImage && attachedImage.data);
+      let pureBase64 = "";
+      let imageMime = "image/jpeg";
+      let fullDataUrl = "";
+      if (hasAttachedImage) {
+        const rawData = attachedImage.data as string;
+        pureBase64 = rawData.includes(",") ? rawData.split(",")[1] : rawData;
+        imageMime = attachedImage.mimeType || "image/jpeg";
+        fullDataUrl = rawData.startsWith("data:") ? rawData : `data:${imageMime};base64,${rawData}`;
+      }
+
+      const validIcons = [
+        "briefcase", "building-2", "users", "user-check", "target", "award", "trophy",
+        "handshake", "landmark", "presentation", "cpu", "bot", "code-2", "database",
+        "cloud", "server", "terminal", "wifi", "smartphone", "laptop", "dollar-sign",
+        "banknote", "coins", "credit-card", "wallet", "receipt", "trending-up",
+        "trending-down", "bar-chart-3", "line-chart", "pie-chart", "calculator",
+        "workflow", "git-branch", "git-merge", "milestone", "list-checks", "clock",
+        "timer", "calendar", "refresh-cw", "repeat", "filter", "rocket", "zap",
+        "sparkles", "star", "flag", "bookmark", "heart", "shield-check", "lock",
+        "eye", "search", "bell", "mail", "message-square", "megaphone", "globe",
+        "compass", "layers", "settings", "info", "alert-triangle", "check-circle-2",
+        "plus-circle", "arrow-right-circle", "download", "upload"
+      ];
+
+      const prompt = `You are a precision UI/presentation canvas assistant.
+Modify ONLY the selected canvas object below according to the user's instruction.
+
+Selected Canvas Element JSON:
+${JSON.stringify(element, null, 2)}
+
+Slide Context:
+${JSON.stringify(slideContext || {}, null, 2)}
+
+Tone Directive: ${toneDirective}
+User Instruction: "${instructions}"${constitutionDirective}
+
+Available style & geometry fields you may update inside "updatedElement":
+- content: string (text content for text/shape, or icon name if type === "icon")
+- x, y, width, height: percentage numbers (0 to 100)
+- rotation: degrees (-180 to 180)
+- style: object containing any of:
+  - backgroundColor (CSS hex/rgba or "transparent")
+  - borderColor (CSS hex/rgba)
+  - borderWidth (number, 0-8)
+  - borderRadius (number, 0-9999)
+  - color (text/icon hex color)
+  - fontSize (number, 10-72)
+  - fontWeight ("normal" | "medium" | "semibold" | "bold" | "extrabold")
+  - textAlign ("left" | "center" | "right")
+  - opacity (number, 0.1-1)
+  - shapeVariant ("rectangle" | "rounded" | "circle" | "pill" | "line" | "triangle" | "diamond" | "callout" | "arrow-right" | "arrow-left" | "arrow-up" | "arrow-down" | "arrow-bidirectional")
+  - shapePreset ("solid" | "outline" | "glass" | "shadow")
+  - objectFit ("cover" | "contain")
+  - boxShadow (CSS box-shadow string or "none")
+  - backdropFilter (e.g. "blur(12px)" or undefined)
+  - strokeWidth (number, 1-8)
+  - iconName (ONLY if type === "icon", choose one of: ${validIcons.join(", ")})
+
+Rules:
+1. Preserve "id", "type", and "zIndex" of the element.
+2. Only modify properties relevant to the user's instruction while preserving existing style/position properties that don't need changes.
+3. If type === "image" and an image is attached, describe the new visual update cleanly.
+4. Return strictly valid JSON with keys:
+   - "updatedElement": the updated element object (or partial patch merged with original fields)
+   - "summary": short 1-sentence description of what was changed in the user's prompt language.`;
+
+      if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
+        try {
+          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
+          const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+          const ollamaRes = await fetch(endpointUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              model: modelConfig.modelName || "llama3.2",
+              messages: [
+                {
+                  role: "system",
+                  content: `You are a presentation canvas element editor. Return strictly valid JSON with "updatedElement" and "summary".${constitutionDirective}`,
+                },
+                { role: "user", content: prompt },
+              ],
+              stream: false,
+              format: "json",
+            }),
+          });
+          if (ollamaRes.ok) {
+            const data = await ollamaRes.json();
+            const content = data.choices?.[0]?.message?.content || "";
+            const parsedOllama = safeParseGeminiJson<any>(content, null);
+            if (parsedOllama?.updatedElement) {
+              if (element.type === "image" && hasAttachedImage && fullDataUrl) {
+                parsedOllama.updatedElement.content = fullDataUrl;
+              }
+              return res.json({
+                updatedElement: parsedOllama.updatedElement,
+                summary: parsedOllama.summary || "Updated selected object",
+                provider: "local-ollama",
+              });
+            }
+          }
+        } catch (ollamaErr) {
+          console.warn("Local Ollama overlay assist fallback to Gemini:", ollamaErr);
+        }
+      }
+
+      if (modelConfig?.provider === "offline-rule") {
+        const offlineEl = { ...element };
+        if (element.type === "image" && hasAttachedImage && fullDataUrl) {
+          offlineEl.content = fullDataUrl;
+        }
+        return res.json({
+          updatedElement: offlineEl,
+          summary: "Offline rule applied",
+          provider: "offline-rule",
+        });
+      }
+
+      const ai = getAi();
+      if (!ai) {
+        return res.status(503).json({
+          error: "Gemini API key is not configured. Please check Settings > Secrets.",
+        });
+      }
+
+      const contents: any[] = [];
+      if (hasAttachedImage && pureBase64) {
+        contents.push({
+          inlineData: {
+            mimeType: imageMime,
+            data: pureBase64,
+          },
+        });
+      }
+      contents.push({ text: prompt });
+
+      const response = await ai.models.generateContent({
+        model: resolveGeminiModel(modelConfig),
+        contents,
+        config: {
+          responseMimeType: "application/json",
+          ...(constitutionDirective ? { systemInstruction: constitutionDirective.trim() } : {}),
+        },
+      });
+
+      const parsed = safeParseGeminiJson<{ updatedElement?: any; summary?: string }>(response.text, {});
+      if (!parsed.updatedElement || typeof parsed.updatedElement !== "object") {
+        return res.status(502).json({ error: "AI returned an invalid object update payload." });
+      }
+
+      const updatedEl = parsed.updatedElement;
+      if (element.type === "image" && hasAttachedImage && fullDataUrl) {
+        updatedEl.content = fullDataUrl;
+      }
+
+      res.json({
+        updatedElement: updatedEl,
+        summary: parsed.summary || "Selected object updated",
+        provider: "gemini-cloud",
+      });
+    } catch (error: any) {
+      console.warn("AI Overlay Assist error:", error?.message || error);
+      res.status(500).json({
+        error: error?.message || "Failed to update selected canvas object.",
+      });
+    }
+  });
+
   // AI Generate Next Slide in logical sequence (Multimodal Vision Supported)
   app.post("/api/ai-generate-next-slide", async (req, res) => {
     try {
-      const { currentSlide, instructions, tone = "quiet-luxury", attachedImage, constitution } = req.body;
+      const { currentSlide, instructions, tone = "quiet-luxury", modelConfig, attachedImage, constitution } = req.body;
       const toneDirective = TONE_SYSTEM_DIRECTIVES[tone] || TONE_SYSTEM_DIRECTIVES["quiet-luxury"];
       const constitutionDirective = getConstitutionDirective(constitution);
 
@@ -657,7 +892,7 @@ Requirements:
       }
 
       const nextSlideNum = (currentSlide?.slideNumber || 1) + 1;
-      const ai = getAi();
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
       if (!ai) {
         const fallbackSlide: any = {
           id: `slide_${Date.now()}`,
@@ -730,7 +965,7 @@ Requirements:
       contents.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+        model: resolveGeminiModel(modelConfig),
         contents,
         config: {
           responseMimeType: "application/json",

@@ -121,6 +121,8 @@ export function buildSlideAnimationSchedule(
 
   let naturalOrder = 0;
 
+  const isKo = language === "ko";
+
   if (slide.layout === "key-stats" && slide.stats && slide.stats.length > 0) {
     slide.stats.slice(0, 4).forEach((st, sIdx) => {
       const defaults = getDefaultAnimation(naturalOrder, effectiveConfig);
@@ -129,7 +131,7 @@ export function buildSlideAnimationSchedule(
         kind: "stat",
         slotIndex: sIdx,
         label: resolveStatLabel(slide, sIdx, language),
-        subtitle: `Stat Card #${sIdx + 1}`,
+        subtitle: isKo ? `지표 카드 #${sIdx + 1}` : `Stat Card #${sIdx + 1}`,
         animation: {
           ...defaults,
           ...st.animation,
@@ -155,7 +157,11 @@ export function buildSlideAnimationSchedule(
         label: resolveBulletLabel(slide, bIdx, language),
         subtitle:
           slide.layout === "process-3"
-            ? `Process Step #${bIdx + 1}`
+            ? isKo
+              ? `프로세스 단계 #${bIdx + 1}`
+              : `Process Step #${bIdx + 1}`
+            : isKo
+            ? `레이아웃 카드 #${bIdx + 1}`
             : `Layout Card #${bIdx + 1}`,
         animation: {
           ...defaults,
@@ -179,8 +185,8 @@ export function buildSlideAnimationSchedule(
       label:
         (language === "ko"
           ? slide.image?.captionKo
-          : slide.image?.captionId) || "Visual Image Slot",
-      subtitle: "Layout Image",
+          : slide.image?.captionId) || (isKo ? "시각 이미지 슬롯" : "Visual Image Slot"),
+      subtitle: isKo ? "레이아웃 이미지" : "Layout Image",
       animation: {
         ...defaults,
         trigger: slide.image?.animation?.trigger || "withPrevious",
@@ -195,24 +201,28 @@ export function buildSlideAnimationSchedule(
     slide.overlayElements.forEach((el) => {
       const defaults = getDefaultAnimation(naturalOrder, effectiveConfig);
       let label = el.content?.trim() || "";
-      let subtitle = "Canvas Object";
+      let subtitle = isKo ? "캔버스 개체" : "Canvas Object";
 
       if (el.type === "text") {
-        label = label || "Text Box";
-        subtitle = "Free-Form Text";
+        label = label || (isKo ? "텍스트 상자" : "Text Box");
+        subtitle = isKo ? "자유 텍스트" : "Free-Form Text";
       } else if (el.type === "shape") {
-        const variant = el.style?.shapeVariant || "shape";
-        label = label || `Shape (${variant})`;
-        subtitle = `Vector Shape • ${variant}`;
+        const variant = el.style?.shapeVariant || (isKo ? "도형" : "shape");
+        label = label || (isKo ? `도형 (${variant})` : `Shape (${variant})`);
+        subtitle = isKo ? `벡터 도형 • ${variant}` : `Vector Shape • ${variant}`;
       } else if (el.type === "icon") {
-        label = `Icon: ${el.style?.iconName || label || "symbol"}`;
-        subtitle = "Vector Icon";
+        label = isKo
+          ? `아이콘: ${el.style?.iconName || label || "심볼"}`
+          : `Icon: ${el.style?.iconName || label || "symbol"}`;
+        subtitle = isKo ? "벡터 아이콘" : "Vector Icon";
       } else if (el.type === "connector") {
-        label = `Connector (${el.connector?.connectorType || "elbow"})`;
-        subtitle = "Smart Connector";
+        label = isKo
+          ? `연결선 (${el.connector?.connectorType === "straight" ? "직선" : "꺾은선"})`
+          : `Connector (${el.connector?.connectorType || "elbow"})`;
+        subtitle = isKo ? "스마트 연결선" : "Smart Connector";
       } else if (el.type === "image") {
-        label = "Canvas Image";
-        subtitle = "Overlay Image";
+        label = isKo ? "캔버스 이미지" : "Canvas Image";
+        subtitle = isKo ? "오버레이 이미지" : "Overlay Image";
       }
 
       rawTracks.push({

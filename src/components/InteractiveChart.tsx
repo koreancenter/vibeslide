@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { motion } from "motion/react";
+import { Language } from "../types";
 
 interface InteractiveChartProps {
   type: "chart-bar" | "chart-line" | "chart-donut" | "chart-waterfall";
@@ -23,7 +24,7 @@ interface InteractiveChartProps {
   cardBg?: string;
   textColor?: string;
   borderColor?: string;
-  language?: "ko" | "id" | "dual";
+  language?: Language;
 }
 
 export const InteractiveChart: React.FC<InteractiveChartProps> = ({
@@ -37,6 +38,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
   borderColor = "rgba(255,255,255,0.1)",
   language = "ko",
 }) => {
+  const isKo = language === "ko";
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   // Parse chart items from either stats or bullets
@@ -260,7 +262,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
             >
               <div className="font-bold text-neutral-300 mb-0.5">{points[hoveredIdx].label}</div>
               <div className="font-semibold" style={{ color: accentColor }}>
-                Value: {points[hoveredIdx].display}
+                {isKo ? "값:" : "Value:"} {points[hoveredIdx].display}
               </div>
             </div>
           )}
@@ -357,7 +359,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
             ) : (
               <>
                 <span className="text-[9px] text-neutral-400 font-semibold uppercase tracking-wider">
-                  합계 (TOTAL)
+                  {isKo ? "합계" : "TOTAL"}
                 </span>
                 <span className="text-sm font-black mt-0.5" style={{ color: accentColor }}>
                   {total.toLocaleString()}
@@ -422,7 +424,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
     const renderData = [...waterfallData];
     if (renderData.length > 1) {
       renderData.push({
-        label: "총합계 (Total)",
+        label: isKo ? "총합계" : "Total",
         value: finalTotal,
         displayVal: finalTotal.toLocaleString(),
         start: 0,

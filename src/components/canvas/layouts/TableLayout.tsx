@@ -4,8 +4,10 @@ import { CommonLayoutProps } from "./layoutTypes";
 export const TableLayout: React.FC<CommonLayoutProps> = ({
   slide,
   theme,
+  language,
   getText,
 }) => {
+  const isKo = language === "ko";
   // 1. Explicit Custom Table
   if (slide.customTable && slide.customTable.headers?.length > 0) {
     return (
@@ -56,11 +58,21 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
           <table className="w-full text-left border-collapse text-[11px] sm:text-xs">
             <thead>
               <tr className="border-b" style={{ backgroundColor: "rgba(255,255,255,0.04)", borderColor: theme.borderColor }}>
-                <th className="p-2.5 font-bold w-12 text-center" style={{ color: theme.textColor }}>No</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>대학명 (Politeknik Negeri)</th>
-                <th className="p-2.5 font-bold w-20 text-center" style={{ color: theme.textColor }}>인원</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>참석자 성명 (Nama)</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>직책 (Jabatan)</th>
+                <th className="p-2.5 font-bold w-12 text-center" style={{ color: theme.textColor }}>
+                  {isKo ? "번호" : "No"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "대학명" : "University (Politeknik Negeri)"}
+                </th>
+                <th className="p-2.5 font-bold w-20 text-center" style={{ color: theme.textColor }}>
+                  {isKo ? "인원" : "Count"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "참석자 성명" : "Delegate Name"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "직책" : "Role / Title"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -101,10 +113,18 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
           <table className="w-full text-left border-collapse text-[11px] sm:text-xs">
             <thead>
               <tr className="border-b" style={{ backgroundColor: "rgba(255,255,255,0.04)", borderColor: theme.borderColor }}>
-                <th className="p-2.5 font-bold w-24" style={{ color: theme.textColor }}>일자</th>
-                <th className="p-2.5 font-bold w-20" style={{ color: theme.textColor }}>시간</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>주요 일정 (Agenda)</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>세부 내용 및 장소</th>
+                <th className="p-2.5 font-bold w-24" style={{ color: theme.textColor }}>
+                  {isKo ? "일자" : "Date"}
+                </th>
+                <th className="p-2.5 font-bold w-20" style={{ color: theme.textColor }}>
+                  {isKo ? "시간" : "Time"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "주요 일정" : "Agenda"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "세부 내용 및 장소" : "Details & Venue"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -147,10 +167,18 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
           <table className="w-full text-left border-collapse text-[11px] sm:text-xs">
             <thead>
               <tr className="border-b" style={{ backgroundColor: "rgba(255,255,255,0.04)", borderColor: theme.borderColor }}>
-                <th className="p-2.5 font-bold w-12 text-center" style={{ color: theme.textColor }}>No</th>
-                <th className="p-2.5 font-bold w-1/3" style={{ color: theme.textColor }}>핵심 과제 (Topic)</th>
-                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>상세 실행 방안 (Implementation)</th>
-                <th className="p-2.5 font-bold w-24 text-center" style={{ color: theme.textColor }}>태그</th>
+                <th className="p-2.5 font-bold w-12 text-center" style={{ color: theme.textColor }}>
+                  {isKo ? "번호" : "No"}
+                </th>
+                <th className="p-2.5 font-bold w-1/3" style={{ color: theme.textColor }}>
+                  {isKo ? "핵심 과제" : "Topic"}
+                </th>
+                <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
+                  {isKo ? "상세 실행 방안" : "Implementation"}
+                </th>
+                <th className="p-2.5 font-bold w-24 text-center" style={{ color: theme.textColor }}>
+                  {isKo ? "태그" : "Tag"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
@@ -187,7 +215,9 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
       className="p-6 rounded-xl border border-dashed text-center text-xs opacity-60"
       style={{ borderColor: theme.borderColor }}
     >
-      표 데이터가 비어 있습니다. AI 프롬프트(Cmd+K)에서 "비교표로 변환해줘"를 입력하시면 자동으로 표가 구성됩니다.
+      {isKo
+        ? "표 데이터가 비어 있습니다. AI 프롬프트(⌘K)에서 \"비교표로 변환해줘\"를 입력하면 자동으로 표가 구성됩니다."
+        : "Table data is empty. Ask AI Prompt (⌘K) to convert this slide into a comparison table."}
     </div>
   );
 };

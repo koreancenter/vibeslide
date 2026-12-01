@@ -5,24 +5,21 @@ import {
   Cloud,
   RefreshCw,
   PanelLeft,
-  ZoomIn,
-  ZoomOut,
-  Maximize,
   Sparkles,
   Users,
   Globe,
-  Sliders,
-  Palette,
   LogIn,
   LogOut,
   User,
   UserPlus,
+  Share2,
+  Link2,
+  ChevronDown,
+  Monitor,
 } from "lucide-react";
 import { useCollabContext } from "../context/CollabContext";
 import { useAuthContext } from "../context/AuthContext";
 import { Language, PresentationTheme, SlideData, DriveSyncConfig, SlideLayout, SlideTransition } from "../types";
-import { PRESENTATION_THEMES } from "../data/themes";
-import { SLIDE_LAYOUT_OPTIONS, SLIDE_TRANSITION_OPTIONS } from "./SlideEditor";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
 
@@ -79,7 +76,7 @@ export interface NavbarProps {
   onApplyTransitionToAll?: () => void;
 }
 
-type MenuType = "file" | "edit" | "slide" | "ai" | "view" | "theme" | "language" | "help" | null;
+type MenuType = "file" | "edit" | "ai" | "help" | "share" | "lang" | null;
 
 export const Navbar: React.FC<NavbarProps> = (props) => {
   const slideCtx = useSlideContext();
@@ -88,11 +85,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   const auth = useAuthContext();
 
   const language = props.language ?? slideCtx.language;
-  const onLanguageChange = props.onLanguageChange ?? slideCtx.setLanguage;
   const currentTheme = props.currentTheme ?? slideCtx.currentTheme;
-  const previewTheme = props.previewTheme !== undefined ? props.previewTheme : slideCtx.previewTheme;
-  const onThemeChange = props.onThemeChange ?? slideCtx.setCurrentTheme;
-  const onThemePreview = props.onThemePreview ?? slideCtx.setPreviewTheme;
 
   const onStartPresentation = props.onStartPresentation || (() => modalCtx.openModal("presentation"));
   const onOpenBatchTranslate = props.onOpenBatchTranslate || (() => modalCtx.openModal("batchTranslate"));
@@ -106,12 +99,6 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   const onResetDeck = props.onResetDeck || slideCtx.handleResetDeck;
   const onApplySuggestion = props.onApplySuggestion || (() => slideCtx.handleApplySuggestion(slideCtx.activeSlide));
 
-  const totalSlides = props.totalSlides ?? slideCtx.slides.length;
-  const activeSlideIndex = props.activeSlideIndex ?? slideCtx.activeSlideIndex;
-  const onAddSlide = props.onAddSlide || (() => modalCtx.openModal("addSlide"));
-  const onDuplicateSlide = props.onDuplicateSlide || slideCtx.handleDuplicateSlide;
-  const onDeleteSlide = props.onDeleteSlide || slideCtx.handleDeleteSlide;
-
   const canUndo = props.canUndo !== undefined ? props.canUndo : slideCtx.canUndo;
   const canRedo = props.canRedo !== undefined ? props.canRedo : slideCtx.canRedo;
   const onUndo = props.onUndo || slideCtx.handleManualUndo;
@@ -124,22 +111,14 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   const onOpenThemeRecommender = props.onOpenThemeRecommender || (() => modalCtx.openModal("themeRecommender"));
 
   const driveSyncConfig = props.driveSyncConfig ?? slideCtx.driveSyncConfig;
-  const isSyncingDrive = props.isSyncingDrive !== undefined ? props.isSyncingDrive : slideCtx.isSyncingDrive;
   const pastCount = props.pastCount ?? slideCtx.pastCount;
-  const futureCount = props.futureCount ?? slideCtx.futureCount;
 
   const showLeftPanel = props.showLeftPanel;
   const onToggleLeftPanel = props.onToggleLeftPanel;
-  const canvasZoom = props.canvasZoom ?? slideCtx.canvasZoom;
-  const onZoomChange = props.onZoomChange ?? slideCtx.setCanvasZoom;
   const saveStatus = props.saveStatus ?? slideCtx.saveStatus;
   const lastSavedAt = props.lastSavedAt ?? slideCtx.lastSavedAt;
 
-  const activeSlide = props.activeSlide !== undefined ? props.activeSlide : slideCtx.activeSlide;
-  const onLayoutChange = props.onLayoutChange || slideCtx.handleLayoutChange;
-  const onTransitionChange = props.onTransitionChange || slideCtx.handleTransitionChange;
   const onAutoSelectLayout = props.onAutoSelectLayout || slideCtx.handleAutoSelectLayout;
-  const onApplyTransitionToAll = props.onApplyTransitionToAll || slideCtx.handleApplyTransitionToAll;
 
   const isKo = language === "ko";
   const [openMenu, setOpenMenu] = useState<MenuType>(null);
@@ -203,10 +182,25 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         className="hidden"
       />
 
-      {/* Left: App Title & Minimal Menus */}
-      <div className="flex items-center space-x-0.5 min-w-0">
-        <div className="flex items-center px-2.5 py-1 text-slate-100 font-semibold text-xs tracking-tight mr-1 border-r border-white/[0.08] whitespace-nowrap shrink-0">
-          <span>AI Slide Builder</span>
+      {/* Left: Left-Panel Toggle, App Brand, Menus & Quiet Save Status */}
+      <div className="flex items-center space-x-1 min-w-0">
+        <button
+          id="nav-btn-toggle-left-panel"
+          type="button"
+          onClick={onToggleLeftPanel}
+          className={`p-1.5 rounded-md transition-colors cursor-pointer shrink-0 ${
+            showLeftPanel
+              ? "text-slate-100 bg-white/[0.08]"
+              : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
+          }`}
+          title={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
+          aria-label={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
+        >
+          <PanelLeft className="w-3.5 h-3.5" />
+        </button>
+
+        <div className="flex items-center px-2 py-1 text-slate-100 font-semibold text-xs tracking-tight border-r border-white/[0.08] pr-3 mr-1 whitespace-nowrap shrink-0">
+          <span>{isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}</span>
         </div>
 
         {/* File Menu */}
@@ -289,7 +283,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-slate-200 font-medium"
               >
                 <span>{isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}</span>
-                <span className="text-[10px] text-blue-400 font-mono">Web</span>
+                <span className="text-[10px] text-blue-400 font-mono">{isKo ? "웹" : "Web"}</span>
               </button>
 
               <div className="my-1 border-t border-white/[0.08]" />
@@ -383,19 +377,43 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             <span>{isKo ? "AI 도구" : "AI Tools"}</span>
           </button>
           {openMenu === "ai" && (
-            <div className="absolute top-full left-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
+            <div className="absolute top-full left-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn">
+              {/* Group 1: AI Creation & Editing */}
+              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+                {isKo ? "AI 생성 및 편집" : "AI Generation & Editing"}
+              </div>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("aiPromptBar"))}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer text-slate-100 font-medium"
               >
-                <span>{isKo ? "통합 AI 프롬프트 실행..." : "Universal AI Prompt Launcher..."}</span>
+                <span>{isKo ? "통합 AI 프롬프트..." : "Universal AI Prompt..."}</span>
                 <span className="text-[10px] text-slate-400 font-mono">⌘K</span>
               </button>
+              <button
+                onClick={() => closeAndRun(onApplySuggestion)}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span>{isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}</span>
+              </button>
+              <button
+                onClick={() => closeAndRun(onOpenBatchTranslate)}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span>{isKo ? "전체 슬라이드 번역..." : "Batch Translate Slides..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">{isKo ? "한↔인니" : "KO↔ID"}</span>
+              </button>
+
+              <div className="my-1.5 border-t border-white/[0.08]" />
+
+              {/* Group 2: Governance & Brand Knowledge */}
+              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+                {isKo ? "브랜드 및 문서 동기화" : "Brand & Document Sync"}
+              </div>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("ragDiffReview"))}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>{isKo ? "사내 RAG 수치 검토..." : "Intranet RAG Auto-Pilot Diff..."}</span>
+                <span>{isKo ? "사내 RAG 수치 검토..." : "RAG Numeric Diff..."}</span>
                 <span className="text-[10px] text-blue-400 font-mono tabular-nums">
                   {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0
                     ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length}`
@@ -406,47 +424,27 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 onClick={() => closeAndRun(() => modalCtx.openModal("constitution"))}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>{isKo ? "디자인 거버넌스 규칙..." : "Design Constitution & Governance..."}</span>
+                <span>{isKo ? "디자인 거버넌스..." : "Design Constitution..."}</span>
                 <span className="text-[10px] text-slate-400 font-mono">
-                  {slideCtx.constitution?.enabled ? "ON" : "OFF"}
+                  {slideCtx.constitution?.enabled ? (isKo ? "사용" : "ON") : (isKo ? "해제" : "OFF")}
                 </span>
               </button>
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("brandKit"))}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>{isKo ? "브랜드 키트 및 기업 스타일..." : "Brand Kit & Corporate Styles..."}</span>
+                <span>{isKo ? "브랜드 키트 관리..." : "Brand Kit Manager..."}</span>
                 <span className="text-[10px] text-slate-400 font-mono tabular-nums">
-                  {slideCtx.activeBrandKitId ? "ON" : `${slideCtx.brandKits.length}`}
+                  {slideCtx.activeBrandKitId ? (isKo ? "적용" : "ON") : `${slideCtx.brandKits.length}`}
                 </span>
               </button>
-              <button
-                onClick={() => closeAndRun(() => modalCtx.openModal("aiSettings"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "AI 모델 및 로컬 Ollama 설정..." : "AI Model & Local Ollama Settings..."}</span>
-              </button>
-              <button
-                onClick={() => closeAndRun(() => modalCtx.openModal("timelineAnimation"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "요소 등장 애니메이션 설정..." : "Component Animation Timeline..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">Motion</span>
-              </button>
-              <div className="my-1 border-t border-white/[0.08]" />
-              <button
-                onClick={() => closeAndRun(onOpenBatchTranslate)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "전체 슬라이드 일괄 번역..." : "Batch Translate All Slides..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">KO↔ID</span>
-              </button>
-              <button
-                onClick={() => closeAndRun(onApplySuggestion)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}</span>
-              </button>
+
+              <div className="my-1.5 border-t border-white/[0.08]" />
+
+              {/* Group 3: Design, Motion & Model Engine */}
+              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+                {isKo ? "슬라이드 디자인 및 엔진" : "Design, Motion & Engine"}
+              </div>
               <button
                 onClick={() => closeAndRun(onAutoSelectLayout)}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
@@ -458,14 +456,27 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                   onClick={() => closeAndRun(onOpenThemeRecommender)}
                   className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
                 >
-                  <span>{isKo ? "AI 디자인 테마 추천" : "AI Recommend Design Theme"}</span>
+                  <span>{isKo ? "AI 디자인 테마 추천" : "AI Recommend Theme"}</span>
                 </button>
               )}
               <button
                 onClick={() => closeAndRun(() => modalCtx.openModal("themeSettings"))}
                 className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
               >
-                <span>{isKo ? "테마 설정 (한국의 사계 & B&W)..." : "Theme Settings (Four Seasons & B&W)..."}</span>
+                <span>{isKo ? "테마 설정 (한국의 사계 & 흑백)..." : "Themes (Four Seasons & B&W)..."}</span>
+              </button>
+              <button
+                onClick={() => closeAndRun(() => modalCtx.openModal("timelineAnimation"))}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span>{isKo ? "요소 등장 애니메이션..." : "Animation Timeline..."}</span>
+                <span className="text-[10px] text-slate-400 font-mono">{isKo ? "모션" : "Motion"}</span>
+              </button>
+              <button
+                onClick={() => closeAndRun(() => modalCtx.openModal("aiSettings"))}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span>{isKo ? "AI 모델 & 로컬 엔진 설정..." : "AI Model & Ollama Settings..."}</span>
               </button>
             </div>
           )}
@@ -495,47 +506,57 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               )}
               <div className="my-1 border-t border-white/[0.08]" />
               <div className="px-3 py-1.5 text-[11px] text-slate-400">
-                <div className="font-semibold text-slate-200">AI Slide Builder</div>
+                <div className="font-semibold text-slate-200">{isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}</div>
                 <div>v1.0.0</div>
               </div>
             </div>
           )}
         </div>
+        {/* Quiet Boxless Save Status */}
+        <div
+          id="nav-status-save"
+          className="hidden md:flex items-center space-x-1 pl-2 ml-1 border-l border-white/[0.06] text-[11px] text-slate-500 select-none shrink-0 whitespace-nowrap"
+          title={
+            saveStatus === "saving"
+              ? isKo ? "저장 중..." : "Saving..."
+              : saveStatus === "saved"
+              ? lastSavedAt
+                ? `${isKo ? "저장됨" : "Saved"} (${new Date(lastSavedAt).toLocaleTimeString()})`
+                : isKo ? "저장됨" : "Saved"
+              : isKo ? "저장 오류" : "Save Error"
+          }
+          aria-label={isKo ? "저장 상태" : "Save Status"}
+        >
+          {saveStatus === "saving" && (
+            <>
+              <RefreshCw className="w-3 h-3 text-blue-400 animate-spin" />
+              <span className="text-blue-400">{isKo ? "저장 중" : "Saving"}</span>
+            </>
+          )}
+          {saveStatus === "saved" && (
+            <>
+              <Check className="w-3 h-3 text-slate-500" />
+              <span>{isKo ? "저장됨" : "Saved"}</span>
+            </>
+          )}
+          {saveStatus === "error" && (
+            <>
+              <RefreshCw className="w-3 h-3 text-rose-400" />
+              <span className="text-rose-400">{isKo ? "오류" : "Error"}</span>
+            </>
+          )}
+        </div>
       </div>
 
-      {/* Center: Slide Position Indicator */}
-      <div className="hidden 2xl:flex items-center space-x-2 text-slate-400 font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0">
-        <span>
-          {isKo
-            ? `슬라이드 ${activeSlideIndex + 1} / ${totalSlides}`
-            : `Slide ${activeSlideIndex + 1} / ${totalSlides}`}
-        </span>
-      </div>
-
-      {/* Right: Quick Action Present Button & Panel Toggles */}
+      {/* Right: Focused Core Actions (Lang · Themes · Account · Share · Present) */}
       <div className="flex items-center space-x-1.5 shrink-0">
-        {/* Design Constitution Status */}
-        {slideCtx.constitution?.enabled && (
-          <button
-            id="nav-badge-constitution"
-            onClick={() => modalCtx.openModal("constitution")}
-            className="hidden lg:flex items-center space-x-1 px-2 py-1 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-300 hover:text-white transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0"
-            title={
-              slideCtx.constitution.attachedFileName
-                ? `Design Constitution Active (${slideCtx.constitution.attachedFileName})`
-                : `Design Constitution Active: ${slideCtx.constitution.rulesText.slice(0, 80)}`
-            }
-          >
-            <span>{isKo ? "디자인 규칙" : "Rules"}</span>
-          </button>
-        )}
-
-        {/* RAG Auto-Pilot Diff */}
+        {/* Conditional RAG Diff Alert */}
         {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
           <button
             id="nav-btn-rag-diff-pill"
+            type="button"
             onClick={() => modalCtx.openModal("ragDiffReview")}
-            className="flex items-center space-x-1 px-2 py-1 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-200 hover:text-white transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
+            className="flex items-center space-x-1 px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 rounded-md text-blue-200 transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
             title={
               isKo
                 ? "Intranet RAG Auto-Pilot: 최신 참조 문서와의 수치 차이 검토"
@@ -547,172 +568,147 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           </button>
         )}
 
-        {/* Drive Sync Status (Icon only) */}
-        {driveSyncConfig && driveSyncConfig.isConnected && (
+        {/* Language Settings Selector (System Sync / Korean / English) */}
+        <div className="relative">
           <button
-            id="nav-btn-drivesync"
-            onClick={() => onOpenDriveSync && onOpenDriveSync()}
-            className="flex items-center justify-center p-1.5 bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] rounded-md text-slate-300 hover:text-white transition-colors cursor-pointer relative shrink-0"
-            title={driveSyncConfig.fileName ? `Google Drive: ${driveSyncConfig.fileName}` : "Google Drive Connected"}
-            aria-label="Google Drive Sync Status"
+            type="button"
+            id="nav-btn-lang-toggle"
+            onClick={() => handleMenuClick("lang")}
+            className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              openMenu === "lang"
+                ? "bg-white/[0.1] border-white/[0.16] text-white"
+                : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-200 hover:text-white"
+            }`}
+            title={
+              isKo
+                ? "화면 언어 설정 (운영체제/브라우저 연동 · 한국어 · 영어)"
+                : "Language Settings (OS/Browser Sync · Korean · English)"
+            }
+            aria-label={isKo ? "화면 언어 설정" : "Language Settings"}
+            aria-expanded={openMenu === "lang"}
           >
-            <Cloud className="w-3.5 h-3.5" />
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 absolute top-1 right-1" />
+            <Globe className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <span>
+              {slideCtx.languagePreference === "system"
+                ? isKo
+                  ? `시스템 (${slideCtx.systemDetectedLanguage === "ko" ? "한국어" : slideCtx.systemDetectedLanguage.toUpperCase()})`
+                  : `System (${slideCtx.systemDetectedLanguage === "ko" ? "KO" : slideCtx.systemDetectedLanguage.toUpperCase()})`
+                : slideCtx.languagePreference === "ko"
+                ? "한국어"
+                : "English"}
+            </span>
+            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
           </button>
-        )}
 
-        {/* Save Status Icon */}
-        <div
-          id="nav-status-save"
-          className="flex items-center justify-center p-1.5 bg-white/[0.03] border border-white/[0.06] rounded-md text-slate-400 select-none shrink-0"
-          title={
-            saveStatus === "saving"
-              ? isKo ? "저장 중..." : "Saving..."
-              : saveStatus === "saved"
-              ? lastSavedAt
-                ? `${isKo ? "저장됨" : "Saved"} (${new Date(lastSavedAt).toLocaleTimeString()})`
-                : isKo ? "저장됨" : "Saved"
-              : isKo ? "저장 오류" : "Save Error"
-          }
-          aria-label="Save Status"
-        >
-          {saveStatus === "saving" && (
-            <RefreshCw className="w-3.5 h-3.5 text-blue-400 animate-spin" />
-          )}
-          {saveStatus === "saved" && (
-            <Check className="w-3.5 h-3.5 text-slate-400" />
-          )}
-          {saveStatus === "error" && (
-            <RefreshCw className="w-3.5 h-3.5 text-rose-400" />
+          {openMenu === "lang" && (
+            <div
+              id="nav-lang-menu"
+              className="absolute top-full right-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn"
+            >
+              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+                {isKo ? "언어 설정 선택" : "Display Language"}
+              </div>
+              <button
+                id="nav-btn-lang-system"
+                type="button"
+                onClick={() =>
+                  closeAndRun(() => {
+                    slideCtx.setLanguagePreference("system");
+                    if (props.onLanguageChange) {
+                      props.onLanguageChange(slideCtx.systemDetectedLanguage);
+                    }
+                  })
+                }
+                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                  slideCtx.languagePreference === "system" ? "bg-blue-600/15 text-white" : ""
+                }`}
+              >
+                <span className="flex items-start space-x-2 min-w-0">
+                  <Monitor className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
+                  <span className="flex flex-col min-w-0">
+                    <span className="font-medium truncate">
+                      {isKo ? "운영체제/브라우저 기본 설정 연동" : "Sync with OS / Browser Default"}
+                    </span>
+                    <span className="text-[10px] text-slate-400 truncate">
+                      {isKo
+                        ? `현재 감지됨: ${
+                            slideCtx.systemDetectedLanguage === "ko"
+                              ? "한국어"
+                              : slideCtx.systemDetectedLanguage === "ja"
+                              ? "일본어"
+                              : slideCtx.systemDetectedLanguage === "id"
+                              ? "인도네시아어"
+                              : "영어"
+                          }`
+                        : `Detected: ${slideCtx.systemDetectedLanguage.toUpperCase()}`}
+                    </span>
+                  </span>
+                </span>
+                {slideCtx.languagePreference === "system" && (
+                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 ml-2" />
+                )}
+              </button>
+
+              <button
+                id="nav-btn-lang-ko"
+                type="button"
+                onClick={() =>
+                  closeAndRun(() => {
+                    slideCtx.setLanguagePreference("ko");
+                    if (props.onLanguageChange) props.onLanguageChange("ko");
+                  })
+                }
+                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                  slideCtx.languagePreference === "ko" ? "bg-blue-600/15 text-white" : ""
+                }`}
+              >
+                <span className="flex items-center space-x-2">
+                  <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-slate-300">
+                    KO
+                  </span>
+                  <span className="font-medium">한국어</span>
+                </span>
+                {slideCtx.languagePreference === "ko" && (
+                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                )}
+              </button>
+
+              <button
+                id="nav-btn-lang-en"
+                type="button"
+                onClick={() =>
+                  closeAndRun(() => {
+                    slideCtx.setLanguagePreference("en");
+                    if (props.onLanguageChange) props.onLanguageChange("en");
+                  })
+                }
+                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
+                  slideCtx.languagePreference === "en" ? "bg-blue-600/15 text-white" : ""
+                }`}
+              >
+                <span className="flex items-center space-x-2">
+                  <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-slate-300">
+                    EN
+                  </span>
+                  <span className="font-medium">{isKo ? "영어 (English)" : "English"}</span>
+                </span>
+                {slideCtx.languagePreference === "en" && (
+                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                )}
+              </button>
+            </div>
           )}
         </div>
-
-        {/* Compact Language Switch (KO / EN) */}
-        <button
-          type="button"
-          id="nav-btn-lang-toggle"
-          onClick={() => onLanguageChange(isKo ? "en" : "ko")}
-          className="px-2 py-1 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-[11px] font-mono text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "Switch UI to English" : "한국어 UI로 전환"}
-          aria-label={isKo ? "Switch UI to English" : "한국어 UI로 전환"}
-        >
-          {isKo ? "KO" : "EN"}
-        </button>
-
-        {/* Screen Zoom & Canvas Controls */}
-        <div className="flex items-center space-x-0.5 bg-white/[0.03] border border-white/[0.08] rounded-md px-1 py-0.5 text-xs text-slate-300 font-mono select-none shrink-0">
-          <button
-            type="button"
-            id="btn-zoom-out"
-            onClick={() => {
-              slideCtx.setIsAutoFit(false);
-              onZoomChange((z: number) => Math.max(z - 10, 50));
-            }}
-            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition-colors cursor-pointer"
-            title={isKo ? "축소" : "Zoom Out"}
-            aria-label={isKo ? "축소" : "Zoom Out"}
-          >
-            <ZoomOut className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            id="btn-zoom-reset"
-            onClick={() => {
-              slideCtx.setIsAutoFit(false);
-              onZoomChange(100);
-            }}
-            className="px-1.5 py-0.5 hover:bg-white/[0.08] rounded text-[11px] text-slate-300 hover:text-white transition-colors cursor-pointer text-center min-w-[38px] tabular-nums"
-            title={isKo ? "100%로 초기화" : "Reset to 100%"}
-            aria-label={isKo ? "100%로 초기화" : "Reset to 100%"}
-          >
-            {canvasZoom}%
-          </button>
-
-          <button
-            type="button"
-            id="btn-zoom-in"
-            onClick={() => {
-              slideCtx.setIsAutoFit(false);
-              onZoomChange((z: number) => Math.min(z + 10, 140));
-            }}
-            className="w-6 h-6 flex items-center justify-center hover:bg-white/[0.08] text-slate-400 hover:text-white rounded transition-colors cursor-pointer"
-            title={isKo ? "확대" : "Zoom In"}
-            aria-label={isKo ? "확대" : "Zoom In"}
-          >
-            <ZoomIn className="w-3.5 h-3.5" />
-          </button>
-
-          <div className="w-px h-3 bg-white/[0.08] mx-0.5" />
-
-          <button
-            type="button"
-            id="btn-auto-fit"
-            onClick={() => {
-              slideCtx.setIsAutoFit(true);
-              slideCtx.recalculateAutoFit();
-              slideCtx.triggerToast(
-                isKo ? "화면 맞춤(Auto Fit) 활성화" : "Fit to Screen Enabled"
-              );
-            }}
-            className={`px-1.5 py-0.5 flex items-center space-x-1 rounded text-[11px] transition-colors cursor-pointer whitespace-nowrap ${
-              slideCtx.isAutoFit
-                ? "bg-blue-600/20 text-blue-300 font-medium border border-blue-500/35"
-                : "hover:bg-white/[0.08] text-slate-400 hover:text-white"
-            }`}
-            title={isKo ? "화면에 맞추기" : "Fit to Screen"}
-            aria-label={isKo ? "화면에 맞추기" : "Fit to Screen"}
-          >
-            <Maximize className="w-3 h-3" />
-            <span className="hidden sm:inline">{isKo ? "맞춤" : "Fit"}</span>
-          </button>
-        </div>
-
-        {/* Toggle Left Sidebar (Icon only) */}
-        <button
-          id="nav-btn-toggle-left-panel"
-          onClick={onToggleLeftPanel}
-          className={`p-1.5 rounded-md border transition-colors cursor-pointer shrink-0 ${
-            showLeftPanel
-              ? "text-white bg-white/[0.08] border-white/[0.12]"
-              : "text-slate-400 hover:text-white bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.07]"
-          }`}
-          title={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
-          aria-label={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
-        >
-          <PanelLeft className="w-3.5 h-3.5" />
-        </button>
-
-        {/* Live Real-Time Collaboration Presence Indicator */}
-        <button
-          id="nav-btn-collab"
-          onClick={() => modalCtx.openModal("collab")}
-          className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums"
-          title={
-            isKo
-              ? `실시간 협업 (Room: ${collab.roomId}, ${collab.users.length + 1}명 접속)`
-              : `Live Collaboration (Room: ${collab.roomId}, ${collab.users.length + 1} online)`
-          }
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-              collab.isConnected ? "bg-emerald-400" : "bg-slate-500"
-            }`}
-          />
-          <Users className="w-3.5 h-3.5 text-slate-400" />
-          <span className="hidden xl:inline">{isKo ? "협업" : "Live"}</span>
-          <span>({collab.users.length + 1})</span>
-        </button>
 
         {/* Theme Settings Button (Korean Four Seasons & Black & White) */}
         <button
           id="nav-btn-theme-settings"
           type="button"
           onClick={() => modalCtx.openModal("themeSettings")}
-          className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
           title={
             isKo
-              ? `테마 설정: ${currentTheme.name} (한국의 사계 & Black & White)`
+              ? `테마 설정: ${currentTheme.name} (한국의 사계 & 흑백)`
               : `Themes: ${currentTheme.name} (Korean Four Seasons & B&W)`
           }
           aria-label={isKo ? "테마 설정" : "Theme Settings"}
@@ -722,22 +718,6 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             style={{ backgroundColor: currentTheme.accentColor }}
           />
           <span>{isKo ? "테마 설정" : "Themes"}</span>
-        </button>
-
-        {/* Quick Brand Kit Manager Button */}
-        <button
-          id="nav-btn-brand-kit"
-          onClick={() => modalCtx.openModal("brandKit")}
-          className={`flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-            slideCtx.activeBrandKitId
-              ? "bg-white/[0.08] border-white/[0.16] text-white"
-              : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-300 hover:text-white"
-          }`}
-          title={isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
-          aria-label={isKo ? "브랜드 키트 관리자" : "Brand Kit Manager"}
-        >
-          <Palette className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-          <span className="hidden xl:inline">{isKo ? "브랜드 키트" : "Brand Kit"}</span>
         </button>
 
         <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
@@ -752,7 +732,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("account");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={`${isKo ? "내 계정" : "My Account"} (${auth.user?.displayName || ""} · @${auth.user?.username || ""})`}
               aria-label={isKo ? "내 계정" : "My Account"}
             >
@@ -766,7 +746,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 await auth.logout();
                 slideCtx.triggerToast(isKo ? "로그아웃되었습니다." : "Signed out.");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-rose-500/15 hover:border-rose-500/35 text-slate-300 hover:text-rose-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-rose-500/15 text-slate-400 hover:text-rose-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={isKo ? "로그아웃" : "Sign Out"}
               aria-label={isKo ? "로그아웃" : "Sign Out"}
             >
@@ -783,7 +763,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("register");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={isKo ? "로컬 계정 만들기" : "Create Account"}
               aria-label={isKo ? "로컬 계정 만들기" : "Create Account"}
             >
@@ -797,7 +777,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 auth.setAuthModalMode("login");
                 modalCtx.openModal("auth");
               }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={isKo ? "로그인" : "Sign In"}
               aria-label={isKo ? "로그인" : "Sign In"}
             >
@@ -807,33 +787,110 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           </>
         )}
 
-        {/* Quick Web Publish & Embed Button */}
-        <button
-          id="nav-btn-publish"
-          onClick={() => modalCtx.openModal("webPublish")}
-          className="p-1.5 rounded-md bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer border border-white/[0.08] shrink-0"
-          title={isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
-          aria-label={isKo ? "웹 게시 및 임베드" : "Publish to Web & Embed"}
-        >
-          <Globe className="w-3.5 h-3.5" />
-        </button>
+        <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
 
-        {/* Quick Animation Timeline Button */}
-        <button
-          id="nav-btn-timeline"
-          onClick={() => modalCtx.openModal("timelineAnimation")}
-          className="p-1.5 rounded-md bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 hover:text-white transition-colors cursor-pointer border border-white/[0.08] shrink-0"
-          title={isKo ? "요소 등장 애니메이션 설정" : "Slide Component Animation"}
-          aria-label={isKo ? "요소 등장 애니메이션 설정" : "Slide Component Animation"}
-        >
-          <Sliders className="w-3.5 h-3.5" />
-        </button>
+        {/* Unified Share / Collaborate / Publish / Drive Dropdown */}
+        <div className="relative">
+          <button
+            id="nav-btn-share-menu"
+            type="button"
+            onClick={() => handleMenuClick("share")}
+            className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              openMenu === "share"
+                ? "bg-white/[0.1] border-white/[0.16] text-white"
+                : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-200 hover:text-white"
+            }`}
+            title={isKo ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화" : "Share, Live Collaboration, Web Publish & Drive Sync"}
+            aria-label={isKo ? "공유 메뉴" : "Share Menu"}
+          >
+            {(collab.isConnected || driveSyncConfig?.isConnected) && (
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
+            )}
+            <Share2 className="w-3.5 h-3.5 text-slate-300 shrink-0" />
+            <span>{isKo ? "공유" : "Share"}</span>
+            {collab.users.length > 0 && (
+              <span className="text-[10px] font-mono tabular-nums text-blue-300">
+                {collab.users.length + 1}
+              </span>
+            )}
+            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+          </button>
+
+          {openMenu === "share" && (
+            <div className="absolute top-full right-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn">
+              <button
+                id="nav-btn-collab"
+                type="button"
+                onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span className="flex items-center space-x-2">
+                  <Users className="w-3.5 h-3.5 text-slate-400" />
+                  <span>{isKo ? "실시간 협업..." : "Live Collaboration..."}</span>
+                </span>
+                <span className="flex items-center space-x-1.5 text-[10px] font-mono tabular-nums text-slate-400">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      collab.isConnected ? "bg-emerald-400" : "bg-slate-500"
+                    }`}
+                  />
+                  <span>{collab.users.length + 1}</span>
+                </span>
+              </button>
+
+              <button
+                id="nav-btn-publish"
+                type="button"
+                onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span className="flex items-center space-x-2">
+                  <Globe className="w-3.5 h-3.5 text-slate-400" />
+                  <span>{isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => closeAndRun(onShare)}
+                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              >
+                <span className="flex items-center space-x-2">
+                  <Link2 className="w-3.5 h-3.5 text-slate-400" />
+                  <span>{isKo ? "공유 링크 복사" : "Copy Share Link"}</span>
+                </span>
+              </button>
+
+              {onOpenDriveSync && (
+                <>
+                  <div className="my-1 border-t border-white/[0.08]" />
+                  <button
+                    id="nav-btn-drivesync"
+                    type="button"
+                    onClick={() => closeAndRun(onOpenDriveSync)}
+                    className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center space-x-2">
+                      <Cloud className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}</span>
+                    </span>
+                    {driveSyncConfig?.isConnected && (
+                      <span className="text-[10px] text-emerald-400 font-medium">
+                        {isKo ? "연결됨" : "On"}
+                      </span>
+                    )}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Start Presentation Button (Sole Dominant Primary CTA) */}
         <button
           id="nav-btn-start-presentation"
           onClick={onStartPresentation}
-          className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
+          className="flex items-center space-x-1.5 px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
           title={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
           aria-label={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
         >

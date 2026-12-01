@@ -63,6 +63,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
           return (
             <motion.div
               key={b.id || `bullet-${idx}`}
+              data-slide-block="true"
               layout
               transition={{ type: "spring", stiffness: 350, damping: 28 }}
               draggable
@@ -127,7 +128,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
                     onChange={(val) => onBulletTitleChange(originalIdx, val)}
                     tag="div"
                     className="font-semibold text-xs sm:text-sm mb-1 text-left"
-                    placeholder="Card title"
+                    placeholder={language === "ko" ? "카드 제목" : "Card title"}
                     fieldType="bullet-title"
                     fieldIndex={originalIdx}
                   />
@@ -138,7 +139,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
                     onChange={(val) => onBulletDescChange(originalIdx, val)}
                     tag="div"
                     className="text-xs opacity-80 leading-relaxed text-left"
-                    placeholder="Card description"
+                    placeholder={language === "ko" ? "카드 설명" : "Card description"}
                     fieldType="bullet-desc"
                     fieldIndex={originalIdx}
                   />
@@ -193,8 +194,8 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
               onImageChange();
             }}
             className="p-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg shadow-lg transition flex items-center justify-center cursor-pointer"
-            title="Change Image"
-            aria-label="Change Image"
+            title={language === "ko" ? "이미지 변경" : "Change Image"}
+            aria-label={language === "ko" ? "이미지 변경" : "Change Image"}
           >
             <Camera className="w-5 h-5" />
           </button>
@@ -211,7 +212,9 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
       className="w-full h-full min-h-[160px] flex items-center justify-center text-center opacity-60 text-xs border-2 border-dashed rounded-xl cursor-text transition-colors hover:bg-white/5"
       style={{ borderColor: theme.borderColor, color: theme.textColor }}
     >
-      Click to enter content or use markdown editor.
+      {language === "ko"
+        ? "클릭하여 내용을 입력하거나 왼쪽 편집기에서 마크다운으로 작성하세요."
+        : "Click to enter content or use markdown editor."}
     </div>
   );
 };

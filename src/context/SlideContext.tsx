@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import {
   SlideData,
   Language,
+  LanguagePreference,
   PresentationTheme,
   SlideLayout,
   SlideTransition,
@@ -12,6 +13,7 @@ import {
   CanvasConnectorType,
   BrandKit,
   PersonalSlideTemplate,
+  SelectedCanvasText,
 } from "../types";
 import {
   buildTemplateFromSlide,
@@ -118,6 +120,9 @@ export interface SlideContextType {
   // Language & Theme
   language: Language;
   setLanguage: (lang: Language) => void;
+  languagePreference: LanguagePreference;
+  setLanguagePreference: (pref: LanguagePreference) => void;
+  systemDetectedLanguage: Language;
   currentTheme: PresentationTheme;
   setCurrentTheme: (theme: PresentationTheme) => void;
   previewTheme: PresentationTheme | null;
@@ -135,6 +140,8 @@ export interface SlideContextType {
   setHighlightedField: (field: string | null) => void;
   selectedOverlayId: string | null;
   setSelectedOverlayId: (id: string | null) => void;
+  selectedCanvasText: SelectedCanvasText | null;
+  setSelectedCanvasText: React.Dispatch<React.SetStateAction<SelectedCanvasText | null>>;
   connectorDraft: {
     active: boolean;
     connectorType: CanvasConnectorType;
@@ -212,8 +219,26 @@ export interface SlideContextType {
 
 const SlideContext = createContext<SlideContextType | undefined>(undefined);
 
+const LANG_PREF_STORAGE_KEY = "ai_slide_lang_pref";
+
+export function detectBrowserLanguageOnly(): Language {
+  if (typeof window === "undefined" || !navigator) return "ko";
+
+  const navLangs = navigator.languages || [navigator.language || ""];
+  for (const l of navLangs) {
+    if (!l) continue;
+    const lower = l.toLowerCase();
+    if (lower.startsWith("ko")) return "ko";
+    if (lower.startsWith("ja")) return "ja";
+    if (lower.startsWith("id") || lower.startsWith("in")) return "id";
+    if (lower.startsWith("en")) return "en";
+  }
+
+  return "ko";
+}
+
 export function detectSystemLanguage(): Language {
-  if (typeof window === "undefined" || !navigator) return "en";
+  if (typeof window === "undefined" || !navigator) return "ko";
 
   try {
     const params = new URLSearchParams(window.location.search);
@@ -225,19 +250,24 @@ export function detectSystemLanguage(): Language {
     // Ignore URL search params error
   }
 
-  // Detect user's browser or operating system language
-  const navLangs = navigator.languages || [navigator.language || ""];
-  for (const l of navLangs) {
-    if (!l) continue;
-    const lower = l.toLowerCase();
-    if (lower.startsWith("ko")) return "ko";
-    if (lower.startsWith("ja")) return "ja";
-    if (lower.startsWith("id") || lower.startsWith("in")) return "id";
-    if (lower.startsWith("en")) return "en";
-  }
+  return detectBrowserLanguageOnly();
+}
 
-  // Fallback default is English
-  return "en";
+function getInitialLanguagePreference(): LanguagePreference {
+  if (typeof window === "undefined") return "ko";
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const langParam = params.get("lang");
+    if (langParam === "ko") return "ko";
+    if (langParam === "en") return "en";
+    const stored = localStorage.getItem(LANG_PREF_STORAGE_KEY);
+    if (stored === "system" || stored === "ko" || stored === "en") {
+      return stored;
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return "ko";
 }
 
 export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -259,7 +289,27 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     clearHistory,
   } = useSlideHistory(getStoredSlides(), 0);
 
-  const [language, setLanguage] = useState<Language>(() => detectSystemLanguage());
+  const [languagePreference, setLanguagePreferenceState] = useState<LanguagePreference>(() =>
+    getInitialLanguagePreference()
+  );
+  const [systemDetectedLanguage, setSystemDetectedLanguage] = useState<Language>(() =>
+    detectBrowserLanguageOnly()
+  );
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const langParam = params.get("lang");
+      if (langParam && ["en", "ko", "ja", "id", "dual", "both"].includes(langParam)) {
+        return langParam as Language;
+      }
+    } catch {
+      // Ignore
+    }
+    const pref = getInitialLanguagePreference();
+    return pref === "system" ? detectBrowserLanguageOnly() : pref;
+  });
+  const languagePreferenceRef = useRef<LanguagePreference>(languagePreference);
+  languagePreferenceRef.current = languagePreference;
   const [currentTheme, setCurrentTheme] = useState<PresentationTheme>(PRESENTATION_THEMES[0]);
   const [previewTheme, setPreviewTheme] = useState<PresentationTheme | null>(null);
 
@@ -268,6 +318,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const viewportContainerRef = useRef<HTMLDivElement | null>(null);
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const [selectedOverlayId, setSelectedOverlayId] = useState<string | null>(null);
+  const [selectedCanvasText, setSelectedCanvasText] = useState<SelectedCanvasText | null>(null);
   const [connectorDraft, setConnectorDraft] = useState<{
     active: boolean;
     connectorType: CanvasConnectorType;
@@ -363,6 +414,8 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     setSelectedOverlayId(null);
+    setHighlightedField(null);
+    setSelectedCanvasText(null);
     setConnectorDraft(null);
     setPreviewBuildInStep(undefined);
   }, [activeSlide?.id]);
@@ -374,6 +427,50 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setToastMessage(null);
     }, 2800);
   }, []);
+
+  const setLanguagePreference = useCallback(
+    (pref: LanguagePreference) => {
+      setLanguagePreferenceState(pref);
+      languagePreferenceRef.current = pref;
+      try {
+        localStorage.setItem(LANG_PREF_STORAGE_KEY, pref);
+      } catch {
+        // Ignore storage error
+      }
+      const detected = detectBrowserLanguageOnly();
+      setSystemDetectedLanguage(detected);
+      const nextLang: Language = pref === "system" ? detected : pref;
+      setLanguage(nextLang);
+      if (pref === "system") {
+        const detectedLabel =
+          detected === "ko"
+            ? "한국어"
+            : detected === "ja"
+            ? "일본어"
+            : detected === "id"
+            ? "인도네시아어"
+            : "영어";
+        triggerToast(
+          nextLang === "ko"
+            ? `운영체제/브라우저 기본 언어(${detectedLabel})와 연동되었습니다.`
+            : `Synced with OS/browser language (${detected.toUpperCase()}).`
+        );
+      } else if (pref === "ko") {
+        triggerToast("화면 언어가 한국어로 설정되었습니다.");
+      } else {
+        triggerToast("Display language set to English.");
+      }
+    },
+    [triggerToast]
+  );
+
+  // Keep <html lang> synchronized with active UI language
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang =
+        language === "ko" ? "ko" : language === "ja" ? "ja" : language === "id" ? "id" : "en";
+    }
+  }, [language]);
 
   // URL parameters and automatic browser/OS language adjustment
   useEffect(() => {
@@ -390,15 +487,18 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     if (langParam && ["en", "ko", "ja", "id", "dual", "both"].includes(langParam)) {
       setLanguage(langParam as Language);
-    } else {
-      setLanguage(detectSystemLanguage());
+      if (langParam === "ko" || langParam === "en") {
+        setLanguagePreferenceState(langParam);
+        languagePreferenceRef.current = langParam;
+      }
     }
 
-    // Automatically adjust display language when browser/OS language changes
+    // Automatically adjust display language when browser/OS language changes & preference is "system"
     const handleSystemLanguageChange = () => {
-      const currentParam = new URLSearchParams(window.location.search).get("lang");
-      if (!currentParam) {
-        setLanguage(detectSystemLanguage());
+      const detected = detectBrowserLanguageOnly();
+      setSystemDetectedLanguage(detected);
+      if (languagePreferenceRef.current === "system") {
+        setLanguage(detected);
       }
     };
 
@@ -415,7 +515,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => {
       window.removeEventListener("languagechange", handleSystemLanguageChange);
     };
-  }, [slides.length]);
+  }, [slides.length, setActiveSlideIndex]);
 
   // Auto-fit calculation
   const recalculateAutoFit = useCallback(() => {
@@ -576,28 +676,46 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const next = [...slides];
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
-      setSlidesWithHistory(next, `슬라이드 순서 이동 (${fromIndex + 1} → ${toIndex + 1})`, toIndex, true);
-      triggerToast("Slide order updated.");
+      const isKo = language === "ko";
+      setSlidesWithHistory(
+        next,
+        isKo
+          ? `슬라이드 순서 이동 (${fromIndex + 1} → ${toIndex + 1})`
+          : `Move Slide (${fromIndex + 1} → ${toIndex + 1})`,
+        toIndex,
+        true
+      );
+      triggerToast(isKo ? "슬라이드 순서가 변경되었습니다." : "Slide order updated.");
     },
-    [slides, setSlidesWithHistory, triggerToast]
+    [slides, language, setSlidesWithHistory, triggerToast]
   );
 
   const handleLayoutChange = useCallback(
     (newLayout: SlideLayout) => {
       if (activeSlide) {
-        handleUpdateSlide({ ...activeSlide, layout: newLayout }, true, `Change Layout to ${newLayout}`);
+        const isKo = language === "ko";
+        handleUpdateSlide(
+          { ...activeSlide, layout: newLayout },
+          true,
+          isKo ? `레이아웃 변경 (${newLayout})` : `Change Layout to ${newLayout}`
+        );
       }
     },
-    [activeSlide, handleUpdateSlide]
+    [activeSlide, language, handleUpdateSlide]
   );
 
   const handleTransitionChange = useCallback(
     (newTransition: SlideTransition) => {
       if (activeSlide) {
-        handleUpdateSlide({ ...activeSlide, transition: newTransition }, true, `Change Transition to ${newTransition}`);
+        const isKo = language === "ko";
+        handleUpdateSlide(
+          { ...activeSlide, transition: newTransition },
+          true,
+          isKo ? `전환 효과 변경 (${newTransition})` : `Change Transition to ${newTransition}`
+        );
       }
     },
-    [activeSlide, handleUpdateSlide]
+    [activeSlide, language, handleUpdateSlide]
   );
 
   const handleAutoSelectLayout = useCallback(() => {
@@ -605,10 +723,15 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const analysis = analyzeSlideLayout(activeSlide);
       if (analysis && analysis.recommendedLayout) {
         handleLayoutChange(analysis.recommendedLayout);
-        triggerToast(`✨ AI가 '${analysis.recommendedLayout}' 레이아웃을 추천 및 적용했습니다.`);
+        const isKo = language === "ko";
+        triggerToast(
+          isKo
+            ? `✨ AI가 '${analysis.recommendedLayout}' 레이아웃을 추천 및 적용했습니다.`
+            : `✨ AI recommended and applied '${analysis.recommendedLayout}' layout.`
+        );
       }
     }
-  }, [activeSlide, handleLayoutChange, triggerToast]);
+  }, [activeSlide, language, handleLayoutChange, triggerToast]);
 
   const handleApplyTransitionToAll = useCallback(() => {
     if (activeSlide) {
@@ -617,14 +740,27 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...s,
         transition: currentTransition,
       }));
-      setSlidesWithHistory(updated, `Apply '${currentTransition}' Transition to All`, activeSlideIndex, true);
-      triggerToast(`✨ 모든 슬라이드에 '${currentTransition}' 전환 효과를 적용했습니다.`);
+      const isKo = language === "ko";
+      setSlidesWithHistory(
+        updated,
+        isKo
+          ? `전체 슬라이드에 '${currentTransition}' 전환 적용`
+          : `Apply '${currentTransition}' Transition to All`,
+        activeSlideIndex,
+        true
+      );
+      triggerToast(
+        isKo
+          ? `✨ 모든 슬라이드에 '${currentTransition}' 전환 효과를 적용했습니다.`
+          : `✨ Applied '${currentTransition}' transition to all slides.`
+      );
     }
-  }, [activeSlide, slides, activeSlideIndex, setSlidesWithHistory, triggerToast]);
+  }, [activeSlide, slides, activeSlideIndex, language, setSlidesWithHistory, triggerToast]);
 
   const handleApplySuggestion = useCallback(
     async (targetSlide: SlideData) => {
-      triggerToast("AI analyzing optimal layout...");
+      const isKo = language === "ko";
+      triggerToast(isKo ? "AI가 최적의 레이아웃을 분석 중입니다..." : "AI analyzing optimal layout...");
       try {
         let analysis = await fetchAiAutoLayout(targetSlide);
         if (!analysis || !analysis.recommendedLayout) {
@@ -632,57 +768,70 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
         if (analysis && analysis.recommendedLayout) {
           const updated = { ...targetSlide, layout: analysis.recommendedLayout };
-          handleUpdateSlide(updated, true, "AI Layout Applied");
-          triggerToast("AI recommended layout applied successfully!");
+          handleUpdateSlide(updated, true, isKo ? "AI 레이아웃 적용" : "AI Layout Applied");
+          triggerToast(isKo ? "AI 추천 레이아웃이 적용되었습니다." : "AI recommended layout applied successfully!");
         }
       } catch (e) {
         const fallback = analyzeSlideLayout(targetSlide);
         const updated = { ...targetSlide, layout: fallback.recommendedLayout };
-        handleUpdateSlide(updated, true, "AI Layout Applied");
-        triggerToast("AI recommended layout applied successfully!");
+        handleUpdateSlide(updated, true, isKo ? "AI 레이아웃 적용" : "AI Layout Applied");
+        triggerToast(isKo ? "AI 추천 레이아웃이 적용되었습니다." : "AI recommended layout applied successfully!");
       }
     },
-    [handleUpdateSlide, triggerToast]
+    [language, handleUpdateSlide, triggerToast]
   );
 
   const handleApplySlideImage = useCallback(
     (image: SlideImage, targetLayout?: SlideLayout) => {
       if (!activeSlide) return;
+      const isKo = language === "ko";
       const updated: SlideData = {
         ...activeSlide,
         image,
         layout: targetLayout || activeSlide.layout,
       };
-      handleUpdateSlide(updated, true, "Apply Visual Asset");
-      triggerToast("Visual asset applied to slide successfully.");
+      handleUpdateSlide(updated, true, isKo ? "시각 이미지 적용" : "Apply Visual Asset");
+      triggerToast(isKo ? "슬라이드에 이미지가 적용되었습니다." : "Visual asset applied to slide successfully.");
     },
-    [activeSlide, handleUpdateSlide, triggerToast]
+    [activeSlide, language, handleUpdateSlide, triggerToast]
   );
 
   const handleRemoveSlideImage = useCallback(() => {
     if (!activeSlide) return;
+    const isKo = language === "ko";
     const updated: SlideData = {
       ...activeSlide,
       image: undefined,
     };
-    handleUpdateSlide(updated, true, "Remove Visual Asset");
-    triggerToast("Visual asset removed from slide.");
-  }, [activeSlide, handleUpdateSlide, triggerToast]);
+    handleUpdateSlide(updated, true, isKo ? "시각 이미지 제거" : "Remove Visual Asset");
+    triggerToast(isKo ? "슬라이드에서 이미지가 제거되었습니다." : "Visual asset removed from slide.");
+  }, [activeSlide, language, handleUpdateSlide, triggerToast]);
 
   const handleSelectTemplate = useCallback(
     (templateSlides: SlideData[], templateName: string) => {
-      setSlidesWithHistory(templateSlides, `Apply ${templateName} template`, 0, true);
+      const isKo = language === "ko";
+      setSlidesWithHistory(
+        templateSlides,
+        isKo ? `템플릿 적용 (${templateName})` : `Apply ${templateName} template`,
+        0,
+        true
+      );
       localStorage.removeItem("kind_2026_slides");
-      triggerToast(`Template "${templateName}" applied (${templateSlides.length} slides).`);
+      triggerToast(
+        isKo
+          ? `"${templateName}" 템플릿이 적용되었습니다 (${templateSlides.length}장).`
+          : `Template "${templateName}" applied (${templateSlides.length} slides).`
+      );
     },
-    [setSlidesWithHistory, triggerToast]
+    [language, setSlidesWithHistory, triggerToast]
   );
 
   const handleResetDeck = useCallback(() => {
-    setSlidesWithHistory(INITIAL_SLIDES, "Reset to Master Plan", 0, true);
+    const isKo = language === "ko";
+    setSlidesWithHistory(INITIAL_SLIDES, isKo ? "기본 덱으로 초기화" : "Reset to Master Plan", 0, true);
     localStorage.removeItem("kind_2026_slides");
-    triggerToast("Reset to master plan template.");
-  }, [setSlidesWithHistory, triggerToast]);
+    triggerToast(isKo ? "기본 마스터 플랜 템플릿으로 초기화되었습니다." : "Reset to master plan template.");
+  }, [language, setSlidesWithHistory, triggerToast]);
 
   const handleExportJson = useCallback(() => {
     const jsonStr = JSON.stringify(slides, null, 2);
@@ -697,18 +846,19 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleExportPptx = useCallback(async () => {
     if (isExportingPptxRef.current || slides.length === 0) return;
+    const isKo = language === "ko";
     isExportingPptxRef.current = true;
     setPptxExportProgress({
       current: 0,
       total: slides.length,
-      message: "Preparing PowerPoint (.pptx)...",
+      message: isKo ? "PowerPoint (.pptx) 파일 준비 중..." : "Preparing PowerPoint (.pptx)...",
     });
 
     try {
       const coverTitle =
         (language === "ko"
           ? slides[0]?.titleKo || slides[0]?.titleId
-          : slides[0]?.titleId || slides[0]?.titleKo) || "Presentation";
+          : slides[0]?.titleId || slides[0]?.titleKo) || (isKo ? "프레젠테이션" : "Presentation");
       const fileName = `Presentation_${new Date().toISOString().slice(0, 10)}.pptx`;
       const exportedFileName = await exportSlidesToPptx({
         slides,
@@ -720,10 +870,16 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           setPptxExportProgress({ current, total, message });
         },
       });
-      triggerToast(`PowerPoint exported: ${exportedFileName}`);
+      triggerToast(
+        isKo ? `PowerPoint 파일 내보내기 완료: ${exportedFileName}` : `PowerPoint exported: ${exportedFileName}`
+      );
     } catch (err: any) {
       console.error("PPTX export error:", err);
-      triggerToast(`PowerPoint export failed: ${err?.message || "Unexpected error"}`);
+      triggerToast(
+        isKo
+          ? `PowerPoint 내보내기 실패: ${err?.message || "예기치 않은 오류"}`
+          : `PowerPoint export failed: ${err?.message || "Unexpected error"}`
+      );
     } finally {
       isExportingPptxRef.current = false;
       setPptxExportProgress(null);
@@ -732,17 +888,26 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleImportJson = useCallback(
     (importedSlides: SlideData[]) => {
-      setSlidesWithHistory(importedSlides, "Import Slides JSON", 0, true);
-      triggerToast(`Successfully loaded ${importedSlides.length} slides.`);
+      const isKo = language === "ko";
+      setSlidesWithHistory(importedSlides, isKo ? "JSON 슬라이드 불러오기" : "Import Slides JSON", 0, true);
+      triggerToast(
+        isKo
+          ? `${importedSlides.length}장의 슬라이드를 불러왔습니다.`
+          : `Successfully loaded ${importedSlides.length} slides.`
+      );
     },
-    [setSlidesWithHistory, triggerToast]
+    [language, setSlidesWithHistory, triggerToast]
   );
 
   const handleShare = useCallback(() => {
     const baseUrl = window.location.origin;
     const shareUrl = `${baseUrl}?slideIndex=${activeSlideIndex}&lang=${language}&theme=${currentTheme.id}`;
     navigator.clipboard.writeText(shareUrl).then(() => {
-      triggerToast("✨ 공유 링크가 클립보드에 복사되었습니다.");
+      triggerToast(
+        language === "ko"
+          ? "✨ 공유 링크가 클립보드에 복사되었습니다."
+          : "✨ Share link copied to clipboard."
+      );
     });
   }, [activeSlideIndex, language, currentTheme.id, triggerToast]);
 
@@ -752,13 +917,25 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleManualUndo = useCallback(() => {
     const res = undo();
-    if (res) triggerToast(`[${res.action || "작업"}] 실행 취소 (Undo)`);
-  }, [undo, triggerToast]);
+    if (res) {
+      triggerToast(
+        language === "ko"
+          ? `[${res.action || "작업"}] 실행 취소`
+          : `Undo [${res.action || "Action"}]`
+      );
+    }
+  }, [undo, language, triggerToast]);
 
   const handleManualRedo = useCallback(() => {
     const res = redo();
-    if (res) triggerToast(`[${res.action || "작업"}] 다시 실행 (Redo)`);
-  }, [redo, triggerToast]);
+    if (res) {
+      triggerToast(
+        language === "ko"
+          ? `[${res.action || "작업"}] 다시 실행`
+          : `Redo [${res.action || "Action"}]`
+      );
+    }
+  }, [redo, language, triggerToast]);
 
   // Google Drive Manual Sync
   const handleManualDriveSync = useCallback(async () => {
@@ -896,7 +1073,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (sourceContent: string, docTitle?: string): Promise<RagPatchSuggestion[]> => {
       if (!sourceContent) return [];
       setIsAnalyzingRag(true);
-      const title = docTitle || "Reference Document";
+      const title = docTitle || (language === "ko" ? "참조 문서" : "Reference Document");
       setRagSourceDocumentTitle(title);
       try {
         const data = await fetchRagAutoPilotDiff(slides, sourceContent, title);
@@ -993,7 +1170,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           kit.id && kit.id.trim()
             ? kit.id
             : `bk_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-        name: kit.name.trim() || "Corporate Brand Kit",
+        name: kit.name.trim() || (language === "ko" ? "기업 브랜드 키트" : "Corporate Brand Kit"),
         createdAt: kit.createdAt || now,
         updatedAt: now,
       };
@@ -1001,7 +1178,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setBrandKits(updatedList);
       return normalized;
     },
-    []
+    [language]
   );
 
   const deleteBrandKit = useCallback(async (id: string) => {
@@ -1012,6 +1189,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const applyBrandKitToDeck = useCallback(
     async (kit: BrandKit) => {
+      const isKo = language === "ko";
       const savedKit = await saveBrandKit(kit);
       const nextTheme = buildThemeFromBrandKit(currentTheme, savedKit);
       setCurrentTheme(nextTheme);
@@ -1042,16 +1220,21 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               bodyFont: savedKit.bodyFont,
             },
           })),
-        `Apply Brand Kit: ${savedKit.name}`,
+        isKo ? `브랜드 키트 적용: ${savedKit.name}` : `Apply Brand Kit: ${savedKit.name}`,
         activeSlideIndex,
         true
       );
-      triggerToast(`Brand Kit "${savedKit.name}" applied across ${slides.length} slides.`);
+      triggerToast(
+        isKo
+          ? `브랜드 키트 "${savedKit.name}"이(가) ${slides.length}장 슬라이드에 적용되었습니다.`
+          : `Brand Kit "${savedKit.name}" applied across ${slides.length} slides.`
+      );
     },
-    [currentTheme, saveBrandKit, setSlidesWithHistory, activeSlideIndex, slides.length, triggerToast]
+    [language, currentTheme, saveBrandKit, setSlidesWithHistory, activeSlideIndex, slides.length, triggerToast]
   );
 
   const clearBrandKitFromDeck = useCallback(() => {
+    const isKo = language === "ko";
     setActiveBrandKitId(null);
     setActiveBrandKitIdState(null);
     setCurrentTheme(PRESENTATION_THEMES[0]);
@@ -1061,12 +1244,12 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...s,
           brandWatermark: undefined,
         })),
-      "Clear Brand Kit from Deck",
+      isKo ? "덱에서 브랜드 키트 해제" : "Clear Brand Kit from Deck",
       activeSlideIndex,
       true
     );
-    triggerToast("Brand Kit cleared from deck.");
-  }, [setSlidesWithHistory, activeSlideIndex, triggerToast]);
+    triggerToast(isKo ? "브랜드 키트 적용이 해제되었습니다." : "Brand Kit cleared from deck.");
+  }, [language, setSlidesWithHistory, activeSlideIndex, triggerToast]);
 
   const saveSlideAsTemplate = useCallback(
     async (
@@ -1079,23 +1262,30 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const tpl = buildTemplateFromSlide(sourceSlide, name, category);
       const updatedTemplates = await persistCustomTemplate(tpl);
       setCustomTemplates(updatedTemplates);
-      triggerToast(`Saved "${tpl.name}" to Personal Template Library.`);
+      triggerToast(
+        language === "ko"
+          ? `"${tpl.name}"이(가) 개인 템플릿 라이브러리에 저장되었습니다.`
+          : `Saved "${tpl.name}" to Personal Template Library.`
+      );
       return tpl;
     },
-    [slides, triggerToast]
+    [slides, language, triggerToast]
   );
 
   const deleteCustomTemplate = useCallback(
     async (id: string) => {
       const updated = await removeCustomTemplate(id);
       setCustomTemplates(updated);
-      triggerToast("Custom slide template deleted.");
+      triggerToast(
+        language === "ko" ? "사용자 지정 슬라이드 템플릿이 삭제되었습니다." : "Custom slide template deleted."
+      );
     },
-    [triggerToast]
+    [language, triggerToast]
   );
 
   const insertSlideFromTemplate = useCallback(
     (template: PersonalSlideTemplate) => {
+      const isKo = language === "ko";
       const insertAt = Math.min(slides.length, activeSlideIndex + 1);
       const newSlide = instantiateSlideFromTemplate(template, insertAt + 1);
       setSlidesWithHistory(
@@ -1104,13 +1294,17 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           next.splice(insertAt, 0, newSlide);
           return next.map((s, i) => ({ ...s, slideNumber: i + 1 }));
         },
-        `Insert Template: ${template.name}`,
+        isKo ? `템플릿 삽입: ${template.name}` : `Insert Template: ${template.name}`,
         insertAt,
         true
       );
-      triggerToast(`Inserted "${template.name}" as Slide #${insertAt + 1}.`);
+      triggerToast(
+        isKo
+          ? `"${template.name}"이(가) 슬라이드 #${insertAt + 1}로 삽입되었습니다.`
+          : `Inserted "${template.name}" as Slide #${insertAt + 1}.`
+      );
     },
-    [slides.length, activeSlideIndex, setSlidesWithHistory, triggerToast]
+    [language, slides.length, activeSlideIndex, setSlidesWithHistory, triggerToast]
   );
 
   // Initial Background RAG Auto-Pilot Check against Intranet Master Document (runs once on startup)
@@ -1179,6 +1373,9 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     handlePrint,
     language,
     setLanguage,
+    languagePreference,
+    setLanguagePreference,
+    systemDetectedLanguage,
     currentTheme,
     setCurrentTheme,
     previewTheme,
@@ -1194,6 +1391,8 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setHighlightedField,
     selectedOverlayId,
     setSelectedOverlayId,
+    selectedCanvasText,
+    setSelectedCanvasText,
     connectorDraft,
     setConnectorDraft,
     hoverTransition,
@@ -1241,6 +1440,8 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   return <SlideContext.Provider value={value}>{children}</SlideContext.Provider>;
 };
+
+export const useOptionalSlideContext = () => useContext(SlideContext);
 
 export const useSlideContext = () => {
   const context = useContext(SlideContext);

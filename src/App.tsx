@@ -41,6 +41,8 @@ function AppWorkspace() {
     previewTheme,
     highlightedField,
     setHighlightedField,
+    setSelectedOverlayId,
+    setSelectedCanvasText,
     hoverTransition,
     setHoverTransition,
     canvasZoom,
@@ -71,9 +73,15 @@ function AppWorkspace() {
     resetSidebarWidth,
   } = useResizableSidebar();
 
+  const isKo = language === "ko";
+
   const handleResetSidebarWidths = () => {
     resetSidebarWidth();
-    triggerToast("에디터 너비가 기본값(380px)으로 복원되었습니다.");
+    triggerToast(
+      isKo
+        ? "에디터 너비가 기본값(380px)으로 복원되었습니다."
+        : "Editor width reset to default (380px)."
+    );
   };
 
   // Dynamic responsive auto-fit
@@ -90,6 +98,55 @@ function AppWorkspace() {
     observer.observe(viewportContainerRef.current);
     return () => observer.disconnect();
   }, [isAutoFit, recalculateAutoFit, leftWidth, showLeftPanel, viewportContainerRef]);
+
+  // Track live text selections inside the slide canvas for AI Prompt Command Window
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (activeEl?.closest('[data-ai-floating-window="true"]')) {
+        return;
+      }
+
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed || !selection.rangeCount) {
+        if (activeEl?.closest("#viewport-container") && activeEl.tagName.toLowerCase() !== "textarea") {
+          setSelectedCanvasText(null);
+        }
+        return;
+      }
+
+      const selectedText = selection.toString().trim();
+      if (!selectedText) return;
+
+      const anchor = selection.anchorNode;
+      const anchorEl = anchor instanceof HTMLElement ? anchor : anchor?.parentElement;
+      if (!anchorEl?.closest("#viewport-container")) return;
+
+      const fieldEl = anchorEl.closest("[data-field-type]");
+      let detectedField = fieldEl?.getAttribute("data-field-type") || "text";
+      const indexAttr = fieldEl?.getAttribute("data-field-index");
+      const detectedIndex =
+        indexAttr !== null && indexAttr !== undefined ? parseInt(indexAttr, 10) : undefined;
+
+      if (detectedField === "text") {
+        if (anchorEl.closest("h1, h2")) detectedField = "title";
+        else if (anchorEl.closest("p")) detectedField = "subtitle";
+      }
+
+      if (activeSlide) {
+        setSelectedCanvasText({
+          text: selectedText,
+          fieldType: detectedField,
+          fieldIndex: detectedIndex,
+          slideId: activeSlide.id,
+          capturedAt: Date.now(),
+        });
+      }
+    };
+
+    document.addEventListener("selectionchange", handleSelectionChange);
+    return () => document.removeEventListener("selectionchange", handleSelectionChange);
+  }, [activeSlide?.id, setSelectedCanvasText]);
 
   // Global Keyboard Shortcuts
   useEffect(() => {
@@ -144,22 +201,40 @@ function AppWorkspace() {
           e.preventDefault();
           if (e.shiftKey) {
             const res = redo();
-            if (res) triggerToast(`[${res.action || "작업"}] 다시 실행 (Redo)`);
+            if (res) {
+              triggerToast(
+                isKo
+                  ? `[${res.action || "작업"}] 다시 실행`
+                  : `Redid: ${res.action || "Action"}`
+              );
+            }
           } else {
             const res = undo();
-            if (res) triggerToast(`[${res.action || "작업"}] 실행 취소 (Undo)`);
+            if (res) {
+              triggerToast(
+                isKo
+                  ? `[${res.action || "작업"}] 실행 취소`
+                  : `Undid: ${res.action || "Action"}`
+              );
+            }
           }
         } else if (e.key.toLowerCase() === "y") {
           e.preventDefault();
           const res = redo();
-          if (res) triggerToast(`[${res.action || "작업"}] 다시 실행 (Redo)`);
+          if (res) {
+            triggerToast(
+              isKo
+                ? `[${res.action || "작업"}] 다시 실행`
+                : `Redid: ${res.action || "Action"}`
+            );
+          }
         }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [modalCtx, undo, redo, triggerToast]);
+  }, [modalCtx, undo, redo, triggerToast, isKo]);
 
   return (
     <div className="w-screen h-screen flex flex-col bg-[#090b0f] text-slate-100 overflow-hidden font-sans select-none relative">
@@ -179,8 +254,22 @@ function AppWorkspace() {
             slide={activeSlide}
             language={language}
             onUpdateSlide={(updated, immediate, desc) => handleUpdateSlide(updated, immediate ?? false, desc)}
-            onUpdateAllSlides={(newSlides) => setSlidesWithHistory(newSlides, "AI Layout Generation", activeSlideIndex, true)}
-            onSyncMarkdownToSlides={(newSlides) => setSlidesWithHistory(newSlides, "Markdown Edit", activeSlideIndex, false)}
+            onUpdateAllSlides={(newSlides) =>
+              setSlidesWithHistory(
+                newSlides,
+                isKo ? "AI 레이아웃 생성" : "AI Layout Generation",
+                activeSlideIndex,
+                true
+              )
+            }
+            onSyncMarkdownToSlides={(newSlides) =>
+              setSlidesWithHistory(
+                newSlides,
+                isKo ? "마크다운 편집" : "Markdown Edit",
+                activeSlideIndex,
+                false
+              )
+            }
             slides={slides}
             activeSlideIndex={activeSlideIndex}
             onSelectSlide={setActiveSlideIndex}
@@ -206,7 +295,11 @@ function AppWorkspace() {
             className={`w-1.5 hover:w-2 -ml-1 z-30 cursor-col-resize select-none flex items-center justify-center group relative transition-colors ${
               isDraggingLeft ? "bg-blue-600" : "bg-transparent hover:bg-blue-500/40"
             }`}
-            title="Drag to resize panel"
+            title={
+              isKo
+                ? "드래그하여 패널 너비 조절 (더블클릭 초기화)"
+                : "Drag to resize panel (double-click to reset)"
+            }
           >
             <div
               className={`w-0.5 rounded-full transition-all ${
@@ -219,7 +312,7 @@ function AppWorkspace() {
         )}
 
         {/* Center 16:9 Interactive Slide Viewport */}
-        <main className="flex-1 bg-[#090c12] flex flex-col overflow-hidden relative border-l border-white/[0.08]">
+        <main className="flex-1 bg-[#090b0f] flex flex-col overflow-hidden relative border-l border-white/[0.08]">
           {/* Free-Form Canvas Object Insert Toolbar */}
           <CanvasInsertBar />
 
@@ -231,13 +324,14 @@ function AppWorkspace() {
             {/* Live Theme Preview Banner */}
             {previewTheme && (
               <div className="absolute top-3 left-1/2 transform -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-                <div className="px-3 py-1 rounded-md bg-[#151921] border border-blue-500/50 shadow-xl flex items-center space-x-2 text-xs text-white">
+                <div className="px-3 py-1 rounded-md bg-[#121620] border border-blue-500/40 shadow-xl flex items-center space-x-2 text-xs text-white">
                   <span
-                    className="w-2.5 h-2.5 rounded-full border border-white/60"
+                    className="w-2.5 h-2.5 rounded-sm border border-white/40"
                     style={{ backgroundColor: previewTheme.accentColor }}
                   />
                   <span>
-                    Theme Preview: <strong className="text-blue-300">{previewTheme.name}</strong>
+                    {isKo ? "테마 미리보기:" : "Theme Preview:"}{" "}
+                    <strong className="text-blue-300">{previewTheme.name}</strong>
                   </span>
                 </div>
               </div>
@@ -278,17 +372,23 @@ function AppWorkspace() {
                     handleUpdateSlide(
                       { ...activeSlide, [field]: val },
                       false,
-                      `Slide ${activeSlideIndex + 1} ${field} edit`
+                      isKo
+                        ? `슬라이드 ${activeSlideIndex + 1} 편집`
+                        : `Slide ${activeSlideIndex + 1} ${field} edit`
                     )
                   }
                   highlightedField={highlightedField}
                   buildInStep={slideCtx.previewBuildInStep}
                   previewTransition={hoverTransition}
-                  onCanvasElementClick={(field, idx) => setHighlightedField(idx !== undefined ? `${field}-${idx}` : field)}
+                  onCanvasElementClick={(field, idx) => {
+                    setHighlightedField(idx !== undefined ? `${field}-${idx}` : field);
+                    setSelectedOverlayId(null);
+                  }}
                   onUpdateSlide={(updated, pushHistory, actionName) =>
                     handleUpdateSlide(updated, pushHistory ?? false, actionName)
                   }
                   onHighlightedFieldChange={setHighlightedField}
+                  onClearTextSelection={() => setSelectedCanvasText(null)}
                   onLanguageChange={slideCtx.setLanguage}
                   selectedOverlayId={slideCtx.selectedOverlayId}
                   onSelectOverlayId={slideCtx.setSelectedOverlayId}
@@ -323,16 +423,20 @@ function AppWorkspace() {
           aria-live="polite"
           className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none"
         >
-          <div className="px-4 py-2 rounded-lg bg-[#151921] border border-orange-500/40 shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-3">
-            <div className="w-3.5 h-3.5 rounded-full border-2 border-orange-400 border-t-transparent animate-spin shrink-0" />
+          <div className="px-4 py-2 rounded-lg bg-[#121620] border border-blue-500/40 shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-3">
+            <div className="w-3.5 h-3.5 rounded-full border-2 border-blue-400 border-t-transparent animate-spin shrink-0" />
             <span className="whitespace-nowrap">{slideCtx.pptxExportProgress.message}</span>
-            <span className="text-[11px] font-mono tabular-nums text-orange-300 shrink-0">
+            <span className="text-[11px] font-mono tabular-nums text-blue-300 shrink-0">
               {slideCtx.pptxExportProgress.current}/{slideCtx.pptxExportProgress.total}
             </span>
           </div>
         </div>
       ) : toastMessage ? (
-        <div className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none">
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none"
+        >
           <div className="px-3.5 py-1.5 rounded-lg bg-[#121620] border border-white/[0.1] shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
@@ -342,19 +446,25 @@ function AppWorkspace() {
       {/* Floating Pending Drive Update Banner (Prompt Mode) */}
       {pendingDriveUpdate && (
         <div className="fixed top-14 left-1/2 transform -translate-x-1/2 z-50 animate-slideDown max-w-lg w-full px-4">
-          <div className="bg-[#121620] border border-indigo-500/50 shadow-2xl rounded-2xl p-4 flex items-center justify-between text-xs backdrop-blur-md">
-            <div>
-              <div className="font-semibold text-indigo-300">Google Drive 동기화 알림</div>
-              <div className="text-gray-400 mt-0.5">
-                "{pendingDriveUpdate.fileName}"에 원격 수정사항이 감지되었습니다.
+          <div className="bg-[#121620] border border-white/[0.12] shadow-2xl rounded-xl p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+            <div className="min-w-0">
+              <div className="font-semibold text-white">
+                {isKo ? "Google Drive 동기화 알림" : "Google Drive Update"}
+              </div>
+              <div className="text-slate-400 mt-0.5 truncate">
+                {isKo
+                  ? `"${pendingDriveUpdate.fileName}"에 원격 수정사항이 감지되었습니다.`
+                  : `Remote changes detected in "${pendingDriveUpdate.fileName}".`}
               </div>
             </div>
-            <div className="flex items-center space-x-2 ml-3">
+            <div className="flex items-center space-x-2 ml-3 shrink-0">
               <button
                 onClick={() => {
                   setSlidesWithHistory(
                     pendingDriveUpdate.slides,
-                    `Google Drive [${pendingDriveUpdate.fileName}] 변경사항 반영`,
+                    isKo
+                      ? `Google Drive [${pendingDriveUpdate.fileName}] 변경사항 반영`
+                      : `Synced Google Drive [${pendingDriveUpdate.fileName}]`,
                     activeSlideIndex,
                     true
                   );
@@ -365,18 +475,22 @@ function AppWorkspace() {
                   };
                   setDriveSyncConfig(updatedConfig);
                   setPendingDriveUpdate(null);
-                  triggerToast(`✨ "${pendingDriveUpdate.fileName}" 변경사항이 반영되었습니다.`);
+                  triggerToast(
+                    isKo
+                      ? `"${pendingDriveUpdate.fileName}" 변경사항이 반영되었습니다.`
+                      : `Applied updates from "${pendingDriveUpdate.fileName}".`
+                  );
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition shadow-md flex items-center space-x-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center space-x-1.5 cursor-pointer whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>지금 반영하기</span>
+                <span>{isKo ? "지금 반영하기" : "Apply Now"}</span>
               </button>
               <button
                 onClick={() => setPendingDriveUpdate(null)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-gray-300 transition text-xs cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 transition text-xs cursor-pointer whitespace-nowrap"
               >
-                닫기
+                {isKo ? "닫기" : "Dismiss"}
               </button>
             </div>
           </div>
@@ -386,28 +500,35 @@ function AppWorkspace() {
       {/* Floating Intranet RAG Auto-Pilot Diff & Recommendation Banner */}
       {slideCtx.showRagBanner && slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
         <div className="fixed top-12 left-1/2 transform -translate-x-1/2 z-50 animate-slideDown max-w-2xl w-full px-4 select-none">
-          <div className="bg-[#111520]/95 border border-blue-500/50 shadow-[0_12px_36px_-6px_rgba(0,0,0,0.85)] rounded-2xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs backdrop-blur-md ring-1 ring-blue-500/20">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400 shrink-0">
+          <div className="bg-[#121620]/95 border border-white/[0.12] shadow-2xl rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs backdrop-blur-md">
+            <div className="flex items-center space-x-3 min-w-0">
+              <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/35 flex items-center justify-center text-blue-400 shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-white tracking-tight">
-                    Latest source document data detected.
+                    {isKo
+                      ? "최신 참조 문서 수치 변경이 감지되었습니다."
+                      : "Latest source document data detected."}
                   </span>
-                  <span className="text-blue-300 font-medium">
-                    {
-                      new Set(
-                        slideCtx.ragSuggestions.filter((s) => !s.applied).map((s) => s.slideIndex)
-                      ).size
-                    }{" "}
-                    slides have updated metrics.
+                  <span className="text-blue-300 font-medium tabular-nums">
+                    {isKo
+                      ? `${
+                          new Set(
+                            slideCtx.ragSuggestions.filter((s) => !s.applied).map((s) => s.slideIndex)
+                          ).size
+                        }개 슬라이드`
+                      : `${
+                          new Set(
+                            slideCtx.ragSuggestions.filter((s) => !s.applied).map((s) => s.slideIndex)
+                          ).size
+                        } slides updated`}
                   </span>
                 </div>
                 {slideCtx.ragSourceDocumentTitle && (
                   <div className="text-slate-400 text-[11px] truncate max-w-md mt-0.5">
-                    출처: {slideCtx.ragSourceDocumentTitle}
+                    {isKo ? "출처:" : "Source:"} {slideCtx.ragSourceDocumentTitle}
                   </div>
                 )}
               </div>
@@ -416,27 +537,32 @@ function AppWorkspace() {
             <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
               <button
                 onClick={() => modalCtx.openModal("ragDiffReview")}
-                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold transition shadow-md flex items-center space-x-1 cursor-pointer text-xs"
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center space-x-1 cursor-pointer text-xs whitespace-nowrap"
               >
-                <span>Review & Apply Patch</span>
+                <span>{isKo ? "검토 및 적용" : "Review & Apply"}</span>
               </button>
 
               <button
                 onClick={() => slideCtx.applyAllRagPatches()}
-                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-md flex items-center space-x-1.5 cursor-pointer text-xs"
-                title="Single-click batch update all fields with full Undo support"
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-slate-200 font-medium transition flex items-center space-x-1.5 cursor-pointer text-xs whitespace-nowrap"
+                title={
+                  isKo
+                    ? "실행 취소가 지원되는 원클릭 일괄 업데이트"
+                    : "Single-click batch update all fields with full Undo support"
+                }
               >
-                <Check className="w-3.5 h-3.5" />
+                <Check className="w-3.5 h-3.5 text-slate-300" />
                 <span>
-                  Apply All ({slideCtx.ragSuggestions.filter((s) => !s.applied).length})
+                  {isKo ? "전체 적용" : "Apply All"} (
+                  {slideCtx.ragSuggestions.filter((s) => !s.applied).length})
                 </span>
               </button>
 
               <button
                 onClick={() => slideCtx.dismissRagBanner()}
                 className="p-1 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
-                title="Dismiss"
-                aria-label="Dismiss banner"
+                title={isKo ? "닫기" : "Dismiss"}
+                aria-label={isKo ? "배너 닫기" : "Dismiss banner"}
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -458,7 +584,7 @@ function StandalonePresenterWindow() {
   const sessionId = params?.get("session") || "default";
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-[#090b10]">
+    <div className="w-screen h-screen overflow-hidden bg-[#090b0f]">
       <PresenterView
         slides={slides}
         theme={displayedTheme}

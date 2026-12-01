@@ -10,6 +10,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
   getText,
   buildInStep,
   buildInConfig,
+  highlightedField,
   selectedIndices,
   selectedType,
   draggedIndex,
@@ -41,6 +42,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
         return (
           <motion.div
             key={`stat-${st.value}-${st.labelKo || sIdx}`}
+            data-slide-block="true"
             layout
             transition={{ type: "spring", stiffness: 350, damping: 28 }}
             draggable
@@ -52,6 +54,8 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
             className={`p-4 rounded-xl border flex flex-col justify-between shadow-sm text-left relative group transition-all duration-200 cursor-pointer ${buildInState.className} ${
               isSelected
                 ? "ring-2 ring-violet-500 bg-violet-500/[0.04] shadow-[0_0_15px_rgba(139,92,246,0.2)] border-violet-500/50"
+                : highlightedField === `stats-${sIdx}`
+                ? "ring-1.5 ring-blue-500/90 bg-blue-500/[0.08]"
                 : ""
             } ${
               isDragged ? "opacity-35 scale-95" : "hover:scale-[1.01]"

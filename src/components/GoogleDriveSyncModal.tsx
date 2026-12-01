@@ -52,10 +52,12 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
   onUpdateSyncConfig,
   currentSlides,
   onApplySyncedSlides,
+  language,
   onManualSyncTrigger,
   isSyncingNow,
 }) => {
   const modalCtx = useModalContext();
+  const isKo = language === "ko";
   const [activeTab, setActiveTab] = useState<"browse" | "settings" | "logs" | "preview">("browse");
   const [driveFiles, setDriveFiles] = useState<DriveFileItem[]>([]);
   const [loadingFiles, setLoadingFiles] = useState(false);
@@ -88,7 +90,9 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       setDriveFiles(files);
     } catch (err: any) {
       console.error("Failed to list files:", err);
-      setAuthError(err?.message || "구글 드라이브 파일 목록을 불러오지 못했습니다.");
+      setAuthError(
+        err?.message || (isKo ? "구글 드라이브 파일 목록을 불러오지 못했습니다." : "Failed to load Drive files.")
+      );
     } finally {
       setLoadingFiles(false);
     }
@@ -108,15 +112,17 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       saveDriveSyncConfig(newConfig);
 
       addDriveSyncLog({
-        fileName: "구글 드라이브 계정",
+        fileName: isKo ? "구글 드라이브 계정" : "Google Drive Account",
         changeDetected: false,
-        message: "구글 드라이브 계정 연결 성공",
+        message: isKo ? "구글 드라이브 계정 연결 성공" : "Google Drive connected",
         status: "success",
       });
       setSyncLogs(loadDriveSyncLogs());
     } catch (err: any) {
       console.error("OAuth connection failed:", err);
-      setAuthError(err?.message || "구글 드라이브 인증에 실패했습니다.");
+      setAuthError(
+        err?.message || (isKo ? "구글 드라이브 인증에 실패했습니다." : "Google Drive authentication failed.")
+      );
     }
   };
 
@@ -136,9 +142,9 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
     setDriveFiles([]);
 
     addDriveSyncLog({
-      fileName: "구글 드라이브",
+      fileName: "Google Drive",
       changeDetected: false,
-      message: "구글 드라이브 연결 해제됨",
+      message: isKo ? "구글 드라이브 연결 해제됨" : "Disconnected from Google Drive",
       status: "pending",
     });
     setSyncLogs(loadDriveSyncLogs());
@@ -168,7 +174,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
         addDriveSyncLog({
           fileName: file.name,
           changeDetected: true,
-          message: `소스 파일 연동 완료: ${message}`,
+          message: isKo ? `소스 파일 연동 완료: ${message}` : `Linked file: ${message}`,
           status: "success",
           slidesCount: slides.length,
         });
@@ -176,7 +182,9 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       }
     } catch (err: any) {
       console.error("File selection sync error:", err);
-      setAuthError(err?.message || "파일 연동 및 동기화 중 오류가 발생했습니다.");
+      setAuthError(
+        err?.message || (isKo ? "파일 연동 및 동기화 중 오류가 발생했습니다." : "Failed to link and sync file.")
+      );
     } finally {
       setLoadingPreview(false);
     }
@@ -197,7 +205,9 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       await handleSelectFile(meta);
       setManualFileIdInput("");
     } catch (err: any) {
-      setAuthError(err?.message || "입력한 파일 ID 또는 링크를 찾을 수 없습니다.");
+      setAuthError(
+        err?.message || (isKo ? "입력한 파일 ID 또는 링크를 찾을 수 없습니다." : "Could not find file ID or link.")
+      );
     } finally {
       setLoadingFiles(false);
     }
@@ -236,32 +246,32 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-[#101520] border border-sky-400/20 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-200 font-sans"
+        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-slate-200 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header: No left icon, no subtitle, no badges */}
-        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#141b29]">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#121620]">
           <h3 className="text-sm font-semibold text-white tracking-tight">
-            구글 드라이브 동기화
+            {isKo ? "구글 드라이브 동기화" : "Google Drive Sync"}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
-            aria-label="닫기"
+            className="p-1.5 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
+            aria-label={isKo ? "닫기" : "Close"}
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Flat Connection Bar */}
-        <div className="px-6 py-3 bg-[#101520] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="px-6 py-3 bg-[#0e1118] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 text-xs">
           {syncConfig.isConnected ? (
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center space-x-2">
-                <span className="text-slate-400">연동 파일</span>
-                <span className="font-medium text-sky-300">
-                  {syncConfig.fileName || "선택된 파일 없음"}
+                <span className="text-slate-400">{isKo ? "연동 파일" : "Linked"}</span>
+                <span className="font-medium text-blue-300">
+                  {syncConfig.fileName || (isKo ? "선택된 파일 없음" : "None selected")}
                 </span>
               </div>
 
@@ -270,10 +280,18 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   type="button"
                   onClick={onManualSyncTrigger}
                   disabled={isSyncingNow}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition disabled:opacity-50 cursor-pointer"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isSyncingNow ? "animate-spin" : ""}`} />
-                  <span>{isSyncingNow ? "동기화 중..." : "지금 동기화"}</span>
+                  <span>
+                    {isSyncingNow
+                      ? isKo
+                        ? "동기화 중..."
+                        : "Syncing..."
+                      : isKo
+                      ? "지금 동기화"
+                      : "Sync Now"}
+                  </span>
                 </button>
               )}
 
@@ -283,23 +301,27 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   onClose();
                   modalCtx.openModal("ragDiffReview");
                 }}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-sky-300 font-medium transition cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 font-medium transition cursor-pointer"
               >
-                참조 문서 비교 분석
+                {isKo ? "참조 문서 비교 분석" : "Reference Diff"}
               </button>
             </div>
           ) : (
             <div className="flex items-center space-x-3 text-slate-300">
-              <span>구글 드라이브 문서를 연결해 실시간으로 슬라이드에 반영할 수 있습니다.</span>
+              <span>
+                {isKo
+                  ? "구글 드라이브 문서를 연결해 실시간으로 슬라이드에 반영할 수 있습니다."
+                  : "Link a Google Drive document to sync updates into your deck."}
+              </span>
               <button
                 type="button"
                 onClick={() => {
                   onClose();
                   modalCtx.openModal("ragDiffReview");
                 }}
-                className="text-sky-400 hover:text-sky-300 underline font-medium cursor-pointer"
+                className="text-blue-400 hover:text-blue-300 underline font-medium cursor-pointer"
               >
-                참조 문서 비교
+                {isKo ? "참조 문서 비교" : "Reference Diff"}
               </button>
             </div>
           )}
@@ -311,16 +333,16 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                 onClick={handleDisconnect}
                 className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-rose-500/20 text-slate-300 hover:text-rose-200 transition cursor-pointer"
               >
-                연결 해제
+                {isKo ? "연결 해제" : "Disconnect"}
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleConnectGoogleDrive}
-                className="flex items-center space-x-1.5 px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition cursor-pointer"
+                className="flex items-center space-x-1.5 px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition cursor-pointer"
               >
                 <Cloud className="w-3.5 h-3.5" />
-                <span>구글 드라이브 연결</span>
+                <span>{isKo ? "구글 드라이브 연결" : "Connect Drive"}</span>
               </button>
             )}
           </div>
@@ -338,24 +360,24 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
               onClick={() => setAuthError(null)}
               className="text-rose-300 hover:text-white cursor-pointer"
             >
-              닫기
+              {isKo ? "닫기" : "Dismiss"}
             </button>
           </div>
         )}
 
         {/* Tabs Bar */}
-        <div className="px-6 border-b border-white/[0.08] flex items-center space-x-2 bg-[#0d121d]">
+        <div className="px-6 border-b border-white/[0.08] flex items-center space-x-2 bg-[#0e1118]">
           <button
             type="button"
             onClick={() => setActiveTab("browse")}
             className={`px-4 py-3 text-xs font-medium border-b-2 flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
               activeTab === "browse"
-                ? "border-sky-400 text-sky-300"
+                ? "border-blue-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <FolderOpen className="w-3.5 h-3.5" />
-            <span>파일 탐색</span>
+            <span>{isKo ? "파일 탐색" : "Browse Files"}</span>
           </button>
 
           <button
@@ -363,12 +385,12 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
             onClick={() => setActiveTab("settings")}
             className={`px-4 py-3 text-xs font-medium border-b-2 flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
               activeTab === "settings"
-                ? "border-sky-400 text-sky-300"
+                ? "border-blue-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <Sliders className="w-3.5 h-3.5" />
-            <span>자동 동기화 설정</span>
+            <span>{isKo ? "자동 동기화 설정" : "Sync Settings"}</span>
           </button>
 
           <button
@@ -379,12 +401,12 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
             }}
             className={`px-4 py-3 text-xs font-medium border-b-2 flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
               activeTab === "preview"
-                ? "border-sky-400 text-sky-300"
+                ? "border-blue-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <FileCode className="w-3.5 h-3.5" />
-            <span>원본 미리보기</span>
+            <span>{isKo ? "원본 미리보기" : "Source Preview"}</span>
           </button>
 
           <button
@@ -393,34 +415,40 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
               setActiveTab("logs");
               setSyncLogs(loadDriveSyncLogs());
             }}
-            className={`px-4 py-3 text-xs font-medium border-b-2 flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
+            className={`px-4 py-3 text-xs font-medium border-b-2 flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap tabular-nums ${
               activeTab === "logs"
-                ? "border-sky-400 text-sky-300"
+                ? "border-blue-500 text-white"
                 : "border-transparent text-slate-400 hover:text-slate-200"
             }`}
           >
             <History className="w-3.5 h-3.5" />
-            <span>동기화 기록 ({syncLogs.length})</span>
+            <span>
+              {isKo ? `동기화 기록 (${syncLogs.length})` : `Logs (${syncLogs.length})`}
+            </span>
           </button>
         </div>
 
-        {/* Tab Contents (No box-in-box) */}
+        {/* Tab Contents */}
         <div className="p-6 flex-1 overflow-y-auto min-h-[360px] text-xs">
           {activeTab === "browse" && (
             <div className="space-y-4">
               {!syncConfig.isConnected ? (
                 <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
-                  <Cloud className="w-8 h-8 text-sky-400" />
-                  <h4 className="text-sm font-medium text-white">구글 드라이브 계정을 연결하세요</h4>
+                  <Cloud className="w-8 h-8 text-blue-400" />
+                  <h4 className="text-sm font-medium text-white">
+                    {isKo ? "구글 드라이브 계정을 연결하세요" : "Connect Your Google Drive"}
+                  </h4>
                   <p className="text-xs text-slate-400 max-w-md">
-                    드라이브에 저장된 발표 대본, 마크다운 문서, 슬라이드 초안을 선택해 자동으로 동기화할 수 있습니다.
+                    {isKo
+                      ? "드라이브에 저장된 발표 대본, 마크다운 문서, 슬라이드 초안을 선택해 자동으로 동기화할 수 있습니다."
+                      : "Select a script, Markdown doc, or draft stored in Drive to keep your slides in sync."}
                   </p>
                   <button
                     type="button"
                     onClick={handleConnectGoogleDrive}
-                    className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition cursor-pointer"
                   >
-                    계정 연결하기
+                    {isKo ? "계정 연결하기" : "Connect Account"}
                   </button>
                 </div>
               ) : (
@@ -428,22 +456,26 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   {/* Direct Link / ID Input */}
                   <div className="flex items-center space-x-2">
                     <div className="relative flex-1">
-                      <Link2 className="w-3.5 h-3.5 text-sky-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                      <Link2 className="w-3.5 h-3.5 text-blue-400 absolute left-3 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={manualFileIdInput}
                         onChange={(e) => setManualFileIdInput(e.target.value)}
-                        placeholder="구글 드라이브 공유 링크 또는 파일 ID 입력..."
-                        className="w-full bg-[#0b101b] border border-white/10 focus:border-sky-400 rounded-xl pl-9 pr-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none"
+                        placeholder={
+                          isKo
+                            ? "구글 드라이브 공유 링크 또는 파일 ID 입력..."
+                            : "Paste Google Drive share link or file ID..."
+                        }
+                        className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-xl pl-9 pr-3 py-2 text-slate-200 placeholder-slate-500 focus:outline-none"
                       />
                     </div>
                     <button
                       type="button"
                       onClick={handleConnectDirectId}
                       disabled={!manualFileIdInput.trim() || loadingFiles}
-                      className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition disabled:opacity-40 cursor-pointer whitespace-nowrap"
+                      className="px-3.5 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-white font-medium transition disabled:opacity-40 cursor-pointer whitespace-nowrap"
                     >
-                      직접 연동
+                      {isKo ? "직접 연동" : "Link ID"}
                     </button>
                   </div>
 
@@ -456,18 +488,18 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && fetchFiles(searchQuery)}
-                        placeholder="파일명 검색..."
-                        className="w-full pl-9 pr-3 py-1.5 bg-[#0b101b] border border-white/10 focus:border-sky-400 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
+                        placeholder={isKo ? "파일명 검색..." : "Search files..."}
+                        className="w-full pl-9 pr-3 py-1.5 bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
                       />
                     </div>
 
                     <div className="flex items-center space-x-1 text-[11px]">
                       {[
-                        { id: "all", label: "전체" },
+                        { id: "all", label: isKo ? "전체" : "All" },
                         { id: "md", label: ".md" },
                         { id: "txt", label: ".txt" },
                         { id: "json", label: ".json" },
-                        { id: "doc", label: "문서" },
+                        { id: "doc", label: isKo ? "문서" : "Docs" },
                       ].map((item) => (
                         <button
                           type="button"
@@ -475,7 +507,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                           onClick={() => setFilterType(item.id as typeof filterType)}
                           className={`px-2.5 py-1 rounded-lg transition cursor-pointer ${
                             filterType === item.id
-                              ? "bg-sky-500 text-slate-950 font-semibold"
+                              ? "bg-white/[0.12] text-white font-semibold"
                               : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
                           }`}
                         >
@@ -488,8 +520,8 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                       type="button"
                       onClick={() => fetchFiles(searchQuery)}
                       disabled={loadingFiles}
-                      className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-slate-300 transition cursor-pointer"
-                      title="새로고침"
+                      className="p-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-300 transition cursor-pointer"
+                      title={isKo ? "새로고침" : "Refresh"}
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${loadingFiles ? "animate-spin" : ""}`} />
                     </button>
@@ -498,12 +530,14 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   {/* Flat File List */}
                   {loadingFiles ? (
                     <div className="py-12 text-center text-xs text-slate-400 flex flex-col items-center space-y-2">
-                      <RefreshCw className="w-5 h-5 animate-spin text-sky-400" />
-                      <span>파일 목록을 불러오는 중입니다...</span>
+                      <RefreshCw className="w-5 h-5 animate-spin text-blue-400" />
+                      <span>{isKo ? "파일 목록을 불러오는 중입니다..." : "Loading files..."}</span>
                     </div>
                   ) : filteredFiles.length === 0 ? (
                     <div className="py-12 text-center text-xs text-slate-400">
-                      일치하는 파일이 없습니다. 상단 입력란에 파일 ID를 직접 입력할 수도 있습니다.
+                      {isKo
+                        ? "일치하는 파일이 없습니다. 상단 입력란에 파일 ID를 직접 입력할 수도 있습니다."
+                        : "No matching files. You can also enter a file ID directly above."}
                     </div>
                   ) : (
                     <div className="divide-y divide-white/[0.06]">
@@ -514,16 +548,16 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                           <div
                             key={file.id}
                             className={`py-3 px-2 flex items-center justify-between gap-3 rounded-lg transition ${
-                              isSelected ? "bg-sky-500/10" : "hover:bg-white/[0.03]"
+                              isSelected ? "bg-blue-600/10" : "hover:bg-white/[0.03]"
                             }`}
                           >
                             <div className="flex items-center space-x-3 flex-1 min-w-0">
                               {file.mimeType.includes("markdown") || file.name.endsWith(".md") ? (
-                                <FileCode className="w-4 h-4 text-sky-400 shrink-0" />
+                                <FileCode className="w-4 h-4 text-blue-400 shrink-0" />
                               ) : file.mimeType.includes("sheet") || file.name.endsWith(".csv") ? (
-                                <FileSpreadsheet className="w-4 h-4 text-sky-400 shrink-0" />
+                                <FileSpreadsheet className="w-4 h-4 text-blue-400 shrink-0" />
                               ) : (
-                                <FileText className="w-4 h-4 text-sky-400 shrink-0" />
+                                <FileText className="w-4 h-4 text-blue-400 shrink-0" />
                               )}
 
                               <div className="flex-1 min-w-0">
@@ -531,7 +565,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                                   {file.name}
                                 </div>
                                 <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
-                                  수정: {new Date(file.modifiedTime).toLocaleDateString()}{" "}
+                                  {isKo ? "수정" : "Modified"}: {new Date(file.modifiedTime).toLocaleDateString()}{" "}
                                   {new Date(file.modifiedTime).toLocaleTimeString([], {
                                     hour: "2-digit",
                                     minute: "2-digit",
@@ -547,22 +581,24 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                                   href={file.webViewLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer"
-                                  title="새 탭에서 열기"
+                                  className="p-1.5 rounded-lg hover:bg-white/[0.1] text-slate-400 hover:text-white transition cursor-pointer"
+                                  title={isKo ? "새 탭에서 열기" : "Open in new tab"}
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                 </a>
                               )}
 
                               {isSelected ? (
-                                <span className="text-xs font-medium text-sky-300 px-2">연동 중</span>
+                                <span className="text-xs font-medium text-blue-300 px-2">
+                                  {isKo ? "연동 중" : "Linked"}
+                                </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => handleSelectFile(file)}
-                                  className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+                                  className="px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-blue-600 border border-white/[0.1] hover:border-blue-500 text-slate-100 hover:text-white text-xs font-medium transition cursor-pointer whitespace-nowrap"
                                 >
-                                  연동하기
+                                  {isKo ? "연동하기" : "Link"}
                                 </button>
                               )}
                             </div>
@@ -580,9 +616,13 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
             <div className="space-y-6 divide-y divide-white/[0.08]">
               <div className="pb-5 flex items-center justify-between">
                 <div>
-                  <div className="text-xs font-medium text-white">실시간 자동 동기화</div>
+                  <div className="text-xs font-medium text-white">
+                    {isKo ? "실시간 자동 동기화" : "Real-time Auto Sync"}
+                  </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    드라이브 문서가 수정되면 변경사항을 감지해 슬라이드에 반영합니다.
+                    {isKo
+                      ? "드라이브 문서가 수정되면 변경사항을 감지해 슬라이드에 반영합니다."
+                      : "Automatically detects edits in your linked Drive document."}
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
@@ -596,20 +636,24 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                     }}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-500" />
+                  <div className="w-10 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600" />
                 </label>
               </div>
 
-              <div className="pb-5 space-y-3">
+              <div className="pb-5 space-y-3 pt-1">
                 <div className="flex items-center justify-between">
                   <div>
-                    <div className="text-xs font-medium text-white">변경 감지 주기</div>
+                    <div className="text-xs font-medium text-white">
+                      {isKo ? "변경 감지 주기" : "Polling Interval"}
+                    </div>
                     <div className="text-[11px] text-slate-400 mt-0.5">
-                      문서 수정 시각을 확인하는 간격입니다.
+                      {isKo
+                        ? "문서 수정 시각을 확인하는 간격입니다."
+                        : "How often to check for document updates."}
                     </div>
                   </div>
-                  <span className="text-xs font-mono text-sky-300 tabular-nums">
-                    {syncConfig.intervalSeconds}초 간격
+                  <span className="text-xs font-mono text-blue-300 tabular-nums">
+                    {isKo ? `${syncConfig.intervalSeconds}초 간격` : `Every ${syncConfig.intervalSeconds}s`}
                   </span>
                 </div>
 
@@ -623,23 +667,27 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                         onUpdateSyncConfig(updated);
                         saveDriveSyncConfig(updated);
                       }}
-                      className={`py-2 rounded-xl text-xs font-medium border transition cursor-pointer ${
+                      className={`py-2 rounded-lg text-xs font-medium border transition cursor-pointer tabular-nums ${
                         syncConfig.intervalSeconds === sec
-                          ? "bg-sky-500/15 text-white border-sky-400/60"
-                          : "bg-[#0b101b] hover:border-sky-400/30 text-slate-300 border-white/10"
+                          ? "bg-blue-600/15 text-white border-blue-500/50"
+                          : "bg-[#090b0f] hover:border-white/20 text-slate-300 border-white/[0.08]"
                       }`}
                     >
-                      {sec}초
+                      {isKo ? `${sec}초` : `${sec}s`}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="space-y-3 pt-1">
                 <div>
-                  <div className="text-xs font-medium text-white">변경사항 반영 방식</div>
+                  <div className="text-xs font-medium text-white">
+                    {isKo ? "변경사항 반영 방식" : "Apply Mode"}
+                  </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    수정이 감지되었을 때 반영 방법을 선택합니다.
+                    {isKo
+                      ? "수정이 감지되었을 때 반영 방법을 선택합니다."
+                      : "Choose how updates are applied when detected."}
                   </div>
                 </div>
 
@@ -653,13 +701,17 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                     }}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                       syncConfig.syncMode === "auto-apply"
-                        ? "bg-sky-500/15 border-sky-400/60 text-white"
-                        : "bg-[#0b101b] hover:border-sky-400/30 border-white/10 text-slate-400"
+                        ? "bg-blue-600/15 border-blue-500/50 text-white"
+                        : "bg-[#090b0f] hover:border-white/20 border-white/[0.08] text-slate-400"
                     }`}
                   >
-                    <div className="font-medium text-xs text-white">자동 즉시 반영</div>
+                    <div className="font-medium text-xs text-white">
+                      {isKo ? "자동 즉시 반영" : "Auto-Apply"}
+                    </div>
                     <div className="text-[11px] text-slate-400 mt-1">
-                      파일 저장 시 즉시 분석하여 슬라이드를 갱신합니다.
+                      {isKo
+                        ? "파일 저장 시 즉시 분석하여 슬라이드를 갱신합니다."
+                        : "Updates slides automatically whenever the file changes."}
                     </div>
                   </button>
 
@@ -672,13 +724,17 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                     }}
                     className={`p-3 rounded-xl border text-left transition cursor-pointer ${
                       syncConfig.syncMode === "prompt"
-                        ? "bg-sky-500/15 border-sky-400/60 text-white"
-                        : "bg-[#0b101b] hover:border-sky-400/30 border-white/10 text-slate-400"
+                        ? "bg-blue-600/15 border-blue-500/50 text-white"
+                        : "bg-[#090b0f] hover:border-white/20 border-white/[0.08] text-slate-400"
                     }`}
                   >
-                    <div className="font-medium text-xs text-white">알림 후 반영</div>
+                    <div className="font-medium text-xs text-white">
+                      {isKo ? "알림 후 반영" : "Prompt Before Applying"}
+                    </div>
                     <div className="text-[11px] text-slate-400 mt-1">
-                      알림이 표시되면 사용자가 확인 후 반영합니다.
+                      {isKo
+                        ? "알림이 표시되면 사용자가 확인 후 반영합니다."
+                        : "Shows a notification banner so you can confirm first."}
                     </div>
                   </button>
                 </div>
@@ -690,27 +746,33 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-400">
-                  연동 파일 <strong className="text-white ml-1">{syncConfig.fileName || "없음"}</strong>
+                  {isKo ? "연동 파일" : "Linked file"}{" "}
+                  <strong className="text-white ml-1">
+                    {syncConfig.fileName || (isKo ? "없음" : "None")}
+                  </strong>
                 </span>
                 <button
                   type="button"
                   onClick={handleLoadPreview}
                   disabled={loadingPreview || !syncConfig.fileId}
-                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/10 text-xs text-slate-300 transition disabled:opacity-40 cursor-pointer"
+                  className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-xs text-slate-300 transition disabled:opacity-40 cursor-pointer"
                 >
                   <RefreshCw className={`w-3 h-3 ${loadingPreview ? "animate-spin" : ""}`} />
-                  <span>다시 불러오기</span>
+                  <span>{isKo ? "다시 불러오기" : "Reload"}</span>
                 </button>
               </div>
 
               {loadingPreview ? (
                 <div className="py-12 text-center text-xs text-slate-400 flex flex-col items-center space-y-2">
-                  <RefreshCw className="w-5 h-5 animate-spin text-sky-400" />
-                  <span>최신 내용을 불러오는 중입니다...</span>
+                  <RefreshCw className="w-5 h-5 animate-spin text-blue-400" />
+                  <span>{isKo ? "최신 내용을 불러오는 중입니다..." : "Loading latest content..."}</span>
                 </div>
               ) : (
-                <pre className="p-4 bg-[#0b101b] rounded-xl border border-white/10 text-xs font-mono text-slate-300 overflow-x-auto max-h-[340px] whitespace-pre-wrap leading-relaxed">
-                  {previewContent || "연동된 파일의 원본 내용이 여기에 표시됩니다."}
+                <pre className="p-4 bg-[#090b0f] rounded-xl border border-white/[0.08] text-xs font-mono text-slate-300 overflow-x-auto max-h-[340px] whitespace-pre-wrap leading-relaxed">
+                  {previewContent ||
+                    (isKo
+                      ? "연동된 파일의 원본 내용이 여기에 표시됩니다."
+                      : "Raw contents of the linked file will appear here.")}
                 </pre>
               )}
             </div>
@@ -719,7 +781,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
           {activeTab === "logs" && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs text-slate-400 pb-2 border-b border-white/[0.08]">
-                <span>최근 동기화 기록</span>
+                <span>{isKo ? "최근 동기화 기록" : "Recent Sync Activity"}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -728,13 +790,13 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   }}
                   className="text-slate-400 hover:text-rose-300 transition cursor-pointer"
                 >
-                  기록 비우기
+                  {isKo ? "기록 비우기" : "Clear Logs"}
                 </button>
               </div>
 
               {syncLogs.length === 0 ? (
                 <div className="py-12 text-center text-xs text-slate-500">
-                  기록된 동기화 내역이 없습니다.
+                  {isKo ? "기록된 동기화 내역이 없습니다." : "No sync activity recorded yet."}
                 </div>
               ) : (
                 <div className="divide-y divide-white/[0.06] max-h-[340px] overflow-y-auto">
@@ -744,8 +806,8 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                         <div className="flex items-center space-x-2">
                           <span className="font-medium text-white">{log.fileName}</span>
                           {log.slidesCount !== undefined && (
-                            <span className="text-[11px] text-sky-300">
-                              {log.slidesCount}장 반영
+                            <span className="text-[11px] text-blue-300 tabular-nums">
+                              {isKo ? `${log.slidesCount}장 반영` : `${log.slidesCount} slides`}
                             </span>
                           )}
                         </div>
@@ -764,17 +826,23 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#141b29] flex items-center justify-between text-xs">
-          <span className="text-slate-400">
-            {syncConfig.autoSync ? `자동 감지 활성 · ${syncConfig.intervalSeconds}초 간격` : "수동 동기화"}
+        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#121620] flex items-center justify-between text-xs">
+          <span className="text-slate-400 tabular-nums">
+            {syncConfig.autoSync
+              ? isKo
+                ? `자동 감지 활성 · ${syncConfig.intervalSeconds}초 간격`
+                : `Auto-sync on · ${syncConfig.intervalSeconds}s`
+              : isKo
+              ? "수동 동기화"
+              : "Manual sync"}
           </span>
 
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold transition cursor-pointer"
+            className="px-4 py-2 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] text-white font-medium transition cursor-pointer"
           >
-            닫기
+            {isKo ? "닫기" : "Close"}
           </button>
         </div>
       </div>

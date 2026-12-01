@@ -110,8 +110,19 @@ export const ModalContainer: React.FC = () => {
           onUpdateSyncConfig={setDriveSyncConfig}
           currentSlides={slides}
           onApplySyncedSlides={(newSlides, sourceFileName) => {
-            setSlidesWithHistory(newSlides, `Google Drive [${sourceFileName}] 연동 동기화`, 0, true);
-            triggerToast(`✨ Google Drive "${sourceFileName}" 내용으로 ${newSlides.length}개 슬라이드가 연동되었습니다.`);
+            setSlidesWithHistory(
+              newSlides,
+              language === "ko"
+                ? `Google Drive [${sourceFileName}] 연동 동기화`
+                : `Google Drive [${sourceFileName}] Sync`,
+              0,
+              true
+            );
+            triggerToast(
+              language === "ko"
+                ? `Google Drive "${sourceFileName}" 내용으로 ${newSlides.length}개 슬라이드가 연동되었습니다.`
+                : `Synced ${newSlides.length} slides from "${sourceFileName}".`
+            );
           }}
           language={language}
           onManualSyncTrigger={handleManualDriveSync}
@@ -172,8 +183,17 @@ export const ModalContainer: React.FC = () => {
           isOpen={isModalOpen("aiImport")}
           onClose={() => closeModal("aiImport")}
           onImportUpgradedSlides={(newSlides: SlideData[]) => {
-            setSlidesWithHistory(newSlides, "AI 문서 변환 및 슬라이드 생성", 0, true);
-            triggerToast(`✨ AI가 ${newSlides.length}장의 16:9 슬라이드를 생성했습니다.`);
+            setSlidesWithHistory(
+              newSlides,
+              language === "ko" ? "AI 문서 변환 및 슬라이드 생성" : "AI Document Import",
+              0,
+              true
+            );
+            triggerToast(
+              language === "ko"
+                ? `AI가 ${newSlides.length}장의 16:9 슬라이드를 생성했습니다.`
+                : `Generated ${newSlides.length} slides from document.`
+            );
           }}
         />
       )}
@@ -200,7 +220,11 @@ export const ModalContainer: React.FC = () => {
           currentTheme={currentTheme}
           onThemeChange={(newTheme) => {
             setCurrentTheme(newTheme);
-            triggerToast(`🎨 전체 디자인 테마가 "${newTheme.name}"(으)로 변경되었습니다.`);
+            triggerToast(
+              language === "ko"
+                ? `전체 디자인 테마가 "${newTheme.name}"(으)로 변경되었습니다.`
+                : `Presentation theme updated to "${newTheme.name}".`
+            );
           }}
         />
       )}

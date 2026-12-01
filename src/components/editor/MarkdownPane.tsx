@@ -447,7 +447,11 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
                 onSyncMarkdownToSlides(mergedSlides);
               }
             }}
-            placeholder={`# Slide Title\n## Subtitle description\n- Bullet point 1\n- Bullet point 2\n\n---\n\n# Next Slide Title...`}
+            placeholder={
+              isKo
+                ? `# 슬라이드 제목\n## 부제목 설명\n- 핵심 항목 1\n- 핵심 항목 2\n\n---\n\n# 다음 슬라이드 제목...`
+                : `# Slide Title\n## Subtitle description\n- Bullet point 1\n- Bullet point 2\n\n---\n\n# Next Slide Title...`
+            }
             className="flex-1 w-full bg-transparent p-3 pl-3 text-xs text-slate-200 font-mono leading-6 whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto resize-none custom-scrollbar [scroll-behavior:auto] focus:outline-none"
             spellCheck={false}
           />

@@ -31,9 +31,10 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
   highlightedField,
   onCanvasElementClick,
   getRawText,
-  language = "en",
+  language = "ko",
   onLanguageChange,
 }) => {
+  const isKo = language === "ko";
   const logoUrl = slide.brandWatermark?.logoUrl ?? theme.brandLogoUrl;
   const logoPos = slide.brandWatermark?.logoPosition ?? theme.brandLogoPosition ?? "top-right";
   const hideOnTitle =
@@ -99,10 +100,10 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
                   ? "bg-blue-600 text-white font-semibold shadow-sm"
                   : "text-slate-400 hover:text-white hover:bg-white/5"
               }`}
-              title="English"
-              aria-label="Select English"
+              title={isKo ? "영어 (English)" : "English"}
+              aria-label={isKo ? "영어 선택" : "Select English"}
             >
-              English
+              {isKo ? "영어" : "English"}
             </button>
             <button
               type="button"
@@ -148,7 +149,7 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
             className="text-xs font-extrabold px-3 py-1 rounded tracking-widest uppercase text-white shadow-sm"
             style={{ backgroundColor: theme.accentColor }}
           >
-            Official Master Execution Plan
+            {isKo ? "공식 마스터 실행 계획" : "Official Master Execution Plan"}
           </span>
         </div>
         <div
@@ -165,7 +166,7 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
             onChange={onTitleChange}
             tag="h1"
             className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight mb-4"
-            placeholder="Enter slide title..."
+            placeholder={isKo ? "슬라이드 제목을 입력하세요..." : "Enter slide title..."}
             fieldType="title"
           />
         </div>
@@ -183,7 +184,9 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
             onChange={onSubtitleChange}
             tag="div"
             className="text-sm sm:text-base md:text-lg font-medium leading-relaxed max-w-3xl opacity-90"
-            placeholder="Enter subtitle or executive summary..."
+            placeholder={
+              isKo ? "부제목 또는 핵심 요약을 입력하세요..." : "Enter subtitle or executive summary..."
+            }
             fieldType="subtitle"
           />
         </div>

@@ -11,43 +11,63 @@ import {
 export interface LayoutOptionItem {
   id: SlideLayout;
   label: string;
+  labelKo: string;
   category: "Text-Heavy" | "Image-Heavy" | "Data & Structure";
+  categoryKo: "텍스트 중심" | "이미지 중심" | "데이터 및 구조";
   isTextHeavy?: boolean;
   isImageHeavy?: boolean;
 }
 
 export const SLIDE_LAYOUT_OPTIONS: LayoutOptionItem[] = [
   // Text-Heavy group
-  { id: "general", label: "General", category: "Text-Heavy", isTextHeavy: true },
-  { id: "cards-2", label: "Cards: 2 Columns", category: "Text-Heavy", isTextHeavy: true },
-  { id: "cards-3", label: "Cards: 3 Columns", category: "Text-Heavy", isTextHeavy: true },
-  { id: "overview", label: "Overview Summary", category: "Text-Heavy", isTextHeavy: true },
-  { id: "action-items", label: "Action Items", category: "Text-Heavy", isTextHeavy: true },
+  { id: "general", label: "General", labelKo: "일반", category: "Text-Heavy", categoryKo: "텍스트 중심", isTextHeavy: true },
+  { id: "cards-2", label: "Cards: 2 Columns", labelKo: "2열 카드", category: "Text-Heavy", categoryKo: "텍스트 중심", isTextHeavy: true },
+  { id: "cards-3", label: "Cards: 3 Columns", labelKo: "3열 카드", category: "Text-Heavy", categoryKo: "텍스트 중심", isTextHeavy: true },
+  { id: "overview", label: "Overview Summary", labelKo: "개요 요약", category: "Text-Heavy", categoryKo: "텍스트 중심", isTextHeavy: true },
+  { id: "action-items", label: "Action Items", labelKo: "실행 과제", category: "Text-Heavy", categoryKo: "텍스트 중심", isTextHeavy: true },
 
   // Image-Heavy group
-  { id: "full-image", label: "Full Image", category: "Image-Heavy", isImageHeavy: true },
-  { id: "split-info", label: "Split Info", category: "Image-Heavy", isImageHeavy: true },
+  { id: "full-image", label: "Full Image", labelKo: "전체 이미지", category: "Image-Heavy", categoryKo: "이미지 중심", isImageHeavy: true },
+  { id: "split-info", label: "Split Info", labelKo: "좌우 분할", category: "Image-Heavy", categoryKo: "이미지 중심", isImageHeavy: true },
 
   // Data & Structure group
-  { id: "cover", label: "Cover Slide", category: "Data & Structure" },
-  { id: "key-stats", label: "Key Stats & Metrics", category: "Data & Structure" },
-  { id: "process-3", label: "3-Step Process Flow", category: "Data & Structure" },
-  { id: "delegation-table", label: "Delegation Table", category: "Data & Structure" },
-  { id: "schedule-table", label: "Schedule Table", category: "Data & Structure" },
+  { id: "cover", label: "Cover Slide", labelKo: "표지 슬라이드", category: "Data & Structure", categoryKo: "데이터 및 구조" },
+  { id: "key-stats", label: "Key Stats & Metrics", labelKo: "핵심 지표", category: "Data & Structure", categoryKo: "데이터 및 구조" },
+  { id: "process-3", label: "3-Step Process Flow", labelKo: "3단계 프로세스", category: "Data & Structure", categoryKo: "데이터 및 구조" },
+  { id: "delegation-table", label: "Delegation Table", labelKo: "참석자 명단 표", category: "Data & Structure", categoryKo: "데이터 및 구조" },
+  { id: "schedule-table", label: "Schedule Table", labelKo: "추진 일정 표", category: "Data & Structure", categoryKo: "데이터 및 구조" },
 ];
+
+const EXTRA_LAYOUT_LABELS: Partial<Record<SlideLayout, { en: string; ko: string }>> = {
+  "chart-bar": { en: "Bar Chart", ko: "막대 차트" },
+  "chart-line": { en: "Line Chart", ko: "선형 차트" },
+  "chart-donut": { en: "Donut Chart", ko: "도넛 차트" },
+  "chart-waterfall": { en: "Waterfall Chart", ko: "폭포 차트" },
+  "comparison-table": { en: "Comparison Table", ko: "비교 표" },
+  "feature-matrix": { en: "Feature Matrix", ko: "기능 매트릭스" },
+};
+
+export function getSlideLayoutLabel(layout: SlideLayout, isKo: boolean): string {
+  const found = SLIDE_LAYOUT_OPTIONS.find((item) => item.id === layout);
+  if (found) return isKo ? found.labelKo : found.label;
+  const extra = EXTRA_LAYOUT_LABELS[layout];
+  if (extra) return isKo ? extra.ko : extra.en;
+  return layout;
+}
 
 export interface TransitionOptionItem {
   id: SlideTransition;
   label: string;
+  labelKo: string;
 }
 
 export const SLIDE_TRANSITION_OPTIONS: TransitionOptionItem[] = [
-  { id: "fade", label: "Fade" },
-  { id: "slide-in", label: "Slide-In" },
-  { id: "wipe", label: "Wipe" },
-  { id: "zoom", label: "Zoom" },
-  { id: "flip", label: "Flip 3D" },
-  { id: "none", label: "None" },
+  { id: "fade", label: "Fade", labelKo: "페이드" },
+  { id: "slide-in", label: "Slide-In", labelKo: "슬라이드 인" },
+  { id: "wipe", label: "Wipe", labelKo: "밀어내기" },
+  { id: "zoom", label: "Zoom", labelKo: "줌" },
+  { id: "flip", label: "Flip 3D", labelKo: "3D 회전" },
+  { id: "none", label: "None", labelKo: "없음" },
 ];
 
 export const renderLayoutMiniWireframe = (layoutId: SlideLayout, large = false) => {

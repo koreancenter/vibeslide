@@ -3,13 +3,13 @@
 
 :root {
   --color-surface-base: #090b0f;
-  --color-surface-subtle: #0d1016;
-  --color-surface-card: #131720;
-  --color-surface-elevated: #181d28;
-  --color-border-subtle: rgba(255, 255, 255, 0.07);
-  --color-border-default: rgba(255, 255, 255, 0.11);
-  --color-border-focus: rgba(59, 130, 246, 0.5);
-  --color-accent-primary: #3b82f6;
+  --color-surface-subtle: #0e1118;
+  --color-surface-card: #121620;
+  --color-surface-elevated: #161b28;
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-default: rgba(255, 255, 255, 0.1);
+  --color-border-focus: rgba(59, 130, 246, 0.6);
+  --color-accent-primary: #2563eb;
   --color-accent-secondary: #60a5fa;
 }
 
@@ -22,6 +22,17 @@ body, html, input, select, textarea, button, .font-sans {
 
 code, pre, .font-mono {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+/* Accessible keyboard focus rings */
+button:focus-visible,
+[role="button"]:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid rgba(59, 130, 246, 0.65);
+  outline-offset: 1px;
 }
 
 /* Scoped Slide Brand Typography (overrides global .font-sans when Brand Kit or custom theme font is active) */
@@ -62,8 +73,8 @@ svg.lucide, svg {
   .custom-scrollbar {
     scroll-behavior: smooth;
     background:
-      linear-gradient(var(--scroll-bg, #0b0d11) 30%, rgba(11, 13, 17, 0)),
-      linear-gradient(rgba(11, 13, 17, 0), var(--scroll-bg, #0b0d11) 70%) 0 100%,
+      linear-gradient(var(--scroll-bg, #090b0f) 30%, rgba(9, 11, 15, 0)),
+      linear-gradient(rgba(9, 11, 15, 0), var(--scroll-bg, #090b0f) 70%) 0 100%,
       radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)),
       radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)) 0 100%;
     background-repeat: no-repeat;
@@ -90,8 +101,8 @@ svg.lucide, svg {
   }
 
   .bg-canvas-grid {
-    background-color: #090c12;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+    background-color: #090b0f;
+    background-image: radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
     background-size: 24px 24px;
   }
 }
@@ -110,6 +121,21 @@ svg.lucide, svg {
 
 .animate-fadeIn {
   animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slideDown {
+  animation: slideDown 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes buildBounceIn {
@@ -135,6 +161,17 @@ svg.lucide, svg {
   animation-name: buildBounceIn;
   animation-fill-mode: both;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideDown,
+  .animate-build-bounce {
+    animation-duration: 0.01ms !important;
+  }
+  .custom-scrollbar {
+    scroll-behavior: auto;
+  }
 }
 
 @media print {

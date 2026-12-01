@@ -35,7 +35,9 @@ export type TransitionEffect = SlideTransition;
 interface TransitionOption {
   id: TransitionEffect;
   nameEn: string;
+  nameKo: string;
   desc: string;
+  descKo: string;
   icon: React.FC<{ className?: string }>;
 }
 
@@ -43,37 +45,49 @@ const TRANSITION_OPTIONS: TransitionOption[] = [
   {
     id: "fade",
     nameEn: "Fade",
+    nameKo: "페이드",
     desc: "Soft opacity cross-fade",
+    descKo: "부드러운 투명도 교차 전환",
     icon: Sparkles,
   },
   {
     id: "slide-in",
     nameEn: "Slide-In",
+    nameKo: "슬라이드 인",
     desc: "Directional horizontal slide push",
+    descKo: "가로 방향 밀어내기 전환",
     icon: MoveRight,
   },
   {
     id: "wipe",
     nameEn: "Wipe",
+    nameKo: "닦아내기",
     desc: "Horizontal CSS reveal wipe",
+    descKo: "가로 방향 화면 닦아내기 전환",
     icon: Layers,
   },
   {
     id: "zoom",
     nameEn: "Zoom In",
+    nameKo: "줌 인",
     desc: "Dynamic scale and smooth fade-in",
+    descKo: "확대 효과와 부드러운 페이드 인",
     icon: Maximize2,
   },
   {
     id: "flip",
     nameEn: "Flip 3D",
+    nameKo: "3D 뒤집기",
     desc: "Dimensional perspective card flip",
+    descKo: "입체 원근 카드 회전 전환",
     icon: RotateCw,
   },
   {
     id: "none",
     nameEn: "None",
+    nameKo: "효과 없음",
     desc: "Instant cut with zero delay",
+    descKo: "지연 없이 즉시 화면 전환",
     icon: Ban,
   },
 ];
@@ -95,6 +109,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
   onClose,
   onLanguageChange,
 }) => {
+  const isKo = language === "ko";
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [direction, setDirection] = useState<number>(1);
   const [showNotes, setShowNotes] = useState(false);
@@ -637,22 +652,46 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
         <div className="flex items-center space-x-2.5 shrink-0">
           {/* Language Switch */}
           <div className="hidden sm:flex items-center bg-[#11141c] rounded-lg p-0.5 border border-white/[0.08] text-[11px] font-mono">
-            {(["en", "ko", "ja", "id", "dual"] as const).map((lang) => (
-              <button
-                key={lang}
-                type="button"
-                id={`btn-pres-lang-${lang}`}
-                onClick={() => onLanguageChange(lang)}
-                className={`px-2 py-1 rounded transition cursor-pointer uppercase ${
-                  language === lang
-                    ? "bg-blue-600 text-white font-semibold"
-                    : "text-slate-400 hover:text-white"
-                }`}
-                title={`${lang.toUpperCase()} Language View`}
-              >
-                {lang}
-              </button>
-            ))}
+            {(["en", "ko", "ja", "id", "dual"] as const).map((lang) => {
+              const langLabelKo =
+                lang === "ko"
+                  ? "한"
+                  : lang === "en"
+                  ? "EN"
+                  : lang === "ja"
+                  ? "日"
+                  : lang === "id"
+                  ? "ID"
+                  : "2언어";
+              const langTitleKo =
+                lang === "ko"
+                  ? "한국어 보기"
+                  : lang === "en"
+                  ? "영어 보기"
+                  : lang === "ja"
+                  ? "일본어 보기"
+                  : lang === "id"
+                  ? "인도네시아어 보기"
+                  : "이중 언어 보기";
+              return (
+                <button
+                  key={lang}
+                  type="button"
+                  id={`btn-pres-lang-${lang}`}
+                  onClick={() => onLanguageChange(lang)}
+                  className={`px-2 py-1 rounded transition cursor-pointer ${
+                    isKo ? "" : "uppercase"
+                  } ${
+                    language === lang
+                      ? "bg-blue-600 text-white font-semibold"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                  title={isKo ? langTitleKo : `${lang.toUpperCase()} Language View`}
+                >
+                  {isKo ? langLabelKo : lang}
+                </button>
+              );
+            })}
           </div>
 
           {/* Slide Transition Effect Selector */}
@@ -666,19 +705,27 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                   ? "bg-blue-600/20 border-blue-500/50 text-blue-200 ring-1 ring-blue-500/30"
                   : "bg-[#11141c] hover:bg-white/5 text-slate-200 border-white/[0.08]"
               }`}
-              title={`Transition Effect: ${currentTransition.nameEn} (T)`}
-              aria-label={`Transition Effect: ${currentTransition.nameEn}`}
+              title={
+                isKo
+                  ? `전환 효과: ${currentTransition.nameKo} (T)`
+                  : `Transition Effect: ${currentTransition.nameEn} (T)`
+              }
+              aria-label={
+                isKo
+                  ? `전환 효과: ${currentTransition.nameKo}`
+                  : `Transition Effect: ${currentTransition.nameEn}`
+              }
             >
               <TransitionIcon className="w-4 h-4 text-blue-400" />
             </button>
 
             {transitionDropdownOpen && (
-              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#151921] border border-white/[0.12] rounded-xl shadow-2xl p-2 z-50 animate-fade-in backdrop-blur-md">
+              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl p-2 z-50 animate-fade-in backdrop-blur-md">
                 <div className="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] pb-1.5 mb-1.5">
                   <div className="flex items-center space-x-1.5">
                     <Layers className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.5} />
-                    <span className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-                      Slide Transitions
+                    <span className="text-[11px] font-semibold text-slate-300">
+                      {isKo ? "슬라이드 전환 효과" : "Slide Transitions"}
                     </span>
                   </div>
                   <kbd className="text-[9px] px-1.5 py-0.2 rounded bg-white/5 text-slate-400 font-mono border border-white/[0.08]">
@@ -718,11 +765,11 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                           <div>
                             <div className="flex items-center space-x-1.5">
                               <span className="font-semibold text-slate-200 group-hover:text-white">
-                                {opt.nameEn}
+                                {isKo ? opt.nameKo : opt.nameEn}
                               </span>
                             </div>
                             <span className="text-[10px] text-slate-400 block line-clamp-1">
-                              {opt.desc}
+                              {isKo ? opt.descKo : opt.desc}
                             </span>
                           </div>
                         </div>
@@ -747,8 +794,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
               id="btn-pres-timer-reset"
               onClick={() => setSecondsElapsed(0)}
               className="text-slate-500 hover:text-slate-300 p-0.5 transition cursor-pointer"
-              title="Reset Stopwatch"
-              aria-label="Reset Stopwatch"
+              title={isKo ? "타이머 초기화" : "Reset Stopwatch"}
+              aria-label={isKo ? "타이머 초기화" : "Reset Stopwatch"}
             >
               <RotateCcw className="w-3 h-3" strokeWidth={1.5} />
             </button>
@@ -765,12 +812,22 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                   ? "bg-violet-600/25 border-violet-500/50 text-violet-200 ring-1 ring-violet-500/30"
                   : "bg-[#11141c] border-white/[0.08] text-slate-400 hover:text-white"
               }`}
-              title={`Component Build-In Sequence: ${buildInEnabled ? "Active" : "Disabled"} (B)`}
-              aria-label="Toggle Component Build-In"
+              title={
+                isKo
+                  ? `요소 순차 등장: ${buildInEnabled ? "활성" : "비활성"} (B)`
+                  : `Component Build-In Sequence: ${buildInEnabled ? "Active" : "Disabled"} (B)`
+              }
+              aria-label={isKo ? "요소 순차 등장 전환" : "Toggle Component Build-In"}
             >
               <ListOrdered className="w-3.5 h-3.5 text-violet-400" />
               <span>
-                {buildInEnabled ? `Step ${buildInStep}/${totalBuildInItems}` : "Steps Off"}
+                {buildInEnabled
+                  ? isKo
+                    ? `단계 ${buildInStep}/${totalBuildInItems}`
+                    : `Step ${buildInStep}/${totalBuildInItems}`
+                  : isKo
+                  ? "단계 꺼짐"
+                  : "Steps Off"}
               </span>
             </button>
           )}
@@ -787,10 +844,14 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 ? "bg-blue-600 border-blue-500 text-white shadow-sm"
                 : "bg-[#11141c] border-white/[0.08] text-slate-200 hover:text-white hover:bg-white/5"
             }`}
-            title="Open Synchronized Presenter View Window (falls back to Split-Screen if popups are blocked)"
+            title={
+              isKo
+                ? "동기화된 발표자 화면 열기 (팝업 차단 시 분할 화면으로 전환)"
+                : "Open Synchronized Presenter View Window (falls back to Split-Screen if popups are blocked)"
+            }
           >
             <MonitorPlay className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Presenter View</span>
+            <span className="hidden sm:inline">{isKo ? "발표자 화면" : "Presenter View"}</span>
           </button>
 
           <button
@@ -799,11 +860,11 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             onClick={() => setSplitPresenterOpen((prev) => !prev)}
             className={`p-1.5 rounded-lg border text-xs flex items-center transition cursor-pointer ${
               splitPresenterOpen
-                ? "bg-indigo-600 border-indigo-500 text-white"
+                ? "bg-blue-600 border-blue-500 text-white"
                 : "bg-[#11141c] border-white/[0.08] text-slate-400 hover:text-white"
             }`}
-            title="Toggle Split-Screen Presenter View"
-            aria-label="Toggle Split-Screen Presenter View"
+            title={isKo ? "분할 발표자 화면 전환" : "Toggle Split-Screen Presenter View"}
+            aria-label={isKo ? "분할 발표자 화면 전환" : "Toggle Split-Screen Presenter View"}
           >
             <Columns2 className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -817,8 +878,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 ? "bg-rose-600 border-rose-500 text-white shadow-lg shadow-rose-500/50"
                 : "bg-[#11141c] border-white/[0.08] text-slate-400 hover:text-white"
             }`}
-            title="Laser Pointer (L)"
-            aria-label="Laser Pointer"
+            title={isKo ? "레이저 포인터 (L)" : "Laser Pointer (L)"}
+            aria-label={isKo ? "레이저 포인터" : "Laser Pointer"}
           >
             <CircleDot className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -832,8 +893,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 ? "bg-blue-600 border-blue-500 text-white shadow-sm"
                 : "bg-[#11141c] border-white/[0.08] text-slate-400 hover:text-white"
             }`}
-            title="Quick Notes Drawer (N)"
-            aria-label="Quick Notes Drawer"
+            title={isKo ? "빠른 발표 노트 (N)" : "Quick Notes Drawer (N)"}
+            aria-label={isKo ? "빠른 발표 노트" : "Quick Notes Drawer"}
           >
             <Mic className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -843,8 +904,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             id="btn-pres-exit"
             onClick={onClose}
             className="p-1.5 rounded-lg bg-[#11141c] hover:bg-white/10 border border-white/[0.08] text-slate-300 hover:text-white transition cursor-pointer"
-            title="Exit Presentation (ESC)"
-            aria-label="Exit Presentation"
+            title={isKo ? "발표 종료 (ESC)" : "Exit Presentation (ESC)"}
+            aria-label={isKo ? "발표 종료" : "Exit Presentation"}
           >
             <X className="w-4 h-4" strokeWidth={1.5} />
           </button>
@@ -861,11 +922,11 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
         >
           {splitPresenterOpen && (
             <div className="w-full flex items-center justify-between mb-2 px-1">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Audience Window
+              <span className="text-[11px] font-semibold text-slate-400">
+                {isKo ? "청중 화면" : "Audience Window"}
               </span>
               <span className="text-[11px] font-mono tabular-nums text-slate-400">
-                Slide {currentIndex + 1}/{slides.length}
+                {isKo ? `슬라이드 ${currentIndex + 1}/${slides.length}` : `Slide ${currentIndex + 1}/${slides.length}`}
               </span>
             </div>
           )}
@@ -922,8 +983,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 onClick={handlePrev}
                 disabled={currentIndex === 0 && (!slideBuildInActive || buildInStep === 0)}
                 className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white border border-slate-700 backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
-                title="Previous (Left Arrow / Backspace)"
-                aria-label="Previous"
+                title={isKo ? "이전 (왼쪽 화살표 / Backspace)" : "Previous (Left Arrow / Backspace)"}
+                aria-label={isKo ? "이전" : "Previous"}
               >
                 <ChevronLeft className="w-6 h-6" />
               </button>
@@ -937,8 +998,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                   (!slideBuildInActive || buildInStep >= totalBuildInItems)
                 }
                 className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white border border-slate-700 backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
-                title="Next (Right Arrow / Space / Enter)"
-                aria-label="Next"
+                title={isKo ? "다음 (오른쪽 화살표 / Space / Enter)" : "Next (Right Arrow / Space / Enter)"}
+                aria-label={isKo ? "다음" : "Next"}
               >
                 <ChevronRight className="w-6 h-6" />
               </button>
@@ -970,19 +1031,29 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
 
       {/* Quick Presenter Notes Overlay Drawer */}
       {showNotes && !splitPresenterOpen && (
-        <div className="absolute bottom-0 inset-x-0 bg-slate-950/95 border-t border-purple-800/60 backdrop-blur p-4 z-50 text-slate-200 max-h-48 overflow-y-auto">
+        <div className="absolute bottom-0 inset-x-0 bg-[#0e1118]/95 border-t border-white/[0.1] backdrop-blur p-4 z-50 text-slate-200 max-h-48 overflow-y-auto">
           <div className="max-w-4xl mx-auto flex items-start justify-between">
             <div className="space-y-1 flex-1 pr-4">
-              <div className="flex items-center space-x-2 text-xs font-bold text-purple-400 uppercase tracking-wider">
+              <div className="flex items-center space-x-2 text-xs font-semibold text-blue-400">
                 <Mic className="w-3.5 h-3.5" />
-                <span>Presenter Notes (Slide {currentIndex + 1})</span>
+                <span>
+                  {isKo
+                    ? `발표자 노트 (슬라이드 ${currentIndex + 1})`
+                    : `Presenter Notes (Slide ${currentIndex + 1})`}
+                </span>
               </div>
               <p className="text-xs sm:text-sm leading-relaxed whitespace-pre-line text-slate-300">
                 {language === "ko"
-                  ? currentSlide.notesKo || currentSlide.notesId || "No presenter notes recorded for this slide."
+                  ? currentSlide.notesKo ||
+                    currentSlide.notesId ||
+                    "이 슬라이드에 기록된 발표자 노트가 없습니다."
                   : language === "ja"
-                  ? currentSlide.notesJa || getJapaneseFallbackText(currentSlide.notesKo || currentSlide.notesId) || "No presenter notes recorded for this slide."
-                  : currentSlide.notesId || currentSlide.notesKo || "No presenter notes recorded for this slide."}
+                  ? currentSlide.notesJa ||
+                    getJapaneseFallbackText(currentSlide.notesKo || currentSlide.notesId) ||
+                    "이 슬라이드에 기록된 발표자 노트가 없습니다."
+                  : currentSlide.notesId ||
+                    currentSlide.notesKo ||
+                    "No presenter notes recorded for this slide."}
               </p>
             </div>
             <button
@@ -990,8 +1061,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
               id="btn-close-notes"
               onClick={() => setShowNotes(false)}
               className="p-1 text-slate-400 hover:text-white cursor-pointer"
-              title="Close Notes"
-              aria-label="Close Notes"
+              title={isKo ? "노트 닫기" : "Close Notes"}
+              aria-label={isKo ? "노트 닫기" : "Close Notes"}
             >
               <X className="w-4 h-4" />
             </button>
