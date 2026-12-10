@@ -379,8 +379,8 @@ export const PRESENTATION_TEMPLATES: PresentationTemplate[] = [
           },
           {
             id: "tp_s3_" + Date.now(),
-            titleKo: "구글 드라이브 실시간 연동",
-            titleId: "Integrasi Real-time Google Drive",
+            titleKo: "클라우드 실시간 협업 및 게시",
+            titleId: "Kolaborasi & Publikasi Cloud Real-time",
             descKo: "클라우드 기반 안전한 동기화와 언제 어디서나 접속 가능한 환경",
             descId: "Sinkronisasi awan aman & akses kapan saja di mana saja"
           }

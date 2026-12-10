@@ -4,9 +4,6 @@ import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
 import { SlideData } from "../types";
 
-const GoogleDriveSyncModal = React.lazy(() =>
-  import("./GoogleDriveSyncModal").then((m) => ({ default: m.GoogleDriveSyncModal }))
-);
 const PresentationMode = React.lazy(() =>
   import("./PresentationMode").then((m) => ({ default: m.PresentationMode }))
 );
@@ -83,10 +80,6 @@ export const ModalContainer: React.FC = () => {
     setSlidesWithHistory,
     handleUpdateSlide,
     triggerToast,
-    driveSyncConfig,
-    setDriveSyncConfig,
-    isSyncingDrive,
-    handleManualDriveSync,
     historyTimeline,
     canUndo,
     canRedo,
@@ -101,35 +94,6 @@ export const ModalContainer: React.FC = () => {
 
   return (
     <Suspense fallback={null}>
-      {/* Modal: Google Drive Real-Time Sync & Source Config */}
-      {isModalOpen("drive") && (
-        <GoogleDriveSyncModal
-          isOpen={isModalOpen("drive")}
-          onClose={() => closeModal("drive")}
-          syncConfig={driveSyncConfig}
-          onUpdateSyncConfig={setDriveSyncConfig}
-          currentSlides={slides}
-          onApplySyncedSlides={(newSlides, sourceFileName) => {
-            setSlidesWithHistory(
-              newSlides,
-              language === "ko"
-                ? `Google Drive [${sourceFileName}] 연동 동기화`
-                : `Google Drive [${sourceFileName}] Sync`,
-              0,
-              true
-            );
-            triggerToast(
-              language === "ko"
-                ? `Google Drive "${sourceFileName}" 내용으로 ${newSlides.length}개 슬라이드가 연동되었습니다.`
-                : `Synced ${newSlides.length} slides from "${sourceFileName}".`
-            );
-          }}
-          language={language}
-          onManualSyncTrigger={handleManualDriveSync}
-          isSyncingNow={isSyncingDrive}
-        />
-      )}
-
       {/* Modal: Fullscreen 16:9 Presentation Mode */}
       {isModalOpen("presentation") && (
         <PresentationMode

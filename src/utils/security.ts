@@ -71,20 +71,3 @@ export function getSafeImageUrl(url: string | null | undefined, fallback: string
   return fallback;
 }
 
-/**
- * Validates Google Drive File ID string format (strictly alphanumeric, hyphens, underscores, max 128 chars)
- */
-export function isValidDriveFileId(fileId: string | null | undefined): boolean {
-  if (!fileId || typeof fileId !== "string") return false;
-  return /^[a-zA-Z0-9_-]{1,128}$/.test(fileId);
-}
-
-/**
- * Validates that an OAuth access token conforms to safe token patterns
- */
-export function isSafeToken(token: string | null | undefined): boolean {
-  if (!token || typeof token !== "string") return false;
-  if (token.length > 2048) return false;
-  return !/[\r\n\0<>\s]/.test(token);
-}
-

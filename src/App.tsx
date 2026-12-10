@@ -15,7 +15,6 @@ import { WelcomeScreen } from "./components/WelcomeScreen";
 import { useResizableSidebar } from "./utils/useResizableSidebar";
 import { useUiTheme } from "./utils/uiTheme";
 import {
-  RefreshCw,
   Sparkles,
   Check,
   X,
@@ -58,11 +57,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
     viewportContainerRef,
     toastMessage,
     triggerToast,
-    pendingDriveUpdate,
-    setPendingDriveUpdate,
     setSlidesWithHistory,
-    driveSyncConfig,
-    setDriveSyncConfig,
     undo,
     redo,
   } = slideCtx;
@@ -491,62 +486,6 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
           </div>
         </div>
       ) : null}
-
-      {/* Floating Pending Drive Update Banner */}
-      {pendingDriveUpdate && (
-        <div className={`fixed top-12 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-lg w-full px-4`}>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg p-3.5 flex items-center justify-between text-xs">
-            <div className="min-w-0">
-              <div className="font-semibold text-[var(--text-primary)]">
-                {isKo ? "Google Drive 동기화 알림" : "Google Drive Update"}
-              </div>
-              <div className="text-[var(--text-muted)] mt-0.5 truncate">
-                {isKo
-                  ? `"${pendingDriveUpdate.fileName}"에 원격 수정사항이 감지되었습니다.`
-                  : `Remote changes detected in "${pendingDriveUpdate.fileName}".`}
-              </div>
-            </div>
-            <div className="flex items-center space-x-2 ml-3 shrink-0">
-              <Button
-                variant="primary"
-                size="sm"
-                icon={<RefreshCw className="w-3.5 h-3.5" />}
-                onClick={() => {
-                  setSlidesWithHistory(
-                    pendingDriveUpdate.slides,
-                    isKo
-                      ? `Google Drive [${pendingDriveUpdate.fileName}] 변경사항 반영`
-                      : `Synced Google Drive [${pendingDriveUpdate.fileName}]`,
-                    activeSlideIndex,
-                    true
-                  );
-                  const updatedConfig = {
-                    ...driveSyncConfig,
-                    lastModifiedTime: pendingDriveUpdate.modifiedTime,
-                    lastSyncedAt: Date.now(),
-                  };
-                  setDriveSyncConfig(updatedConfig);
-                  setPendingDriveUpdate(null);
-                  triggerToast(
-                    isKo
-                      ? `"${pendingDriveUpdate.fileName}" 변경사항이 반영되었습니다.`
-                      : `Applied updates from "${pendingDriveUpdate.fileName}".`
-                  );
-                }}
-              >
-                {isKo ? "지금 반영하기" : "Apply Now"}
-              </Button>
-              <Button
-                variant="subtle"
-                size="sm"
-                onClick={() => setPendingDriveUpdate(null)}
-              >
-                {isKo ? "닫기" : "Dismiss"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Floating Intranet RAG Auto-Pilot Diff & Recommendation Banner */}
       {slideCtx.showRagBanner && slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (

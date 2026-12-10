@@ -2,7 +2,6 @@ import React, { useState, useRef, useEffect } from "react";
 import {
   Play,
   Check,
-  Cloud,
   RefreshCw,
   PanelLeft,
   Sparkles,
@@ -18,10 +17,11 @@ import {
   Monitor,
   Sun,
   Moon,
+  Palette,
 } from "lucide-react";
 import { useCollabContext } from "../context/CollabContext";
 import { useAuthContext } from "../context/AuthContext";
-import { Language, PresentationTheme, SlideData, DriveSyncConfig, SlideLayout, SlideTransition } from "../types";
+import { Language, PresentationTheme, SlideData, SlideLayout, SlideTransition } from "../types";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
 import { useUiTheme } from "../utils/uiTheme";
@@ -66,11 +66,8 @@ export interface NavbarProps {
   onRedo?: () => void;
   onOpenHistory?: () => void;
   onOpenShortcuts?: () => void;
-  onOpenDriveSync?: () => void;
   onOpenAiImport?: () => void;
   onOpenThemeRecommender?: () => void;
-  driveSyncConfig?: DriveSyncConfig;
-  isSyncingDrive?: boolean;
   pastCount?: number;
   futureCount?: number;
   // Panel Toggles
@@ -122,11 +119,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
 
   const onOpenHistory = props.onOpenHistory || (() => modalCtx.openModal("history"));
   const onOpenShortcuts = props.onOpenShortcuts || (() => modalCtx.openModal("shortcuts"));
-  const onOpenDriveSync = props.onOpenDriveSync || (() => modalCtx.openModal("drive"));
   const onOpenAiImport = props.onOpenAiImport || (() => modalCtx.openModal("aiImport"));
   const onOpenThemeRecommender = props.onOpenThemeRecommender || (() => modalCtx.openModal("themeRecommender"));
 
-  const driveSyncConfig = props.driveSyncConfig ?? slideCtx.driveSyncConfig;
   const pastCount = props.pastCount ?? slideCtx.pastCount;
 
   const showLeftPanel = props.showLeftPanel;
@@ -200,7 +195,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   };
 
   const navLinkClass = (active: boolean) =>
-    `px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+    `h-7 inline-flex items-center px-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
       active
         ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
@@ -209,7 +204,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   return (
     <header
       ref={menuBarRef}
-      className={`h-11 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-4 px-4 text-xs select-none relative ${Z_LAYERS.popover} text-[var(--text-secondary)] transition-colors duration-150`}
+      className={`h-11 bg-[var(--bg-surface)] border-b border-neutral-200 dark:border-white/[0.08] flex items-center justify-between gap-3 px-3.5 sm:px-4 text-xs select-none relative ${Z_LAYERS.popover} text-[var(--text-secondary)] transition-colors duration-150`}
     >
       <input
         type="file"
@@ -225,23 +220,27 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           id="nav-btn-toggle-left-panel"
           type="button"
           size="sm"
-          active={showLeftPanel}
           onClick={onToggleLeftPanel}
-          className={showLeftPanel ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]" : ""}
+          className={
+            showLeftPanel
+              ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+              : "text-[var(--text-secondary)]"
+          }
           tooltip={isKo ? "스크립트 드로어 열기/닫기" : "Toggle Script Drawer"}
           shortcut="⌘\\"
           tooltipSide="bottom"
           aria-label={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
           aria-expanded={showLeftPanel}
+          aria-pressed={showLeftPanel}
         >
-          <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
+          <PanelLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
         </IconButton>
 
         <span className="font-sans font-semibold text-[13px] text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0">
           {isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}
         </span>
 
-        <div className="hidden lg:block w-px h-4 bg-[var(--border-hairline)] mx-1.5 shrink-0" />
+        <div className="hidden lg:block w-px h-3.5 bg-neutral-200 dark:bg-white/[0.1] mx-1 shrink-0" />
 
         {/* Unboxed Text Navigation Menus */}
         <nav className="hidden lg:flex items-center gap-0.5 min-w-0">
@@ -277,7 +276,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               </PopoverMenuItem>
               <PopoverMenuItem
                 onClick={() => closeAndRun(onOpenAiImport)}
-                trailing={<span className="text-[10px] text-[var(--accent-ink)] font-mono">AI</span>}
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">AI</span>}
               >
                 {isKo ? "AI로 문서 가져오기..." : "Import Document via AI..."}
               </PopoverMenuItem>
@@ -303,24 +302,13 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               </PopoverMenuItem>
               <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                className="text-[var(--text-primary)] font-medium"
-                trailing={<span className="text-[10px] text-[var(--accent-ink)] font-mono">{isKo ? "웹" : "Web"}</span>}
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">{isKo ? "웹" : "Web"}</span>}
               >
                 {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
               </PopoverMenuItem>
 
               <PopoverDivider />
 
-              <PopoverMenuItem
-                onClick={() => closeAndRun(onOpenDriveSync)}
-                trailing={
-                  driveSyncConfig?.isConnected ? (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
-                  ) : undefined
-                }
-              >
-                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
-              </PopoverMenuItem>
               <PopoverMenuItem onClick={() => closeAndRun(onShare)}>
                 {isKo ? "공유 링크 복사" : "Copy Share Link"}
               </PopoverMenuItem>
@@ -413,7 +401,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("ragDiffReview"))}
                 trailing={
-                  <span className="text-[10px] text-[var(--accent-ink)] font-mono tabular-nums">
+                  <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
                     {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0
                       ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length}`
                       : "RAG"}
@@ -511,7 +499,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         {/* Quiet Unboxed Save Status */}
         <div
           id="nav-status-save"
-          className="hidden xl:flex items-center gap-1.5 mr-1 text-[11px] text-[var(--text-muted)] select-none shrink-0 whitespace-nowrap"
+          className="hidden xl:flex items-center gap-1.5 h-7 mr-1 text-[11px] font-normal text-[var(--text-muted)] select-none shrink-0 whitespace-nowrap"
           title={
             saveStatus === "saving"
               ? isKo ? "저장 중..." : "Saving..."
@@ -525,19 +513,19 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         >
           {saveStatus === "saving" && (
             <>
-              <RefreshCw className="w-3 h-3 text-[var(--accent-ink)] animate-spin" />
-              <span className="text-[var(--accent-ink)]">{isKo ? "저장 중" : "Saving"}</span>
+              <RefreshCw className="w-3 h-3 text-[var(--text-muted)] animate-spin" strokeWidth={1.5} />
+              <span>{isKo ? "저장 중" : "Saving"}</span>
             </>
           )}
           {saveStatus === "saved" && (
             <>
-              <Check className="w-3 h-3 text-[var(--text-muted)]" />
+              <Check className="w-3 h-3 text-[var(--text-muted)]" strokeWidth={1.5} />
               <span>{isKo ? "저장됨" : "Saved"}</span>
             </>
           )}
           {saveStatus === "error" && (
             <>
-              <RefreshCw className="w-3 h-3 text-red-600 dark:text-red-400" />
+              <RefreshCw className="w-3 h-3 text-red-600 dark:text-red-400" strokeWidth={1.5} />
               <span className="text-red-600 dark:text-red-400">{isKo ? "오류" : "Error"}</span>
             </>
           )}
@@ -557,10 +545,10 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               id="nav-btn-rag-diff-pill"
               type="button"
               onClick={() => modalCtx.openModal("ragDiffReview")}
-              className="flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--accent-ink)] hover:bg-[var(--hover-surface)] transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
+              className="flex items-center gap-1.5 h-7 px-2 rounded-md border border-neutral-200 dark:border-white/[0.1] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
               aria-label={isKo ? "RAG 수치 차이 검토" : "Review RAG numeric diffs"}
             >
-              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Sparkles className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
               <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length}</span>
             </button>
           </Tooltip>
@@ -596,10 +584,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               aria-label={isKo ? "테마 설정" : "Theme Settings"}
               aria-expanded={isThemeDropdownOpen}
             >
-              <span
-                className="w-2.5 h-2.5 rounded-full border border-[var(--border-strong)] shrink-0"
-                style={{ backgroundColor: displayedDotTheme.accentColor }}
-              />
+              <Palette className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
               <span className="hidden sm:inline">{isKo ? "테마" : "Themes"}</span>
               <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
             </button>
@@ -620,8 +605,8 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           <Tooltip
             label={
               isKo
-                ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화"
-                : "Share, Live Collab, Web Publish & Drive Sync"
+                ? "공유, 실시간 협업 및 웹 게시"
+                : "Share, Live Collab & Web Publish"
             }
             side="bottom"
           >
@@ -637,8 +622,11 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               aria-label={isKo ? "공유 메뉴" : "Share Menu"}
               aria-expanded={openMenu === "share"}
             >
-              {(collab.isConnected || driveSyncConfig?.isConnected) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+              {collab.isConnected && collab.users.length > 0 && (
+                <span
+                  className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0"
+                  aria-label={isKo ? "실시간 협업 연결됨" : "Live collaboration active"}
+                />
               )}
               <Share2 className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
               <span className="hidden sm:inline">{isKo ? "공유" : "Share"}</span>
@@ -651,7 +639,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               <PopoverMenuItem
                 id="nav-btn-collab"
                 onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
-                icon={<Users className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                icon={<Users className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                 trailing={
                   <span className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
                     <span
@@ -669,39 +657,22 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               <PopoverMenuItem
                 id="nav-btn-publish"
                 onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                icon={<Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                icon={<Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
               >
                 {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
               </PopoverMenuItem>
 
               <PopoverMenuItem
                 onClick={() => closeAndRun(onShare)}
-                icon={<Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                icon={<Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
               >
                 {isKo ? "공유 링크 복사" : "Copy Share Link"}
-              </PopoverMenuItem>
-
-              <PopoverDivider />
-
-              <PopoverMenuItem
-                id="nav-btn-drivesync"
-                onClick={() => closeAndRun(onOpenDriveSync)}
-                icon={<Cloud className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-                trailing={
-                  driveSyncConfig?.isConnected ? (
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                      {isKo ? "연결됨" : "On"}
-                    </span>
-                  ) : undefined
-                }
-              >
-                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
               </PopoverMenuItem>
             </PopoverSurface>
           )}
         </div>
 
-        <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5 shrink-0" />
+        <div className="w-px h-3.5 bg-neutral-200 dark:bg-white/[0.1] mx-0.5 shrink-0" />
 
         {/* Secondary Icon Utilities: Language, Appearance, Account */}
         <div className="relative flex items-center">
@@ -709,8 +680,12 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             type="button"
             id="nav-btn-lang-toggle"
             size="sm"
-            active={openMenu === "lang"}
             onClick={() => handleMenuClick("lang")}
+            className={
+              openMenu === "lang"
+                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)]"
+            }
             tooltip={
               isKo
                 ? `화면 언어 · ${
@@ -732,7 +707,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             aria-label={isKo ? "화면 언어 설정" : "Language Settings"}
             aria-expanded={openMenu === "lang"}
           >
-            <Globe className="w-4 h-4" strokeWidth={1.5} />
+            <Globe className="w-3.5 h-3.5" strokeWidth={1.5} />
           </IconButton>
 
           {openMenu === "lang" && (
@@ -752,10 +727,10 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                   })
                 }
                 className="py-2"
-                icon={<Monitor className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                icon={<Monitor className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                 trailing={
                   slideCtx.languagePreference === "system" ? (
-                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                    <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                   ) : undefined
                 }
               >
@@ -784,7 +759,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 icon={<span className="text-[10px] font-mono text-[var(--text-muted)]">KO</span>}
                 trailing={
                   slideCtx.languagePreference === "ko" ? (
-                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                    <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                   ) : undefined
                 }
               >
@@ -804,7 +779,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 icon={<span className="text-[10px] font-mono text-[var(--text-muted)]">EN</span>}
                 trailing={
                   slideCtx.languagePreference === "en" ? (
-                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                    <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                   ) : undefined
                 }
               >
@@ -820,6 +795,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           type="button"
           size="sm"
           onClick={toggleUiTheme}
+          className="text-[var(--text-secondary)]"
           tooltip={
             isDark
               ? isKo
@@ -833,9 +809,9 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           aria-label={isKo ? "화면 테마 전환" : "Toggle UI Theme"}
         >
           {isDark ? (
-            <Sun className="w-4 h-4" strokeWidth={1.5} />
+            <Sun className="w-3.5 h-3.5" strokeWidth={1.5} />
           ) : (
-            <Moon className="w-4 h-4" strokeWidth={1.5} />
+            <Moon className="w-3.5 h-3.5" strokeWidth={1.5} />
           )}
         </IconButton>
 
@@ -845,8 +821,12 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id={auth.isAuthenticated ? "nav-btn-my-account" : "nav-btn-account-menu"}
             type="button"
             size="sm"
-            active={openMenu === "account"}
             onClick={() => handleMenuClick("account")}
+            className={
+              openMenu === "account"
+                ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                : "text-[var(--text-secondary)]"
+            }
             tooltip={
               auth.isAuthenticated
                 ? `${isKo ? "내 계정" : "My Account"} · ${auth.user?.displayName || ""}`
@@ -858,7 +838,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             aria-label={auth.isAuthenticated ? (isKo ? "내 계정" : "My Account") : (isKo ? "계정" : "Account")}
             aria-expanded={openMenu === "account"}
           >
-            <User className="w-4 h-4" strokeWidth={1.5} />
+            <User className="w-3.5 h-3.5" strokeWidth={1.5} />
           </IconButton>
 
           {openMenu === "account" && (
@@ -880,7 +860,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                         modalCtx.openModal("auth");
                       })
                     }
-                    icon={<User className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                    icon={<User className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                   >
                     {isKo ? "내 계정 설정" : "Account Settings"}
                   </PopoverMenuItem>
@@ -893,7 +873,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                         slideCtx.triggerToast(isKo ? "로그아웃되었습니다." : "Signed out.");
                       })
                     }
-                    icon={<LogOut className="w-3.5 h-3.5" />}
+                    icon={<LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   >
                     {isKo ? "로그아웃" : "Sign Out"}
                   </PopoverMenuItem>
@@ -908,7 +888,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                         modalCtx.openModal("auth");
                       })
                     }
-                    icon={<LogIn className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                    icon={<LogIn className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                   >
                     {isKo ? "로그인" : "Sign In"}
                   </PopoverMenuItem>
@@ -920,7 +900,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                         modalCtx.openModal("auth");
                       })
                     }
-                    icon={<UserPlus className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                    icon={<UserPlus className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                   >
                     {isKo ? "로컬 계정 만들기" : "Create Account"}
                   </PopoverMenuItem>
@@ -930,7 +910,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           )}
         </div>
 
-        <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5 shrink-0" />
+        <div className="w-px h-3.5 bg-neutral-200 dark:bg-white/[0.1] mx-0.5 shrink-0" />
 
         {/* Sole Dominant Primary CTA */}
         <Button
@@ -939,8 +919,8 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           variant="primary"
           size="sm"
           onClick={onStartPresentation}
-          className="h-7 px-3 py-0"
-          icon={<Play className="w-3 h-3 fill-current" />}
+          className="h-7 px-3 py-0 text-xs"
+          icon={<Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.5} />}
           tooltip={isKo ? "발표 시작" : "Start Presentation"}
           shortcut="F5"
           tooltipSide="bottom"

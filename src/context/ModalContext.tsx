@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useCallback } from "react";
 import { LegalDocKey } from "../data/legalPolicies";
 
 export type ModalType =
-  | "drive"
   | "presentation"
   | "batchTranslate"
   | "history"

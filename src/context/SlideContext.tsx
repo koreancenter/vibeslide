@@ -6,7 +6,6 @@ import {
   PresentationTheme,
   SlideLayout,
   SlideTransition,
-  DriveSyncConfig,
   SlideImage,
   RagPatchSuggestion,
   DesignConstitution,
@@ -35,14 +34,6 @@ import { loadDesignConstitution, saveDesignConstitution } from "../utils/constit
 import { INITIAL_SLIDES } from "../data/initialSlides";
 import { PRESENTATION_THEMES } from "../data/themes";
 import { useSlideHistory } from "../utils/useSlideHistory";
-import {
-  loadDriveSyncConfig,
-  saveDriveSyncConfig,
-  fetchDriveFileMetadata,
-  fetchDriveFileContent,
-  parseAndSyncSlideContent,
-  addDriveSyncLog,
-} from "../utils/googleDriveSync";
 import { fetchAiAutoLayout, fetchRagAutoPilotDiff } from "../utils/api";
 import { analyzeSlideLayout } from "../utils/autoLayout";
 import {
@@ -167,24 +158,6 @@ export interface SlideContextType {
   lastSavedAt: Date;
   toastMessage: string | null;
   triggerToast: (msg: string) => void;
-
-  // Google Drive Sync
-  driveSyncConfig: DriveSyncConfig;
-  setDriveSyncConfig: (cfg: DriveSyncConfig) => void;
-  isSyncingDrive: boolean;
-  handleManualDriveSync: () => Promise<void>;
-  pendingDriveUpdate: {
-    slides: SlideData[];
-    fileName: string;
-    modifiedTime: string;
-  } | null;
-  setPendingDriveUpdate: React.Dispatch<
-    React.SetStateAction<{
-      slides: SlideData[];
-      fileName: string;
-      modifiedTime: string;
-    } | null>
-  >;
 
   // Intranet RAG Auto-Pilot Diff
   ragSuggestions: RagPatchSuggestion[];
@@ -342,14 +315,6 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [lastSavedAt, setLastSavedAt] = useState<Date>(new Date());
   const isFirstRender = useRef<boolean>(true);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const [driveSyncConfig, setDriveSyncConfig] = useState<DriveSyncConfig>(() => loadDriveSyncConfig());
-  const [isSyncingDrive, setIsSyncingDrive] = useState<boolean>(false);
-  const [pendingDriveUpdate, setPendingDriveUpdate] = useState<{
-    slides: SlideData[];
-    fileName: string;
-    modifiedTime: string;
-  } | null>(null);
 
   // Intranet RAG Auto-Pilot Diff State
   const [ragSuggestions, setRagSuggestions] = useState<RagPatchSuggestion[]>([]);
@@ -948,137 +913,6 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [redo, language, triggerToast]);
 
-  // Google Drive Manual Sync
-  const handleManualDriveSync = useCallback(async () => {
-    if (!driveSyncConfig.fileId || !driveSyncConfig.accessToken) return;
-
-    setIsSyncingDrive(true);
-    try {
-      const meta = await fetchDriveFileMetadata(driveSyncConfig.fileId, driveSyncConfig.accessToken);
-      const content = await fetchDriveFileContent(
-        driveSyncConfig.fileId,
-        driveSyncConfig.accessToken,
-        driveSyncConfig.fileMimeType || undefined
-      );
-
-      const { slides: parsedSlides, message } = await parseAndSyncSlideContent(
-        content,
-        driveSyncConfig.fileName || meta.name,
-        slides
-      );
-
-      setSlidesWithHistory(parsedSlides, `Google Drive [${meta.name}] 동기화`, activeSlideIndex, true);
-      const updatedConfig: DriveSyncConfig = {
-        ...driveSyncConfig,
-        lastModifiedTime: meta.modifiedTime,
-        lastSyncedAt: Date.now(),
-      };
-      setDriveSyncConfig(updatedConfig);
-      saveDriveSyncConfig(updatedConfig);
-      triggerToast(`✨ Google Drive "${meta.name}" 동기화 완료 (${parsedSlides.length}개 슬라이드)`);
-
-      addDriveSyncLog({
-        fileName: meta.name,
-        changeDetected: true,
-        message: `수동 동기화 완료: ${message}`,
-        status: "success",
-        slidesCount: parsedSlides.length,
-      });
-    } catch (err: any) {
-      console.error("Manual Drive Sync error:", err);
-      triggerToast(`⚠️ Google Drive 동기화 실패: ${err?.message || "오류 발생"}`);
-      addDriveSyncLog({
-        fileName: driveSyncConfig.fileName || "Drive 파일",
-        changeDetected: false,
-        message: `동기화 실패: ${err?.message || "네트워크 오류"}`,
-        status: "error",
-      });
-    } finally {
-      setIsSyncingDrive(false);
-    }
-  }, [driveSyncConfig, slides, activeSlideIndex, setSlidesWithHistory, triggerToast]);
-
-  // Background Google Drive Auto-polling loop
-  useEffect(() => {
-    if (
-      !driveSyncConfig.isConnected ||
-      !driveSyncConfig.fileId ||
-      !driveSyncConfig.accessToken ||
-      !driveSyncConfig.autoSync
-    ) {
-      return;
-    }
-
-    const intervalMs = Math.max(5, driveSyncConfig.intervalSeconds || 10) * 1000;
-    const interval = setInterval(async () => {
-      if (driveSyncConfig.tokenExpiresAt && Date.now() > driveSyncConfig.tokenExpiresAt) {
-        return;
-      }
-
-      try {
-        const meta = await fetchDriveFileMetadata(driveSyncConfig.fileId!, driveSyncConfig.accessToken!);
-        if (meta.modifiedTime && meta.modifiedTime !== driveSyncConfig.lastModifiedTime) {
-          setIsSyncingDrive(true);
-          const content = await fetchDriveFileContent(
-            driveSyncConfig.fileId!,
-            driveSyncConfig.accessToken!,
-            driveSyncConfig.fileMimeType || undefined
-          );
-
-          const { slides: parsedSlides, message } = await parseAndSyncSlideContent(
-            content,
-            driveSyncConfig.fileName || meta.name,
-            slides
-          );
-
-          if (driveSyncConfig.syncMode === "prompt") {
-            setPendingDriveUpdate({
-              slides: parsedSlides,
-              fileName: driveSyncConfig.fileName || meta.name,
-              modifiedTime: meta.modifiedTime,
-            });
-            triggerToast(`🔔 Google Drive "${meta.name}"에 새로운 변경사항이 있습니다.`);
-          } else {
-            setSlidesWithHistory(
-              parsedSlides,
-              `Google Drive [${meta.name}] 자동 업데이트`,
-              activeSlideIndex,
-              true
-            );
-            triggerToast(`⚡ Google Drive "${meta.name}" 수정사항이 실시간 반영되었습니다.`);
-
-            const updatedConfig: DriveSyncConfig = {
-              ...driveSyncConfig,
-              lastModifiedTime: meta.modifiedTime,
-              lastSyncedAt: Date.now(),
-            };
-            setDriveSyncConfig(updatedConfig);
-            saveDriveSyncConfig(updatedConfig);
-          }
-
-          addDriveSyncLog({
-            fileName: meta.name,
-            changeDetected: true,
-            message: `자동 감지 동기화 (${driveSyncConfig.syncMode}): ${message}`,
-            status: "success",
-            slidesCount: parsedSlides.length,
-          });
-
-          // Run RAG Auto-Pilot diff in background
-          runRagAutoPilot(content, meta.name).catch((err) =>
-            console.warn("Background RAG diff on Drive poll notice:", err)
-          );
-        }
-      } catch (err: any) {
-        console.warn("Drive auto-polling error:", err);
-      } finally {
-        setIsSyncingDrive(false);
-      }
-    }, intervalMs);
-
-    return () => clearInterval(interval);
-  }, [driveSyncConfig, slides, activeSlideIndex, setSlidesWithHistory, triggerToast]);
-
   // RAG Auto-Pilot Engine Functions
   const runRagAutoPilot = useCallback(
     async (sourceContent: string, docTitle?: string): Promise<RagPatchSuggestion[]> => {
@@ -1325,7 +1159,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     hasRunInitialRagRef.current = true;
 
     const timer = setTimeout(() => {
-      if (!driveSyncConfig.isConnected && ragSuggestions.length === 0) {
+      if (ragSuggestions.length === 0) {
         const defaultDoc = SAMPLE_INTRANET_DOCUMENTS[0];
         const localPatches = runLocalRagDiff(slides, defaultDoc.content).map((s, i) => ({
           id: `rag-patch-${s.slideIndex}-${i}-${Date.now()}`,
@@ -1416,12 +1250,6 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     lastSavedAt,
     toastMessage,
     triggerToast,
-    driveSyncConfig,
-    setDriveSyncConfig,
-    isSyncingDrive,
-    handleManualDriveSync,
-    pendingDriveUpdate,
-    setPendingDriveUpdate,
     ragSuggestions,
     isAnalyzingRag,
     ragSourceDocumentTitle,

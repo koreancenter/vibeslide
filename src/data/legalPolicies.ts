@@ -228,15 +228,13 @@ export const LEGAL_DOCUMENTS: Record<LegalDocKey, LegalDocument> = {
         ],
       },
       {
-        headingKo: "3. AI 처리 및 Google Drive 연동",
-        headingEn: "3. AI Processing and Optional Google Drive Sync",
+        headingKo: "3. AI 처리",
+        headingEn: "3. AI Processing",
         bodyKo: [
           "AI 레이아웃 추천, 문서 변환, 번역, RAG 수치 비교 기능을 실행하면 해당 요청을 처리하기 위해 선택한 텍스트 또는 문서 내용이 설정된 AI 엔진(서버 측 Google Gemini API 또는 사용자가 지정한 로컬 Ollama 서버)으로 전송됩니다.",
-          "Google Drive 동기화는 사용자가 명시적으로 연결한 경우에만 클라이언트 측 OAuth 토큰을 통해 동작하며, 토큰은 외부 마케팅 목적으로 사용되거나 타사에 판매되지 않습니다.",
         ],
         bodyEn: [
           "When you invoke AI features (auto-layout, document import, translation, RAG numeric diff), the relevant slide text or document excerpt is sent to the configured AI provider (server-side Google Gemini API or your self-hosted Ollama endpoint).",
-          "Google Drive sync runs only when explicitly initiated by you using client-side OAuth tokens and is never used for advertising or third-party profiling.",
         ],
       },
     ],
@@ -313,22 +311,22 @@ export const LEGAL_DOCUMENTS: Record<LegalDocKey, LegalDocument> = {
         bodyKo: [
           "슬라이드 작업 자동 저장(kind_2026_slides): 게스트 모드 및 편집 중 새로고침으로 인한 작업 유실을 방지합니다.",
           "화면 언어 및 AI 엔진 설정(ai_slide_lang_pref 등): 한국어/영어/시스템 언어 연동 및 선택한 AI 모델 설정을 기억합니다.",
-          "브랜드 키트·커스텀 템플릿·디자인 컨스티튜션·Drive 동기화 설정: 사용자가 직접 저장한 디자인 규칙과 작업 환경을 브라우저 내에 유지합니다.",
+          "브랜드 키트·커스텀 템플릿·디자인 컨스티튜션 설정: 사용자가 직접 저장한 디자인 규칙과 작업 환경을 브라우저 내에 유지합니다.",
         ],
         bodyEn: [
           "Slide Auto-Save (kind_2026_slides): Preserves your active presentation deck across reloads in Guest Mode and regular editing.",
           "Language & AI Preferences (ai_slide_lang_pref, etc.): Remembers your UI language setting and configured AI model provider.",
-          "Brand Kits, Templates & Governance: Stores user-created brand kits, personal slide templates, and Drive sync preferences locally.",
+          "Brand Kits, Templates & Governance: Stores user-created brand kits and personal slide templates locally.",
         ],
       },
       {
         headingKo: "3. 저장 데이터 관리 및 초기화",
         headingEn: "3. Managing and Clearing Stored Data",
         bodyKo: [
-          "브라우저의 사이트 데이터 삭제 기능을 이용하거나 앱 내 '파일 → 기본 덱으로 초기화' 메뉴를 실행하여 저장된 슬라이드 데이터를 언제든지 초기화할 수 있습니다. Google Drive 연동 스크립트(accounts.google.com, apis.google.com)는 Drive 동기화 기능 사용 시에만 인증 목적으로 동작합니다.",
+          "브라우저의 사이트 데이터 삭제 기능을 이용하거나 앱 내 '파일 → 기본 덱으로 초기화' 메뉴를 실행하여 저장된 슬라이드 데이터를 언제든지 초기화할 수 있습니다.",
         ],
         bodyEn: [
-          "You can clear stored deck data at any time via your browser site-data settings or 'File → Reset to Master Plan' inside the editor. Google Identity/API scripts are used strictly if you initiate Google Drive synchronization.",
+          "You can clear stored deck data at any time via your browser site-data settings or 'File → Reset to Master Plan' inside the editor.",
         ],
       },
     ],

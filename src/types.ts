@@ -299,42 +299,6 @@ export interface PresentationTheme {
   themeMotifEn?: string;
 }
 
-export interface DriveFileItem {
-  id: string;
-  name: string;
-  mimeType: string;
-  modifiedTime: string;
-  size?: string;
-  iconLink?: string;
-  webViewLink?: string;
-  version?: string;
-}
-
-export interface DriveSyncConfig {
-  isConnected: boolean;
-  fileId: string | null;
-  fileName: string | null;
-  fileMimeType: string | null;
-  lastModifiedTime: string | null;
-  lastSyncedAt: number | null;
-  autoSync: boolean;
-  intervalSeconds: number; // e.g., 5, 10, 30, 60
-  syncMode: "auto-apply" | "prompt";
-  accessToken: string | null;
-  tokenExpiresAt: number | null;
-  userEmail?: string;
-}
-
-export interface DriveSyncLog {
-  id: string;
-  timestamp: number;
-  fileName: string;
-  changeDetected: boolean;
-  message: string;
-  status: "success" | "pending" | "error";
-  slidesCount?: number;
-}
-
 export interface SlideBlock {
   id: string;
   type: "text" | "bullet" | "stat" | "image" | "table";
