@@ -118,6 +118,7 @@ export const ConstitutionModal: React.FC = () => {
       size="lg"
       height="lg"
       ariaLabel={isKo ? "디자인 헌법 및 거버넌스" : "Design Constitution"}
+      dialogClassName="bg-white dark:bg-zinc-950 border-[#e5e7eb] dark:border-white/[0.1] text-[#18181b] dark:text-zinc-100"
     >
       <ModalHeader
         icon={ShieldCheck}
@@ -146,7 +147,7 @@ export const ConstitutionModal: React.FC = () => {
       />
 
       {/* Body */}
-      <ModalBody className="space-y-5">
+      <ModalBody className="space-y-5 bg-white dark:bg-zinc-950">
           <div>
             <input
               ref={fileInputRef}
@@ -161,40 +162,44 @@ export const ConstitutionModal: React.FC = () => {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => !isExtracting && fileInputRef.current?.click()}
-              className={`rounded-lg border border-dashed px-4 py-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
+              className={`rounded-lg border border-dashed px-4 py-4 transition-colors cursor-pointer flex items-center justify-between gap-4 ${
                 isDragging
-                  ? "border-[var(--accent-solid)] bg-[var(--accent-tint)]"
-                  : "border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-solid)]"
+                  ? "border-[#2563eb] bg-[#eff6ff]/70 dark:bg-blue-500/10"
+                  : "border-[#d4d4d8] dark:border-white/15 bg-white dark:bg-zinc-900/40 hover:bg-[#fafafa] hover:border-[#a1a1aa] dark:hover:bg-white/[0.04] dark:hover:border-white/25"
               }`}
             >
-              <div className="flex items-center space-x-3 min-w-0">
-                {isExtracting ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-[var(--accent-ink)] shrink-0" />
-                ) : (
-                  <UploadCloud className="w-4 h-4 text-[var(--accent-ink)] shrink-0" />
-                )}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 rounded-md bg-[#f4f4f5] dark:bg-white/[0.06] border border-[#e5e7eb] dark:border-white/[0.08] flex items-center justify-center shrink-0">
+                  {isExtracting ? (
+                    <Loader2 className="w-4 h-4 animate-spin text-[#2563eb] dark:text-blue-400" />
+                  ) : (
+                    <UploadCloud className="w-4 h-4 text-[#52525b] dark:text-zinc-300" strokeWidth={1.5} />
+                  )}
+                </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                  <div className="text-xs font-medium text-[#18181b] dark:text-zinc-100 truncate">
                     {isExtracting
                       ? isKo ? "문서에서 스타일 규칙 추출 중..." : "Extracting style rules..."
                       : isKo ? "스타일 가이드 문서를 드롭하거나 클릭해 첨부" : "Drop or click to attach style guide"}
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5">
+                  <div className="text-[11px] text-[#52525b] dark:text-zinc-400 mt-0.5">
                     {isKo ? ".txt, .md, .json, .pdf 지원" : "Supports .txt, .md, .json, .pdf"}
                   </div>
                 </div>
               </div>
 
-              <span className="text-xs font-medium text-[var(--accent-ink)] whitespace-nowrap shrink-0">
+              <span className="px-2.5 py-1 rounded-md border border-[#e5e7eb] dark:border-white/[0.1] bg-white dark:bg-zinc-900 text-[11px] font-medium text-[#18181b] dark:text-zinc-200 whitespace-nowrap shrink-0">
                 {isKo ? "파일 선택" : "Browse"}
               </span>
             </div>
 
             {localConstitution.attachedFileName && (
-              <div className="mt-2.5 flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                <div className="flex items-center space-x-2 min-w-0">
-                  <FileText className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />
-                  <span className="truncate">{localConstitution.attachedFileName}</span>
+              <div className="mt-2.5 px-3 py-2 rounded-md border border-[#e5e7eb] dark:border-white/[0.09] bg-[#f9fafb] dark:bg-white/[0.04] flex items-center justify-between text-xs text-[#52525b] dark:text-zinc-300">
+                <div className="flex items-center gap-2 min-w-0">
+                  <FileText className="w-3.5 h-3.5 text-[#52525b] dark:text-zinc-400 shrink-0" strokeWidth={1.5} />
+                  <span className="truncate font-medium text-[#18181b] dark:text-zinc-100">
+                    {localConstitution.attachedFileName}
+                  </span>
                 </div>
                 <IconButton
                   type="button"
@@ -205,7 +210,7 @@ export const ConstitutionModal: React.FC = () => {
                   }
                   title={isKo ? "첨부 파일 제거" : "Remove file"}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </IconButton>
               </div>
             )}
@@ -219,11 +224,11 @@ export const ConstitutionModal: React.FC = () => {
             <div className="flex items-center justify-between mb-2">
               <label
                 htmlFor="constitution-rules-textarea"
-                className="text-xs font-medium text-[var(--text-secondary)]"
+                className="text-xs font-semibold text-[#18181b] dark:text-zinc-100"
               >
                 {isKo ? "어조 및 스타일 지침" : "Tone & Style Guidelines"}
               </label>
-              <span className="text-[11px] text-[var(--text-muted)] font-mono tabular-nums">
+              <span className="text-[11px] text-[#52525b] dark:text-zinc-400 font-mono tabular-nums">
                 {isKo
                   ? `${localConstitution.rulesText.length}자`
                   : `${localConstitution.rulesText.length} chars`}
@@ -241,27 +246,29 @@ export const ConstitutionModal: React.FC = () => {
                   ? "원하는 어조, 문체 규칙, 금지 표현 등을 자유롭게 입력하세요..."
                   : "Define required editorial tone, typography constraints, and banned terms..."
               }
-              className="sm:text-[13px] resize-y"
+              className="bg-white dark:bg-zinc-900 border-[#e5e7eb] dark:border-white/[0.12] text-[#18181b] dark:text-zinc-100 placeholder:text-[#71717a] px-3.5 py-3 sm:text-[13px] resize-y"
             />
           </div>
       </ModalBody>
 
-      <ModalFooter>
+      <ModalFooter className="px-6 py-3.5 bg-[#fafafa] dark:bg-zinc-900/80 border-t border-[#e5e7eb] dark:border-white/[0.08]">
         <Button
           type="button"
           variant="ghost"
-          size="lg"
+          size="md"
           onClick={() => modalCtx.closeModal("constitution")}
           disabled={isExtracting}
+          className="h-8 px-3.5 py-0 text-xs font-medium text-[#52525b] hover:text-[#18181b] hover:bg-neutral-200/60 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           {isKo ? "취소" : "Cancel"}
         </Button>
         <Button
           type="button"
           variant="primary"
-          size="lg"
+          size="md"
           onClick={handleSave}
           disabled={isExtracting}
+          className="h-8 px-4 py-0 text-xs font-medium"
         >
           {isKo ? "저장 및 적용" : "Save & Apply"}
         </Button>
