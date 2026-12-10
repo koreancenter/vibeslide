@@ -40,6 +40,7 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// TODO(Cloudflare D1): Point /api/auth/* requests to Cloudflare Pages Functions / Workers backed by D1 (users & sessions tables).
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<LocalAccountUser | null>(null);
   // Session bearer token kept strictly in JS/React memory (never persisted to Web Storage)
@@ -56,6 +57,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsSubmitting(true);
     setAuthError(null);
     try {
+      // TODO(Cloudflare D1): Worker endpoint POST /api/auth/register -> insert user row into D1
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

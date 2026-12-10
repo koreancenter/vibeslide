@@ -53,6 +53,7 @@ import {
 } from "../utils/ragDiffEngine";
 import { exportSlidesToPptx } from "../utils/pptxExporter";
 
+// TODO(Cloudflare D1): Hydrate active user/workspace decks from D1 (/api/decks) with localStorage as offline cache.
 const getStoredSlides = (): SlideData[] => {
   if (typeof window === "undefined") return INITIAL_SLIDES;
   const saved = localStorage.getItem("kind_2026_slides");
@@ -540,6 +541,7 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   // LocalStorage auto-save
+  // TODO(Cloudflare D1 / R2): Sync debounced deck JSON to D1 (/api/decks/:id) and offload large media payloads to R2 (/api/assets/upload).
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;

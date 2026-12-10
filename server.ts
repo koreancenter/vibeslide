@@ -1485,6 +1485,7 @@ Return strictly a JSON object with this exact format:
             for (const part of genResponse.candidates[0].content.parts) {
               if (part.inlineData && part.inlineData.data) {
                 const mime = part.inlineData.mimeType || "image/png";
+                // TODO(Cloudflare R2): Upload generated image bytes to R2 bucket and return the public/signed R2 URL instead of a base64 data URI.
                 return res.json({
                   imageUrl: `data:${mime};base64,${part.inlineData.data}`,
                   prompt: enhancedPrompt,
@@ -2071,6 +2072,7 @@ Only output valid JSON.`;
 
   // ==========================================
   // Brand Kits & Personal Slide Template Library Storage
+  // TODO(Cloudflare D1 / R2): Replace local .data/corporate-library.json + Maps with D1 (brand_kits, custom_templates) and R2 for logo assets.
   // ==========================================
   const storeDir = path.join(process.cwd(), ".data");
   const storeFile = path.join(storeDir, "corporate-library.json");
@@ -2116,6 +2118,7 @@ Only output valid JSON.`;
 
   // ==========================================
   // Local User Accounts & Bearer Session Auth
+  // TODO(Cloudflare D1): Migrate localAccountsStore & activeSessionsStore from .data/local-accounts.json to Cloudflare D1 tables.
   // ==========================================
   const authAccountsFile = path.join(storeDir, "local-accounts.json");
   const SESSION_SIGNING_SECRET =
@@ -2531,6 +2534,7 @@ Only output valid JSON.`;
 
   // ==========================================
   // In-Memory Storage for Web Publishing & Collab
+  // TODO(Cloudflare D1 / R2): Persist published deck metadata in D1 and store serialized slides / HTML bundles in R2.
   // ==========================================
   const publishedDecks = new Map<string, any>();
 
@@ -2719,6 +2723,7 @@ Only output valid JSON.`;
 
   // ==========================================
   // Real-Time Multi-User WebSocket Server (CRDT & Cursors)
+  // TODO(Cloudflare Durable Objects): Migrate room WebSocket coordination and snapshot persistence to Durable Objects + D1.
   // ==========================================
   const wss = new WebSocketServer({ server, path: "/ws/collab" });
 

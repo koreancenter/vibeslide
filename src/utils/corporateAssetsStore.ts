@@ -125,6 +125,7 @@ function mergeById<T extends { id: string; updatedAt?: number; createdAt?: numbe
   );
 }
 
+// TODO(Cloudflare D1 / R2): Back /api/brand-kits & /api/custom-templates with D1 tables and store brand logo files in R2.
 export async function syncBrandKitsWithBackend(): Promise<BrandKit[]> {
   const local = loadLocalBrandKits();
   try {
