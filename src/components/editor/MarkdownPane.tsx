@@ -349,131 +349,127 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
 
   return (
     <>
-      {/* Notion-like Raw Textarea Editor with Wrapped-Line-Synced Gutter */}
-      <div className="flex-1 flex flex-col p-3.5 overflow-hidden relative bg-transparent">
-        <div className="flex-1 flex overflow-hidden relative bg-[#0e1117]/60 border border-white/[0.08] rounded-lg">
-          {/* Hidden mirror container matching textarea typography & clientWidth for exact soft-wrap height measurement */}
-          <div
-            ref={mirrorRef}
-            aria-hidden="true"
-            className="absolute top-0 left-0 invisible pointer-events-none -z-10 box-border whitespace-pre-wrap break-words"
-          >
-            {lines.map((line, idx) => (
-              <div key={idx}>{line.length > 0 ? line : "\u200b"}</div>
-            ))}
-          </div>
-
-          {/* Line Numbers Gutter */}
-          <div
-            ref={lineGutterRef}
-            className="w-10 shrink-0 bg-transparent border-r border-white/[0.06] py-3 text-right select-none text-[10px] text-slate-500 font-mono overflow-hidden h-full"
-          >
-            {lines.map((_, idx) => {
-              const num = idx + 1;
-              const rowHeight = lineHeights[idx] ?? 24;
-              const isActive = num === activeLine;
-              return (
-                <div
-                  key={num}
-                  onClick={() => handleGutterLineClick(num)}
-                  style={{ height: `${rowHeight}px` }}
-                  className={`w-full pr-1.5 flex items-start justify-end font-medium cursor-pointer select-none box-border border-r-2 tabular-nums ${
-                    isActive
-                      ? "text-slate-200 bg-white/[0.04] font-semibold border-white/30"
-                      : "border-transparent hover:text-slate-300"
-                  }`}
-                >
-                  <span className="h-6 flex items-center leading-6">{num}</span>
-                </div>
-              );
-            })}
-          </div>
-
-          <textarea
-            ref={textareaRef}
-            value={rawMarkdown}
-            onChange={(e) => {
-              setRawMarkdown(e.target.value);
-              syncCursorPosition(e.target);
-            }}
-            onSelect={(e) => syncCursorPosition(e.currentTarget)}
-            onKeyDown={() => {
-              requestAnimationFrame(() => {
-                if (textareaRef.current) {
-                  syncCursorPosition(textareaRef.current);
-                }
-              });
-            }}
-            onKeyUp={(e) => syncCursorPosition(e.currentTarget)}
-            onClick={(e) => syncCursorPosition(e.currentTarget)}
-            onMouseDown={() => {
-              requestAnimationFrame(() => {
-                if (textareaRef.current) {
-                  syncCursorPosition(textareaRef.current);
-                }
-              });
-            }}
-            onMouseUp={(e) => syncCursorPosition(e.currentTarget)}
-            onScroll={(e) => {
-              if (lineGutterRef.current) {
-                lineGutterRef.current.scrollTop = e.currentTarget.scrollTop;
-              }
-            }}
-            onFocus={(e) => {
-              setIsFocused(true);
-              syncCursorPosition(e.currentTarget);
-            }}
-            onBlur={() => {
-              setIsFocused(false);
-              onHighlightedFieldChange?.(null);
-              if (onSyncMarkdownToSlides) {
-                const parsed = parseMarkdownToSlides(rawMarkdown);
-                const mergedSlides = parsed.map((p, i) => {
-                  const existing = slides[i] || {};
-                  const structureChanged =
-                    existing.titleKo !== p.titleKo ||
-                    existing.subtitleKo !== p.subtitleKo ||
-                    existing.bullets?.length !== p.bullets?.length ||
-                    Boolean(existing.customTable) !== Boolean(p.customTable) ||
-                    Boolean(existing.image) !== Boolean(p.image);
-
-                  return {
-                    ...existing,
-                    ...p,
-                    layout: structureChanged ? p.layout : (existing.layout || p.layout),
-                    id: existing.id || p.id,
-                  } as SlideData;
-                });
-                onSyncMarkdownToSlides(mergedSlides);
-              }
-            }}
-            placeholder={
-              isKo
-                ? `# 슬라이드 제목\n## 부제목 설명\n- 핵심 항목 1\n- 핵심 항목 2\n\n---\n\n# 다음 슬라이드 제목...`
-                : `# Slide Title\n## Subtitle description\n- Bullet point 1\n- Bullet point 2\n\n---\n\n# Next Slide Title...`
-            }
-            className="flex-1 w-full bg-transparent p-3 pl-3 text-xs text-slate-200 font-mono leading-6 whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto resize-none custom-scrollbar [scroll-behavior:auto] focus:outline-none"
-            spellCheck={false}
-          />
+      {/* Editorial Full-Bleed Script Editor with Wrapped-Line-Synced Gutter */}
+      <div className="flex-1 flex overflow-hidden relative bg-transparent">
+        {/* Hidden mirror container matching textarea typography & clientWidth for exact soft-wrap height measurement */}
+        <div
+          ref={mirrorRef}
+          aria-hidden="true"
+          className="absolute top-0 left-0 invisible pointer-events-none -z-10 box-border whitespace-pre-wrap break-words"
+        >
+          {lines.map((line, idx) => (
+            <div key={idx}>{line.length > 0 ? line : "\u200b"}</div>
+          ))}
         </div>
 
+        {/* Line Numbers Gutter */}
+        <div
+          ref={lineGutterRef}
+          className="w-10 shrink-0 bg-transparent border-r border-[var(--border-hairline)] py-3.5 text-right select-none text-[10px] text-[var(--text-muted)] font-mono overflow-hidden h-full"
+        >
+          {lines.map((_, idx) => {
+            const num = idx + 1;
+            const rowHeight = lineHeights[idx] ?? 24;
+            const isActive = num === activeLine;
+            return (
+              <div
+                key={num}
+                onClick={() => handleGutterLineClick(num)}
+                style={{ height: `${rowHeight}px` }}
+                className={`w-full pr-2 flex items-start justify-end font-medium cursor-pointer select-none box-border border-r-2 tabular-nums transition-colors ${
+                  isActive
+                    ? "text-[var(--text-primary)] bg-[var(--hover-surface)] font-semibold border-[var(--accent-ink)]"
+                    : "border-transparent hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <span className="h-6 flex items-center leading-6">{num}</span>
+              </div>
+            );
+          })}
+        </div>
 
+        <textarea
+          ref={textareaRef}
+          value={rawMarkdown}
+          onChange={(e) => {
+            setRawMarkdown(e.target.value);
+            syncCursorPosition(e.target);
+          }}
+          onSelect={(e) => syncCursorPosition(e.currentTarget)}
+          onKeyDown={() => {
+            requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                syncCursorPosition(textareaRef.current);
+              }
+            });
+          }}
+          onKeyUp={(e) => syncCursorPosition(e.currentTarget)}
+          onClick={(e) => syncCursorPosition(e.currentTarget)}
+          onMouseDown={() => {
+            requestAnimationFrame(() => {
+              if (textareaRef.current) {
+                syncCursorPosition(textareaRef.current);
+              }
+            });
+          }}
+          onMouseUp={(e) => syncCursorPosition(e.currentTarget)}
+          onScroll={(e) => {
+            if (lineGutterRef.current) {
+              lineGutterRef.current.scrollTop = e.currentTarget.scrollTop;
+            }
+          }}
+          onFocus={(e) => {
+            setIsFocused(true);
+            syncCursorPosition(e.currentTarget);
+          }}
+          onBlur={() => {
+            setIsFocused(false);
+            onHighlightedFieldChange?.(null);
+            if (onSyncMarkdownToSlides) {
+              const parsed = parseMarkdownToSlides(rawMarkdown);
+              const mergedSlides = parsed.map((p, i) => {
+                const existing = slides[i] || {};
+                const structureChanged =
+                  existing.titleKo !== p.titleKo ||
+                  existing.subtitleKo !== p.subtitleKo ||
+                  existing.bullets?.length !== p.bullets?.length ||
+                  Boolean(existing.customTable) !== Boolean(p.customTable) ||
+                  Boolean(existing.image) !== Boolean(p.image);
+
+                return {
+                  ...existing,
+                  ...p,
+                  layout: structureChanged ? p.layout : (existing.layout || p.layout),
+                  id: existing.id || p.id,
+                } as SlideData;
+              });
+              onSyncMarkdownToSlides(mergedSlides);
+            }
+          }}
+          placeholder={
+            isKo
+              ? `# 슬라이드 제목\n## 부제목 설명\n- 핵심 항목 1\n- 핵심 항목 2\n\n---\n\n# 다음 슬라이드 제목...`
+              : `# Slide Title\n## Subtitle description\n- Bullet point 1\n- Bullet point 2\n\n---\n\n# Next Slide Title...`
+          }
+          className="flex-1 w-full bg-transparent p-3.5 pl-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] font-mono leading-6 whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto resize-none custom-scrollbar [scroll-behavior:auto] focus:outline-none"
+          spellCheck={false}
+        />
       </div>
 
-      {/* AI Parse & Auto Layout Button */}
-      <div className="p-3.5 bg-transparent border-t border-white/[0.08] space-y-2">
+      {/* AI Parse & Auto Layout Action Footer */}
+      <div className="p-3.5 bg-transparent border-t border-[var(--border-hairline)] space-y-2 shrink-0">
         {statusMessage && (
           <div
-            className={`text-[11px] px-3 py-2 rounded-lg flex items-center space-x-2 border shadow-sm ${
+            className={`text-[11px] px-3 py-2 rounded-lg flex items-center space-x-2 border ${
               statusType === "warning"
-                ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
                 : statusType === "error"
-                ? "bg-red-500/10 border-red-500/30 text-red-300"
-                : "bg-blue-500/10 border-blue-500/25 text-blue-200"
+                ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300"
+                : "bg-[var(--accent-tint)] border-[var(--border-hairline)] text-[var(--accent-ink)]"
             }`}
           >
             {isGenerating && <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />}
-            {statusType === "warning" && !isGenerating && <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-400" />}
+            {statusType === "warning" && !isGenerating && <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
             <span className="truncate">{statusMessage}</span>
           </div>
         )}
@@ -483,15 +479,15 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           id="btn-generate-ai-slides"
           onClick={handleGenerateAiSlides}
           disabled={isGenerating || !rawMarkdown.trim()}
-          className="w-full py-2 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] text-slate-100 font-medium text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
+          className="w-full py-2 px-3 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
           title={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
           aria-label={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
         >
           {isGenerating ? (
-            <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-400" />
+            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" />
           ) : (
             <>
-              <Wand2 className="w-3.5 h-3.5 text-slate-300" />
+              <Wand2 className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
               <span>{isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}</span>
             </>
           )}

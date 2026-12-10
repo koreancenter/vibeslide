@@ -1,11 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
-  ArrowRight,
+  ArrowUp,
   Loader2,
   X,
   Cpu,
-  Wand2,
-  CheckCircle2,
   Paperclip,
   UploadCloud,
   Trash2,
@@ -19,11 +17,10 @@ import {
   Image as ImageIcon,
   GitCommitHorizontal,
   Layers,
-  Minimize2,
-  Maximize2,
   SlidersHorizontal,
   Check,
   Settings2,
+  RefreshCw,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
@@ -33,17 +30,28 @@ import {
   polishElementWithAi,
   aiOverlayElementAssist,
   AttachedImagePayload,
+  DiscoveredAiModel,
+  fetchLiveGeminiModels,
+  fetchLiveOllamaModels,
 } from "../utils/api";
 import { loadAiModelConfig, saveAiModelConfig, TONE_PRESETS } from "../utils/aiModelConfig";
 import { detectLayoutMorphCommand, morphSlideToLayout } from "../utils/slideMorpher";
 import {
   AiModelConfig,
-  AiProviderType,
   AiTonePreset,
   CanvasElement,
   SelectedCanvasText,
   SlideData,
 } from "../types";
+import { Z_LAYERS } from "../utils/zLayers";
+import { IconButton } from "./ui/Button";
+import { Tooltip } from "./ui/Tooltip";
+import {
+  PopoverSurface,
+  PopoverMenuItem,
+  PopoverSectionLabel,
+  PopoverDivider,
+} from "./ui/PopoverSurface";
 
 interface AttachedImageItem {
   file?: File;
@@ -94,55 +102,6 @@ interface LastExecutionRecord {
 
 const POS_STORAGE_KEY = "ai_prompt_floating_pos_v1";
 
-interface QuickModelOption {
-  id: string;
-  provider: AiProviderType;
-  modelName: string;
-  labelKo: string;
-  labelEn: string;
-  subKo: string;
-  subEn: string;
-}
-
-const AI_MODEL_OPTIONS: QuickModelOption[] = [
-  {
-    id: "gemini-4-hydrogen",
-    provider: "gemini-cloud",
-    modelName: "gemini-4-hydrogen",
-    labelKo: "Gemini 4 Hydrogen",
-    labelEn: "Gemini 4 Hydrogen",
-    subKo: "기본 고속 클라우드 모델",
-    subEn: "Fast default cloud model",
-  },
-  {
-    id: "gemini-3.1-flash-lite",
-    provider: "gemini-cloud",
-    modelName: "gemini-3.1-flash-lite",
-    labelKo: "Gemini 3.1 Flash Lite",
-    labelEn: "Gemini 3.1 Flash Lite",
-    subKo: "초고속 경량 모델",
-    subEn: "Ultra-fast lightweight",
-  },
-  {
-    id: "local-ollama",
-    provider: "local-ollama",
-    modelName: "llama3.2",
-    labelKo: "로컬 프라이빗 (Ollama)",
-    labelEn: "Local Private (Ollama)",
-    subKo: "사내 로컬 엔드포인트",
-    subEn: "Local Ollama endpoint",
-  },
-  {
-    id: "offline-rule",
-    provider: "offline-rule",
-    modelName: "offline-rule",
-    labelKo: "오프라인 규칙 엔진",
-    labelEn: "Offline Rules",
-    subKo: "네트워크 없이 즉시 실행",
-    subEn: "Built-in local rules",
-  },
-];
-
 function clampPosition(x: number, y: number, width: number, height: number) {
   if (typeof window === "undefined") return { x, y };
   const maxX = Math.max(8, window.innerWidth - width - 8);
@@ -160,16 +119,19 @@ function getInitialFloatingPos(): { x: number; y: number } {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed?.x === "number" && typeof parsed?.y === "number") {
-        return clampPosition(parsed.x, parsed.y, 480, 320);
+        return clampPosition(parsed.x, parsed.y, 440, 200);
       }
     }
   } catch {
     // Ignore storage read error
   }
-  const defaultWidth = Math.min(480, window.innerWidth - 24);
-  const defaultX = window.innerWidth > 980 ? window.innerWidth - defaultWidth - 24 : Math.round((window.innerWidth - defaultWidth) / 2);
-  const defaultY = Math.max(64, window.innerHeight - 360);
-  return clampPosition(defaultX, defaultY, defaultWidth, 320);
+  const defaultWidth = Math.min(440, window.innerWidth - 24);
+  const defaultX =
+    window.innerWidth > 980
+      ? window.innerWidth - defaultWidth - 28
+      : Math.round((window.innerWidth - defaultWidth) / 2);
+  const defaultY = Math.max(64, window.innerHeight - 280);
+  return clampPosition(defaultX, defaultY, defaultWidth, 200);
 }
 
 export const AiPromptCommandBar: React.FC = () => {
@@ -185,8 +147,10 @@ export const AiPromptCommandBar: React.FC = () => {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progressStep, setProgressStep] = useState<string>("");
 
-  const [isCompact, setIsCompact] = useState<boolean>(true);
   const [modelMenuOpen, setModelMenuOpen] = useState<boolean>(false);
+  const [toneMenuOpen, setToneMenuOpen] = useState<boolean>(false);
+  const [liveModels, setLiveModels] = useState<DiscoveredAiModel[]>([]);
+  const [isLoadingModels, setIsLoadingModels] = useState<boolean>(false);
   const [lastExecution, setLastExecution] = useState<LastExecutionRecord | null>(null);
   const [hasUnrevertedAiEdit, setHasUnrevertedAiEdit] = useState<boolean>(false);
 
@@ -199,6 +163,7 @@ export const AiPromptCommandBar: React.FC = () => {
   const [isDraggingWindow, setIsDraggingWindow] = useState<boolean>(false);
   const windowRef = useRef<HTMLDivElement>(null);
   const modelMenuRef = useRef<HTMLDivElement>(null);
+  const toneMenuRef = useRef<HTMLDivElement>(null);
   const dragSessionRef = useRef<{
     pointerId: number;
     startX: number;
@@ -209,7 +174,7 @@ export const AiPromptCommandBar: React.FC = () => {
     height: number;
   } | null>(null);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const [aiConfig, setAiConfig] = useState<AiModelConfig>(loadAiModelConfig());
   const lastSignatureRef = useRef<string>("");
   const isKo = slideCtx.language === "ko";
@@ -379,19 +344,85 @@ export const AiPromptCommandBar: React.FC = () => {
     }
   }, [recognizedTarget, targetScope]);
 
-  // Refresh AI config when opened or when settings modal closes
+  const refreshLiveModels = useCallback(
+    async (forceRefresh = false, activeCfg?: AiModelConfig) => {
+      const cfg = activeCfg || loadAiModelConfig();
+      setIsLoadingModels(true);
+      try {
+        const [geminiRes, ollamaRes] = await Promise.all([
+          fetchLiveGeminiModels(forceRefresh, cfg.localEndpoint),
+          fetchLiveOllamaModels(cfg.localEndpoint),
+        ]);
+
+        const merged: DiscoveredAiModel[] = [];
+        const seen = new Set<string>();
+        for (const m of [
+          ...geminiRes.models,
+          ...ollamaRes.models,
+          ...geminiRes.remoteOllamaModels,
+        ]) {
+          if (!seen.has(m.id)) {
+            seen.add(m.id);
+            merged.push(m);
+          }
+        }
+        setLiveModels(merged);
+
+        if (cfg.provider !== "offline-rule") {
+          const sameProviderModels = merged.filter((m) => m.provider === cfg.provider);
+          if (sameProviderModels.length > 0) {
+            const exists = sameProviderModels.some((m) => m.modelName === cfg.modelName);
+            if (!cfg.modelName || !exists) {
+              const updated: AiModelConfig = {
+                ...cfg,
+                modelName: sameProviderModels[0].modelName,
+              };
+              setAiConfig(updated);
+              saveAiModelConfig(updated);
+            }
+          } else if (merged.length > 0 && !cfg.modelName) {
+            const updated: AiModelConfig = {
+              ...cfg,
+              provider: merged[0].provider,
+              modelName: merged[0].modelName,
+            };
+            setAiConfig(updated);
+            saveAiModelConfig(updated);
+          } else if (sameProviderModels.length === 0 && cfg.modelName) {
+            const cleared: AiModelConfig = { ...cfg, modelName: "" };
+            setAiConfig(cleared);
+            saveAiModelConfig(cleared);
+          }
+        }
+      } finally {
+        setIsLoadingModels(false);
+      }
+    },
+    []
+  );
+
+  // Refresh AI config and discover live models when opened or when settings modal closes
   useEffect(() => {
     if (isOpen && !isAiSettingsOpen) {
       const cfg = loadAiModelConfig();
       setAiConfig(cfg);
       setSelectedTone(cfg.tone || "quiet-luxury");
+      void refreshLiveModels(false, cfg);
     }
-  }, [isOpen, isAiSettingsOpen]);
+  }, [isOpen, isAiSettingsOpen, refreshLiveModels]);
 
   // Sync posRef with React windowPos
   useEffect(() => {
     posRef.current = windowPos;
   }, [windowPos]);
+
+  // Auto-resize composer textarea cleanly (1 line up to ~4 lines)
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 108)}px`;
+  }, [promptInput, isOpen]);
 
   // Initial focus only on mount/open
   useEffect(() => {
@@ -399,8 +430,8 @@ export const AiPromptCommandBar: React.FC = () => {
       const clamped = clampPosition(
         posRef.current.x,
         posRef.current.y,
-        windowRef.current?.offsetWidth || 480,
-        windowRef.current?.offsetHeight || 260
+        windowRef.current?.offsetWidth || 440,
+        windowRef.current?.offsetHeight || 180
       );
       posRef.current = clamped;
       setWindowPos(clamped);
@@ -410,15 +441,16 @@ export const AiPromptCommandBar: React.FC = () => {
       return () => clearTimeout(timer);
     } else {
       setModelMenuOpen(false);
+      setToneMenuOpen(false);
     }
   }, [isOpen]);
 
-  // Clamp window inside viewport on resize or expand/compact toggle
+  // Clamp window inside viewport on resize or selection change
   useEffect(() => {
     if (!isOpen) return;
     const syncClamp = () => {
-      const w = windowRef.current?.offsetWidth || (isCompact ? 450 : 490);
-      const h = windowRef.current?.offsetHeight || (isCompact ? 180 : 280);
+      const w = windowRef.current?.offsetWidth || 440;
+      const h = windowRef.current?.offsetHeight || 160;
       setWindowPos((prev) => {
         const next = clampPosition(prev.x, prev.y, w, h);
         posRef.current = next;
@@ -431,29 +463,33 @@ export const AiPromptCommandBar: React.FC = () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", syncClamp);
     };
-  }, [isOpen, isCompact, recognizedTarget?.kind]);
+  }, [isOpen, recognizedTarget?.kind]);
 
-  // Close AI model dropdown on outside click
+  // Close AI model & tone dropdowns on outside click
   useEffect(() => {
-    if (!modelMenuOpen) return;
+    if (!modelMenuOpen && !toneMenuOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
+      if (modelMenuOpen && modelMenuRef.current && !modelMenuRef.current.contains(e.target as Node)) {
         setModelMenuOpen(false);
+      }
+      if (toneMenuOpen && toneMenuRef.current && !toneMenuRef.current.contains(e.target as Node)) {
+        setToneMenuOpen(false);
       }
     };
     document.addEventListener("mousedown", handleOutside);
     return () => document.removeEventListener("mousedown", handleOutside);
-  }, [modelMenuOpen]);
+  }, [modelMenuOpen, toneMenuOpen]);
 
-  // Esc closes model dropdown first, or floating window if focus is inside
+  // Esc closes dropdowns first, or floating window if focus is inside
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        if (modelMenuOpen) {
+        if (modelMenuOpen || toneMenuOpen) {
           e.preventDefault();
           e.stopPropagation();
           setModelMenuOpen(false);
+          setToneMenuOpen(false);
           return;
         }
         if (!isProcessing) {
@@ -470,7 +506,7 @@ export const AiPromptCommandBar: React.FC = () => {
     };
     window.addEventListener("keydown", handleEsc, true);
     return () => window.removeEventListener("keydown", handleEsc, true);
-  }, [isOpen, isProcessing, modelMenuOpen, modalCtx]);
+  }, [isOpen, isProcessing, modelMenuOpen, toneMenuOpen, modalCtx]);
 
   // Real-time 1:1 Direct Pointer Dragging (zero acceleration, zero spring lag)
   const handleWindowDragStart = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -647,16 +683,23 @@ export const AiPromptCommandBar: React.FC = () => {
     saveAiModelConfig(updated);
   };
 
-  const handleModelOptionSelect = (option: QuickModelOption) => {
+  const handleLiveModelSelect = (model: DiscoveredAiModel) => {
     const nextConfig: AiModelConfig = {
       ...aiConfig,
-      provider: option.provider,
-      modelName:
-        option.provider === "local-ollama"
-          ? aiConfig.provider === "local-ollama" && aiConfig.modelName
-            ? aiConfig.modelName
-            : option.modelName
-          : option.modelName,
+      provider: model.provider,
+      modelName: model.modelName,
+    };
+    setAiConfig(nextConfig);
+    saveAiModelConfig(nextConfig);
+    setModelMenuOpen(false);
+    focusInputSoon();
+  };
+
+  const handleOfflineRuleSelect = () => {
+    const nextConfig: AiModelConfig = {
+      ...aiConfig,
+      provider: "offline-rule",
+      modelName: "offline-rule",
     };
     setAiConfig(nextConfig);
     saveAiModelConfig(nextConfig);
@@ -665,18 +708,18 @@ export const AiPromptCommandBar: React.FC = () => {
   };
 
   const activeModelDisplayLabel = useMemo(() => {
-    if (aiConfig.provider === "local-ollama") {
-      return `Ollama · ${aiConfig.modelName || "llama3.2"}`;
-    }
     if (aiConfig.provider === "offline-rule") {
-      return isKo ? "오프라인 규칙" : "Offline Rules";
+      return isKo ? "오프라인 규칙 엔진" : "Offline Rules";
     }
-    const matched = AI_MODEL_OPTIONS.find(
-      (opt) => opt.provider === "gemini-cloud" && opt.modelName === aiConfig.modelName
+    const matched = liveModels.find(
+      (m) => m.provider === aiConfig.provider && m.modelName === aiConfig.modelName
     );
-    if (matched) return isKo ? matched.labelKo : matched.labelEn;
-    return "Gemini 4 Hydrogen";
-  }, [aiConfig.provider, aiConfig.modelName, isKo]);
+    if (matched) return matched.label;
+    if (isLoadingModels) {
+      return isKo ? "모델 확인 중..." : "Loading...";
+    }
+    return isKo ? "모델 미연결" : "No Model";
+  }, [aiConfig.provider, aiConfig.modelName, liveModels, isLoadingModels, isKo]);
 
   const handleClearSelection = () => {
     slideCtx.setSelectedCanvasText(null);
@@ -1132,34 +1175,46 @@ export const AiPromptCommandBar: React.FC = () => {
 
   const renderTargetIcon = (target: RecognizedTarget) => {
     if (target.kind === "text-range") {
-      return <Type className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
+      return <Type className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
     }
     if (target.kind === "overlay-element") {
-      if (target.element.type === "shape") return <Square className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
-      if (target.element.type === "icon") return <Sparkles className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
-      if (target.element.type === "image") return <ImageIcon className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
-      if (target.element.type === "connector") return <GitCommitHorizontal className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
-      return <Type className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
+      if (target.element.type === "shape") return <Square className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
+      if (target.element.type === "icon") return <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
+      if (target.element.type === "image") return <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
+      if (target.element.type === "connector") return <GitCommitHorizontal className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
+      return <Type className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
     }
-    return <Layers className="w-3.5 h-3.5 text-blue-400 shrink-0" />;
+    return <Layers className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
   };
+
+  const activeToneObj = useMemo(
+    () => TONE_PRESETS.find((t) => t.id === selectedTone) || TONE_PRESETS[0],
+    [selectedTone]
+  );
 
   const placeholderText =
     targetScope === "selected-target" && recognizedTarget
       ? isKo
-        ? `선택된 '${recognizedTarget.shortLabel}' 수정 지시 입력...`
-        : `Describe how to edit selected ${recognizedTarget.shortLabel}...`
-      : isCompact
-      ? isKo
-        ? "AI 프롬프트 입력 (슬라이드 또는 선택 대상)..."
-        : "Enter AI instruction..."
+        ? `선택한 ${recognizedTarget.shortLabel}에 대한 수정 지시 입력...`
+        : `Instruct how to edit ${recognizedTarget.shortLabel}...`
       : attachedImage
       ? isKo
-        ? "첨부 이미지와 함께 실행할 지시사항 입력..."
-        : "Enter instruction for the attached image..."
+        ? "첨부 이미지로 수행할 작업 입력..."
+        : "Describe what to do with this image..."
+      : targetScope === "next-slide"
+      ? isKo
+        ? "추가할 다음 슬라이드 내용 설명..."
+        : "Describe the next slide to generate..."
       : isKo
-      ? "슬라이드 수정 또는 생성 내용을 입력하세요..."
-      : "Describe how to edit or generate a slide...";
+      ? "슬라이드를 어떻게 다듬고 바꿀까요?"
+      : "How would you like to refine this slide?";
+
+  const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+      e.preventDefault();
+      void handleExecutePrompt();
+    }
+  };
 
   return (
     <div
@@ -1169,16 +1224,14 @@ export const AiPromptCommandBar: React.FC = () => {
         left: `${windowPos.x}px`,
         top: `${windowPos.y}px`,
       }}
-      className={`fixed z-40 pointer-events-auto ${
-        isCompact ? "w-[440px] sm:w-[480px]" : "w-[470px] sm:w-[510px]"
-      } max-w-[calc(100vw-16px)]`}
+      className={`fixed ${Z_LAYERS.floatingWindow} pointer-events-auto w-[400px] sm:w-[440px] max-w-[calc(100vw-16px)]`}
     >
       <div
-        className={`bg-[#0e1118]/95 backdrop-blur-xl border ${
+        className={`bg-[var(--bg-surface)]/95 backdrop-blur-2xl border transition-shadow duration-150 ${
           isDraggingWindow
-            ? "border-blue-500/60 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
-            : "border-white/[0.12] shadow-2xl"
-        } rounded-2xl w-full overflow-visible flex flex-col text-slate-200 font-sans relative`}
+            ? "border-[var(--accent-solid)]/70 shadow-[0_24px_60px_-12px_rgba(24,23,21,0.28)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.9)]"
+            : "border-[var(--border-strong)] shadow-[0_18px_48px_-12px_rgba(24,23,21,0.18)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)]"
+        } rounded-2xl w-full overflow-visible flex flex-col text-[var(--text-primary)] font-sans relative`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -1192,382 +1245,400 @@ export const AiPromptCommandBar: React.FC = () => {
         />
 
         {isDraggingOver && (
-          <div className="absolute inset-0 z-30 bg-[#090b0f]/95 border-2 border-dashed border-blue-400 rounded-2xl flex flex-col items-center justify-center text-white pointer-events-none p-5">
-            <UploadCloud className="w-8 h-8 text-blue-400 mb-2" />
-            <p className="text-sm font-semibold text-white">
+          <div className="absolute inset-0 z-30 bg-[var(--bg-surface)]/95 border-2 border-dashed border-[var(--accent-solid)] rounded-2xl flex flex-col items-center justify-center text-[var(--text-primary)] pointer-events-none p-4">
+            <UploadCloud className="w-6 h-6 text-[var(--accent-ink)] mb-1.5" strokeWidth={1.5} />
+            <p className="text-xs font-medium text-[var(--text-primary)]">
               {isKo ? "이미지를 여기에 드롭하세요" : "Drop an image here"}
             </p>
           </div>
         )}
 
-        {/* Draggable Floating Window Title Bar */}
+        {/* Slim Draggable Micro-Header */}
         <div
           onPointerDown={handleWindowDragStart}
-          className="px-4 py-2.5 bg-[#121620] border-b border-white/[0.08] rounded-t-2xl flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none"
-          title={isKo ? "드래그하여 창 이동" : "Drag to move window"}
+          className="px-3.5 py-2 border-b border-[var(--border-hairline)] rounded-t-2xl flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none"
         >
-          <div className="flex items-center space-x-2 min-w-0">
-            <GripHorizontal className="w-4 h-4 text-slate-500 shrink-0" />
-            <span className="text-xs sm:text-sm font-semibold text-white tracking-tight truncate">
-              {isKo ? "AI 명령어 프롬프트" : "AI Command Prompt"}
+          <div className="flex items-center gap-2 min-w-0">
+            <GripHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)]/70 shrink-0" strokeWidth={1.5} />
+            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" strokeWidth={1.5} />
+            <span className="text-[12px] font-semibold text-[var(--text-primary)] tracking-tight truncate">
+              {isKo ? "AI 프롬프트" : "AI Prompt"}
             </span>
           </div>
 
-          <div className="flex items-center space-x-1 shrink-0" data-no-drag="true">
-            {/* Direct AI Model Dropdown Selector */}
+          <div className="flex items-center gap-0.5 shrink-0" data-no-drag="true">
+            {/* Borderless Subtle Model Selector */}
             <div className="relative" ref={modelMenuRef}>
-              <button
-                id="btn-ai-model-dropdown"
-                type="button"
-                onClick={() => setModelMenuOpen((prev) => !prev)}
-                className={`text-[11px] px-2 py-1 rounded-lg border flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
-                  modelMenuOpen
-                    ? "bg-blue-600/15 border-blue-500/45 text-white"
-                    : "bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] text-slate-200 hover:text-white"
-                }`}
-                title={isKo ? "AI 모델 선택" : "Select AI Model"}
-                aria-label={isKo ? "AI 모델 선택" : "Select AI Model"}
-                aria-expanded={modelMenuOpen}
-              >
-                <Cpu className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span className="max-w-[130px] truncate font-medium">
-                  {activeModelDisplayLabel}
-                </span>
-                <ChevronDown
-                  className={`w-3 h-3 text-slate-400 shrink-0 transition-transform ${
-                    modelMenuOpen ? "rotate-180" : ""
+              <Tooltip label={isKo ? "AI 모델 변경" : "Switch AI model"} side="top">
+                <button
+                  id="btn-ai-model-dropdown"
+                  type="button"
+                  onClick={() => {
+                    const nextOpen = !modelMenuOpen;
+                    setModelMenuOpen(nextOpen);
+                    setToneMenuOpen(false);
+                    if (nextOpen) {
+                      void refreshLiveModels(false, aiConfig);
+                    }
+                  }}
+                  className={`h-6 px-2 rounded-md text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                    modelMenuOpen
+                      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
                   }`}
-                />
-              </button>
+                  aria-label={isKo ? "AI 모델 선택" : "Select AI Model"}
+                  aria-expanded={modelMenuOpen}
+                >
+                  <Cpu className="w-3 h-3 text-[var(--accent-ink)] shrink-0" strokeWidth={1.5} />
+                  <span className="max-w-[130px] truncate font-medium">
+                    {activeModelDisplayLabel}
+                  </span>
+                  <ChevronDown
+                    className={`w-3 h-3 text-[var(--text-muted)] shrink-0 transition-transform duration-150 ${
+                      modelMenuOpen ? "rotate-180" : ""
+                    }`}
+                    strokeWidth={1.5}
+                  />
+                </button>
+              </Tooltip>
 
               {modelMenuOpen && (
-                <div
+                <PopoverSurface
                   id="ai-model-dropdown-menu"
-                  className="absolute right-0 top-full mt-1.5 w-60 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl py-1.5 z-50 text-slate-200"
+                  className="absolute right-0 top-full mt-1.5 w-60"
                 >
-                  <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
-                    {isKo ? "AI 모델 선택" : "Select AI Model"}
+                  <div className="px-3.5 py-1 flex items-center justify-between">
+                    <span className="text-[10px] font-medium text-[var(--text-muted)]">
+                      {isKo ? "AI 모델 선택" : "Select AI Model"}
+                    </span>
+                    <IconButton
+                      type="button"
+                      size="xs"
+                      onClick={() => void refreshLiveModels(true, aiConfig)}
+                      disabled={isLoadingModels}
+                      tooltip={isKo ? "모델 목록 새로고침" : "Refresh models"}
+                      aria-label={isKo ? "모델 목록 새로고침" : "Refresh models"}
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isLoadingModels ? "animate-spin" : ""}`} strokeWidth={1.5} />
+                    </IconButton>
                   </div>
-                  {AI_MODEL_OPTIONS.map((opt) => {
-                    const isSelected =
-                      opt.provider === aiConfig.provider &&
-                      (opt.provider !== "gemini-cloud" ||
-                        (aiConfig.modelName || "gemini-4-hydrogen") === opt.modelName);
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => handleModelOptionSelect(opt)}
-                        className={`w-full text-left px-3 py-2 flex items-center justify-between gap-2 text-xs transition cursor-pointer ${
-                          isSelected
-                            ? "bg-blue-600/15 text-white"
-                            : "hover:bg-white/[0.06] text-slate-300 hover:text-white"
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">
-                            {isKo ? opt.labelKo : opt.labelEn}
-                          </div>
-                          <div className="text-[10px] text-slate-400 truncate">
-                            {isKo ? opt.subKo : opt.subEn}
-                          </div>
-                        </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
-                      </button>
-                    );
-                  })}
 
-                  <div className="my-1 border-t border-white/[0.08]" />
-                  <button
-                    type="button"
+                  {isLoadingModels && liveModels.length === 0 ? (
+                    <div className="px-3.5 py-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)] shrink-0" />
+                      <span>{isKo ? "연결된 모델 조회 중..." : "Discovering live models..."}</span>
+                    </div>
+                  ) : liveModels.length > 0 ? (
+                    liveModels.map((m) => {
+                      const isSelected =
+                        m.provider === aiConfig.provider && m.modelName === aiConfig.modelName;
+                      return (
+                        <PopoverMenuItem
+                          key={m.id}
+                          active={isSelected}
+                          onClick={() => handleLiveModelSelect(m)}
+                          trailing={
+                            isSelected ? (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                            ) : undefined
+                          }
+                        >
+                          {m.label}
+                        </PopoverMenuItem>
+                      );
+                    })
+                  ) : (
+                    <PopoverSectionLabel className="py-2 text-xs font-normal">
+                      {isKo ? "연결된 실시간 모델 없음" : "No live models connected"}
+                    </PopoverSectionLabel>
+                  )}
+
+                  <PopoverMenuItem
+                    active={aiConfig.provider === "offline-rule"}
+                    onClick={handleOfflineRuleSelect}
+                    trailing={
+                      aiConfig.provider === "offline-rule" ? (
+                        <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                      ) : undefined
+                    }
+                  >
+                    {isKo ? "오프라인 규칙 엔진" : "Offline Rules"}
+                  </PopoverMenuItem>
+
+                  <PopoverDivider />
+                  <PopoverMenuItem
+                    icon={<Settings2 className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
                     onClick={() => {
                       setModelMenuOpen(false);
                       modalCtx.openModal("aiSettings");
                     }}
-                    className="w-full text-left px-3 py-1.5 hover:bg-white/[0.06] text-slate-300 hover:text-white flex items-center gap-2 text-[11px] transition cursor-pointer"
                   >
-                    <Settings2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span>{isKo ? "AI 엔진·헌법 상세 설정..." : "Engine & Constitution Settings..."}</span>
-                  </button>
-                </div>
+                    {isKo ? "AI 엔진·헌법 상세 설정..." : "Engine & Constitution Settings..."}
+                  </PopoverMenuItem>
+                </PopoverSurface>
               )}
             </div>
 
-            <button
+            <IconButton
               type="button"
-              onClick={() => {
-                setIsCompact((prev) => !prev);
-                focusInputSoon();
-              }}
-              className="p-1.5 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
-              title={isCompact ? (isKo ? "어조 옵션 펼치기" : "Show tone options") : isKo ? "창 접기" : "Collapse options"}
-              aria-label={isCompact ? (isKo ? "어조 옵션 펼치기" : "Expand") : isKo ? "창 접기" : "Minimize"}
-            >
-              {isCompact ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
-            </button>
-
-            <button
-              type="button"
+              size="xs"
               onClick={() => modalCtx.closeModal("aiPromptBar")}
               disabled={isProcessing}
-              className="p-1.5 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer disabled:opacity-40"
-              title={isKo ? "닫기" : "Close"}
+              tooltip={isKo ? "닫기" : "Close"}
+              shortcut="Esc"
               aria-label={isKo ? "닫기" : "Close"}
             >
-              <X className="w-4 h-4" />
-            </button>
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </IconButton>
           </div>
         </div>
 
-        {/* Live Selection Recognition Banner */}
-        {recognizedTarget && (
-          <div className="px-4 py-2 bg-blue-600/[0.08] border-b border-blue-500/25 flex items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
+        {/* Whisper-Thin Contextual Target / Progress Strip (Only rendered when active) */}
+        {isProcessing ? (
+          <div className="px-3.5 py-1.5 bg-[var(--accent-tint)]/75 border-b border-[var(--border-hairline)] flex items-center gap-2 text-[11.5px] font-medium text-[var(--accent-ink)]">
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)] shrink-0" />
+            <span className="truncate">{progressStep}</span>
+          </div>
+        ) : recognizedTarget ? (
+          <div className="px-3.5 py-1.5 bg-[var(--bg-subtle)]/70 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-1.5 min-w-0">
               {recognizedTarget.kind === "overlay-element" &&
               recognizedTarget.element.type === "image" &&
               recognizedTarget.element.content ? (
                 <img
                   src={recognizedTarget.element.content}
                   alt={isKo ? "선택된 이미지" : "Selected"}
-                  className="w-6 h-6 rounded object-cover border border-white/15 shrink-0"
+                  className="w-4 h-4 rounded object-cover border border-[var(--border-strong)] shrink-0"
                 />
               ) : (
-                <div className="w-6 h-6 rounded-md bg-blue-600/20 border border-blue-500/35 flex items-center justify-center shrink-0">
-                  {renderTargetIcon(recognizedTarget)}
-                </div>
+                renderTargetIcon(recognizedTarget)
               )}
-              <div className="min-w-0">
-                <div className="text-[11px] font-semibold text-blue-200 truncate">
-                  {recognizedTarget.label}
-                </div>
-                {recognizedTarget.preview && (
-                  <div className="text-[11px] text-slate-400 truncate max-w-[330px]">
+              <span className="font-medium text-[var(--accent-ink)] whitespace-nowrap shrink-0">
+                {recognizedTarget.shortLabel}
+              </span>
+              {recognizedTarget.preview && (
+                <>
+                  <span className="text-[var(--text-muted)]/60 shrink-0" aria-hidden="true">·</span>
+                  <span className="text-[var(--text-muted)] truncate">
                     {recognizedTarget.kind === "text-range"
                       ? `"${recognizedTarget.preview}"`
                       : recognizedTarget.preview}
-                  </div>
-                )}
-              </div>
+                  </span>
+                </>
+              )}
             </div>
 
-            <button
+            <IconButton
               type="button"
+              size="xs"
               onClick={handleClearSelection}
-              className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-white/[0.08] transition cursor-pointer shrink-0"
-              title={isKo ? "선택 인식 해제" : "Clear selection target"}
+              tooltip={isKo ? "선택 인식 해제" : "Clear selection target"}
               aria-label={isKo ? "선택 인식 해제" : "Clear selection target"}
             >
-              <X className="w-3.5 h-3.5" />
-            </button>
+              <X className="w-3 h-3" strokeWidth={1.5} />
+            </IconButton>
           </div>
-        )}
+        ) : null}
 
-        {/* Inline Progress Strip */}
-        {isProcessing && (
-          <div className="px-4 py-1.5 bg-blue-600/15 border-b border-blue-500/25 flex items-center space-x-2 text-xs text-blue-200">
-            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400 shrink-0" />
-            <span className="truncate">{progressStep}</span>
-          </div>
-        )}
-
-        {/* Prompt Input Form */}
-        <form
-          onSubmit={handleExecutePrompt}
-          className={`p-3.5 bg-[#090b0f] ${!isCompact ? "border-b border-white/[0.08]" : ""}`}
-        >
-          <div className="relative flex items-center">
-            {isProcessing ? (
-              <Loader2 className="absolute left-3.5 w-4 h-4 text-blue-400 animate-spin pointer-events-none" />
-            ) : (
-              <Wand2 className="absolute left-3.5 w-4 h-4 text-blue-400 pointer-events-none" />
-            )}
-            <input
+        {/* Seamless Flush Prompt Composer (Zero nested bordered boxes) */}
+        <form onSubmit={handleExecutePrompt} className="flex flex-col">
+          <div className="px-3.5 pt-3 pb-2.5">
+            <textarea
               ref={inputRef}
-              type="text"
+              rows={1}
               value={promptInput}
               onChange={(e) => setPromptInput(e.target.value)}
+              onKeyDown={handleTextareaKeyDown}
               readOnly={isProcessing}
               placeholder={placeholderText}
-              className={`w-full pl-10 pr-20 py-2.5 text-xs sm:text-sm bg-white/[0.04] border border-white/[0.1] focus:border-blue-500 rounded-xl text-white placeholder-slate-500 focus:outline-none transition font-sans ${
-                isProcessing ? "opacity-70 cursor-wait" : ""
+              className={`w-full max-h-[108px] overflow-y-auto resize-none bg-transparent border-0 p-0 text-[13px] leading-[1.5] text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/80 focus:outline-none font-sans ${
+                isProcessing ? "opacity-65 cursor-wait" : ""
               }`}
             />
 
-            <div className="absolute right-1.5 flex items-center space-x-1">
+            {attachedImage && (
+              <div className="mt-2 pt-2 border-t border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11.5px] text-[var(--text-secondary)]">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img
+                    src={attachedImage.previewUrl}
+                    alt={isKo ? "첨부 이미지" : "Attached"}
+                    className="w-6 h-6 object-cover rounded border border-[var(--border-strong)] shrink-0"
+                  />
+                  <span className="truncate font-medium">{attachedImage.name}</span>
+                  <span className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                    {attachedImage.sizeFormatted}
+                  </span>
+                </div>
+
+                <IconButton
+                  type="button"
+                  size="xs"
+                  onClick={() => setAttachedImage(null)}
+                  tooltip={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
+                  aria-label={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </IconButton>
+              </div>
+            )}
+          </div>
+
+          {/* Unified Compact Bottom Bar: Scope Segments (Left) + Icon Utilities & Send (Right) */}
+          <div className="px-2.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 rounded-b-2xl flex items-center justify-between gap-2">
+            {/* Compact Scope Segmented Tabs */}
+            <div className="flex items-center gap-0.5 min-w-0">
+              {recognizedTarget && (
+                <button
+                  type="button"
+                  onClick={() => setTargetScope("selected-target")}
+                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap max-w-[100px] truncate ${
+                    targetScope === "selected-target"
+                      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                  }`}
+                >
+                  {recognizedTarget.shortLabel}
+                </button>
+              )}
+
               <button
                 type="button"
+                onClick={() => setTargetScope("current-slide")}
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap tabular-nums ${
+                  targetScope === "current-slide"
+                    ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                }`}
+              >
+                {isKo ? `슬라이드 ${slideCtx.activeSlideIndex + 1}` : `Slide ${slideCtx.activeSlideIndex + 1}`}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setTargetScope("next-slide")}
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
+                  targetScope === "next-slide"
+                    ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                }`}
+              >
+                {isKo ? "새 슬라이드" : "Next Slide"}
+              </button>
+            </div>
+
+            {/* Right Icon Utility & Send Cluster */}
+            <div className="flex items-center gap-1 shrink-0">
+              <IconButton
+                type="button"
+                size="xs"
+                active={Boolean(attachedImage)}
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isProcessing}
-                className={`p-1.5 rounded-lg transition cursor-pointer flex items-center justify-center ${
-                  attachedImage
-                    ? "text-blue-300 bg-blue-600/20 border border-blue-500/40"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.08]"
-                }`}
-                title={isKo ? "이미지 첨부" : "Attach image"}
+                tooltip={isKo ? "이미지 첨부" : "Attach image"}
                 aria-label={isKo ? "이미지 첨부" : "Attach image"}
               >
-                <Paperclip className="w-4 h-4" />
-              </button>
+                <Paperclip className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
 
-              <button
-                type="submit"
-                disabled={(!promptInput.trim() && !attachedImage) || isProcessing}
-                className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition disabled:opacity-40 cursor-pointer flex items-center justify-center shrink-0"
-                title={isProcessing ? (isKo ? "적용 중..." : "Applying...") : isKo ? "실행 (Enter)" : "Run (Enter)"}
-                aria-label={isKo ? "프롬프트 실행" : "Run prompt"}
+              <IconButton
+                type="button"
+                size="xs"
+                onClick={handleInlineUndo}
+                disabled={isProcessing || !slideCtx.canUndo}
+                tooltip={isKo ? "되돌리기" : "Undo"}
+                shortcut="⌘Z"
+                aria-label={isKo ? "되돌리기" : "Undo"}
               >
-                {isProcessing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
+                <Undo2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
 
-          {attachedImage && (
-            <div className="mt-2.5 flex items-center justify-between text-xs text-slate-300">
-              <div className="flex items-center space-x-2.5 min-w-0">
-                <img
-                  src={attachedImage.previewUrl}
-                  alt={isKo ? "첨부 이미지" : "Attached"}
-                  className="w-8 h-8 object-cover rounded-lg border border-white/[0.12] shrink-0"
-                />
-                <span className="truncate">{attachedImage.name}</span>
-                <span className="text-[11px] font-mono text-blue-300 tabular-nums shrink-0">
-                  {attachedImage.sizeFormatted}
-                </span>
+              <IconButton
+                type="button"
+                size="xs"
+                onClick={handleInlineRetry}
+                disabled={isProcessing || !lastExecution}
+                tooltip={isKo ? "다시 실행" : "Retry"}
+                aria-label={isKo ? "다시 실행" : "Retry"}
+              >
+                <RotateCw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+
+              {/* Tone Popover Menu Trigger */}
+              <div className="relative" ref={toneMenuRef}>
+                <IconButton
+                  type="button"
+                  size="xs"
+                  hasDropdown
+                  active={toneMenuOpen || selectedTone !== "quiet-luxury"}
+                  onClick={() => {
+                    setToneMenuOpen((prev) => !prev);
+                    setModelMenuOpen(false);
+                  }}
+                  disabled={isProcessing}
+                  tooltip={
+                    isKo
+                      ? `어조 · ${activeToneObj.badge}`
+                      : `Tone · ${activeToneObj.labelEn}`
+                  }
+                  aria-label={isKo ? "어조 선택" : "Tone options"}
+                  aria-expanded={toneMenuOpen}
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+                </IconButton>
+
+                {toneMenuOpen && (
+                  <PopoverSurface className="absolute right-0 bottom-full mb-2 w-56">
+                    <PopoverSectionLabel>
+                      {isKo ? "문체·어조 프리셋" : "Tone Preset"}
+                    </PopoverSectionLabel>
+                    {TONE_PRESETS.map((t) => {
+                      const isActive = selectedTone === t.id;
+                      return (
+                        <PopoverMenuItem
+                          key={t.id}
+                          active={isActive}
+                          onClick={() => {
+                            handleToneSelect(t.id);
+                            setToneMenuOpen(false);
+                            focusInputSoon();
+                          }}
+                          trailing={
+                            isActive ? (
+                              <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                            ) : undefined
+                          }
+                        >
+                          {isKo ? t.labelKo : t.labelEn}
+                        </PopoverMenuItem>
+                      );
+                    })}
+                  </PopoverSurface>
+                )}
               </div>
 
-              <button
-                type="button"
-                onClick={() => setAttachedImage(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-300 transition cursor-pointer"
-                title={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
-                aria-label={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
+              <div className="w-px h-3.5 bg-[var(--border-hairline)] mx-0.5" aria-hidden="true" />
+
+              <Tooltip
+                label={isProcessing ? (isKo ? "적용 중..." : "Applying...") : isKo ? "실행" : "Run"}
+                shortcut="↵"
+                side="top"
               >
-                <Trash2 className="w-4 h-4" />
-              </button>
+                <button
+                  type="submit"
+                  disabled={(!promptInput.trim() && !attachedImage) || isProcessing}
+                  className="w-7 h-7 rounded-lg bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white transition disabled:opacity-35 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
+                  aria-label={isKo ? "프롬프트 실행" : "Run prompt"}
+                >
+                  {isProcessing ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <ArrowUp className="w-3.5 h-3.5" strokeWidth={2} />
+                  )}
+                </button>
+              </Tooltip>
             </div>
-          )}
-
-          {/* Scope Selector */}
-          <div className="flex flex-wrap items-center gap-1.5 mt-2.5 text-xs">
-            <span className="text-slate-400 text-[11px] mr-0.5">{isKo ? "적용 대상" : "Scope"}</span>
-
-            {recognizedTarget && (
-              <button
-                type="button"
-                onClick={() => setTargetScope("selected-target")}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer whitespace-nowrap border ${
-                  targetScope === "selected-target"
-                    ? "bg-blue-600/20 text-blue-200 border-blue-500/50"
-                    : "bg-white/[0.04] text-slate-400 hover:text-white border-transparent"
-                }`}
-              >
-                {isKo ? `선택: ${recognizedTarget.shortLabel}` : `Selected: ${recognizedTarget.shortLabel}`}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={() => setTargetScope("current-slide")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer whitespace-nowrap tabular-nums border ${
-                targetScope === "current-slide"
-                  ? "bg-blue-600/15 text-blue-200 border-blue-500/45"
-                  : "bg-white/[0.04] text-slate-400 hover:text-white border-transparent"
-              }`}
-            >
-              {isKo ? `현재 슬라이드 ${slideCtx.activeSlideIndex + 1}` : `Current Slide ${slideCtx.activeSlideIndex + 1}`}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTargetScope("next-slide")}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition cursor-pointer whitespace-nowrap border ${
-                targetScope === "next-slide"
-                  ? "bg-blue-600/15 text-blue-200 border-blue-500/45"
-                  : "bg-white/[0.04] text-slate-400 hover:text-white border-transparent"
-              }`}
-            >
-              {isKo ? "다음 슬라이드 생성" : "New Next Slide"}
-            </button>
           </div>
         </form>
-
-        {/* Optional Tone Panel when expanded */}
-        {!isCompact && (
-          <div className="p-3.5 bg-[#0e1118]">
-            <div className="text-[11px] font-medium text-slate-400 mb-2">
-              {isKo ? "어조 선택" : "Tone"}
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {TONE_PRESETS.map((t) => {
-                const isActive = selectedTone === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => handleToneSelect(t.id)}
-                    className={`p-2 rounded-xl border text-left transition cursor-pointer flex items-center justify-between ${
-                      isActive
-                        ? "bg-blue-600/15 border-blue-500/50 text-white"
-                        : "bg-[#090b0f] border-white/[0.08] hover:border-white/20 text-slate-300"
-                    }`}
-                  >
-                    <span className="text-xs font-medium truncate">
-                      {isKo ? t.labelKo : t.labelEn}
-                    </span>
-                    {isActive && <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Unified Icon-Only Bottom Action Bar (No small helper text) */}
-        <div className="px-3.5 py-2 bg-[#121620] border-t border-white/[0.08] rounded-b-2xl flex items-center justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={handleInlineUndo}
-            disabled={isProcessing || !slideCtx.canUndo}
-            className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-slate-200 disabled:opacity-35 disabled:pointer-events-none transition flex items-center justify-center cursor-pointer"
-            title={isKo ? "되돌리기" : "Undo"}
-            aria-label={isKo ? "되돌리기" : "Undo"}
-          >
-            <Undo2 className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleInlineRetry}
-            disabled={isProcessing || !lastExecution}
-            className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.1] text-slate-200 disabled:opacity-35 disabled:pointer-events-none transition flex items-center justify-center cursor-pointer"
-            title={isKo ? "다시 실행" : "Retry"}
-            aria-label={isKo ? "다시 실행" : "Retry"}
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setIsCompact((prev) => !prev);
-              focusInputSoon();
-            }}
-            disabled={isProcessing}
-            className={`p-1.5 rounded-lg border transition flex items-center justify-center cursor-pointer disabled:opacity-40 ${
-              !isCompact
-                ? "bg-blue-600/20 border-blue-500/50 text-blue-200"
-                : "bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-slate-200"
-            }`}
-            title={isKo ? "어조 옵션" : "Tone Options"}
-            aria-label={isKo ? "어조 옵션" : "Tone Options"}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
     </div>
   );

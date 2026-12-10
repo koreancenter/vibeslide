@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  X,
   Globe,
   Share2,
   Code,
@@ -12,6 +11,10 @@ import {
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
 import { generateSelfContainedHtmlBundle } from "../utils/webBundleGenerator";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalFooter, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { Input, Switch, TabBar, Textarea } from "./ui/FormControls";
 
 interface WebPublishModalProps {
   isOpen: boolean;
@@ -128,126 +131,105 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
     : "";
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      size="2xl"
+      height="xl"
+      ariaLabel={isKo ? "웹 게시 및 임베드" : "Publish to Web & Embed"}
     >
-      <div
-        className="relative w-full max-w-3xl bg-[#0e1118] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#121620]">
-          <h3 className="text-sm font-semibold text-white tracking-tight">
-            {isKo ? "웹 게시 및 임베드" : "Publish to Web & Embed"}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition cursor-pointer"
-            aria-label={isKo ? "닫기" : "Close"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <ModalHeader
+        icon={Globe}
+        title={isKo ? "웹 게시 및 임베드" : "Publish to Web & Embed"}
+        helpText={
+          isKo
+            ? "프레젠테이션의 웹 공유 URL과 반응형 iframe 임베드 코드를 즉시 생성하거나 오프라인에서 바로 열 수 있는 단일 HTML 번들로 다운로드합니다."
+            : "Generate a shareable web URL and responsive iframe embed code, or download a self-contained offline HTML bundle."
+        }
+        helpAriaLabel={isKo ? "도움말" : "Help"}
+        closeAriaLabel={isKo ? "닫기" : "Close"}
+        onClose={onClose}
+      />
 
         {/* Tab Bar */}
-        <div className="flex border-b border-white/[0.08] bg-[#090b0f] px-6 text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => setActiveTab("url")}
-            className={`py-3 px-4 border-b-2 flex items-center space-x-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "url"
-                ? "border-blue-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            <span>{isKo ? "공유 링크" : "Share Link"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("embed")}
-            className={`py-3 px-4 border-b-2 flex items-center space-x-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "embed"
-                ? "border-blue-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <Code className="w-3.5 h-3.5" />
-            <span>{isKo ? "임베드 코드" : "Embed Code"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("bundle")}
-            className={`py-3 px-4 border-b-2 flex items-center space-x-2 transition cursor-pointer whitespace-nowrap ${
-              activeTab === "bundle"
-                ? "border-blue-500 text-white"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{isKo ? "오프라인 HTML 번들" : "Offline HTML Bundle"}</span>
-          </button>
-        </div>
+        <TabBar
+          value={activeTab}
+          onChange={setActiveTab}
+          className="bg-[var(--bg-subtle)]"
+          tabs={[
+            {
+              value: "url",
+              label: isKo ? "공유 링크" : "Share Link",
+              icon: <Share2 className="w-3.5 h-3.5" />,
+            },
+            {
+              value: "embed",
+              label: isKo ? "임베드 코드" : "Embed Code",
+              icon: <Code className="w-3.5 h-3.5" />,
+            },
+            {
+              value: "bundle",
+              label: isKo ? "오프라인 HTML 번들" : "Offline HTML Bundle",
+              icon: <Download className="w-3.5 h-3.5" />,
+            },
+          ]}
+        />
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto space-y-5 flex-1 text-slate-300 text-xs">
+        <ModalBody className="space-y-5 text-[var(--text-secondary)]">
           {/* Flat Publish Status Strip */}
-          <div className="pb-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="pb-5 border-b border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {!publishedDeck ? (
               <>
-                <div>
-                  <div className="text-sm font-medium text-white tabular-nums">
-                    {isKo
-                      ? `${slides.length}장의 슬라이드 배포 준비 완료`
-                      : `${slides.length} slides ready to publish`}
-                  </div>
-                  <div className="text-xs text-slate-400 mt-0.5">
-                    {isKo
-                      ? "웹 공유 링크와 반응형 임베드 코드를 즉시 생성합니다."
-                      : "Generate a shareable web link and responsive iframe embed code."}
-                  </div>
+                <div className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
+                  {isKo
+                    ? `${slides.length}장의 슬라이드 배포 준비 완료`
+                    : `${slides.length} slides ready to publish`}
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="md"
                   onClick={handlePublish}
                   disabled={isPublishing}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold text-xs rounded-xl transition flex items-center space-x-1.5 shrink-0 cursor-pointer whitespace-nowrap"
-                >
-                  {isPublishing ? (
-                    <>
+                  icon={
+                    isPublishing ? (
                       <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                      <span>{isKo ? "배포 중..." : "Publishing..."}</span>
-                    </>
-                  ) : (
-                    <>
+                    ) : (
                       <Globe className="w-3.5 h-3.5" />
-                      <span>{isKo ? "웹에 게시" : "Publish to Web"}</span>
-                    </>
-                  )}
-                </button>
+                    )
+                  }
+                >
+                  {isPublishing
+                    ? isKo
+                      ? "배포 중..."
+                      : "Publishing..."
+                    : isKo
+                    ? "웹에 게시"
+                    : "Publish to Web"}
+                </Button>
               </>
             ) : (
               <>
                 <div>
-                  <div className="text-sm font-medium text-blue-300 font-mono">
+                  <div className="text-sm font-medium text-[var(--accent-ink)] font-mono">
                     {isKo ? `배포 완료 · ${publishedDeck.id}` : `Published · ${publishedDeck.id}`}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5 tabular-nums">
+                  <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
                     {isKo ? "최근 배포:" : "Last published:"}{" "}
                     {new Date(publishedDeck.publishedAt).toLocaleTimeString()}
                   </div>
                 </div>
-                <button
+                <Button
                   type="button"
+                  variant="subtle"
+                  size="md"
                   onClick={handlePublish}
                   disabled={isPublishing}
-                  className="px-3.5 py-2 bg-white/[0.06] hover:bg-white/10 border border-white/[0.1] text-slate-200 text-xs font-medium rounded-xl transition flex items-center space-x-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  icon={<RefreshCw className={`w-3.5 h-3.5 ${isPublishing ? "animate-spin" : ""}`} />}
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isPublishing ? "animate-spin" : ""}`} />
-                  <span>{isKo ? "최신 내용 재배포" : "Republish Updates"}</span>
-                </button>
+                  {isKo ? "최신 내용 재배포" : "Republish Updates"}
+                </Button>
               </>
             )}
           </div>
@@ -256,13 +238,16 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
           {activeTab === "url" && (
             <div className="space-y-4">
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300 block">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block">
                   {isKo ? "독립 실행 웹 링크" : "Standalone Share URL"}
                 </label>
                 <div className="flex items-center space-x-2">
-                  <input
+                  <Input
                     type="text"
+                    mono
                     readOnly
+                    wrapperClassName="flex-1"
+                    className="flex-1"
                     value={
                       publishedDeck
                         ? publishedDeck.shareUrl
@@ -270,23 +255,29 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                         ? "상단의 [웹에 게시] 버튼을 눌러 링크를 생성하세요."
                         : "Click Publish to Web above to generate a link."
                     }
-                    className="flex-1 bg-[#090b0f] border border-white/10 rounded-xl px-3.5 py-2.5 text-xs font-mono text-slate-200 focus:outline-none"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="md"
                     disabled={!publishedDeck}
                     onClick={() => publishedDeck && copyToClipboard(publishedDeck.shareUrl, "shareUrl")}
-                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap"
+                    icon={
+                      copiedField === "shareUrl" ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )
+                    }
                   >
-                    {copiedField === "shareUrl" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{isKo ? "복사" : "Copy"}</span>
-                  </button>
+                    {isKo ? "복사" : "Copy"}
+                  </Button>
                   {publishedDeck && (
                     <a
                       href={publishedDeck.shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2.5 bg-white/[0.06] hover:bg-white/10 text-white rounded-xl transition cursor-pointer flex items-center justify-center"
+                      className="p-2 bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] rounded-lg transition cursor-pointer flex items-center justify-center"
                       title={isKo ? "새 탭에서 열기" : "Open in new tab"}
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -297,10 +288,10 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
 
               {publishedDeck && (
                 <div className="space-y-2 pt-2">
-                  <div className="text-xs font-medium text-slate-300">
+                  <div className="text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "라이브 미리보기" : "Live Preview"}
                   </div>
-                  <div className="w-full aspect-video rounded-xl border border-white/10 overflow-hidden bg-black">
+                  <div className="w-full aspect-video rounded-xl border border-[var(--border-strong)] overflow-hidden bg-black">
                     <iframe
                       src={publishedDeck.embedUrl}
                       className="w-full h-full border-0"
@@ -318,56 +309,60 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="text-slate-400 block mb-1">{isKo ? "너비" : "Width"}</label>
-                  <input
+                  <label className="text-[var(--text-muted)] block mb-1">{isKo ? "너비" : "Width"}</label>
+                  <Input
                     type="text"
+                    mono
                     value={embedWidth}
                     onChange={(e) => setEmbedWidth(e.target.value)}
-                    className="w-full bg-[#090b0f] border border-white/10 focus:border-blue-500 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none"
                     placeholder={isKo ? "100% 또는 960px" : "100% or 960px"}
                   />
                 </div>
                 <div>
-                  <label className="text-slate-400 block mb-1">{isKo ? "높이" : "Height"}</label>
-                  <input
+                  <label className="text-[var(--text-muted)] block mb-1">{isKo ? "높이" : "Height"}</label>
+                  <Input
                     type="text"
+                    mono
                     value={embedHeight}
                     onChange={(e) => setEmbedHeight(e.target.value)}
-                    className="w-full bg-[#090b0f] border border-white/10 focus:border-blue-500 rounded-lg px-3 py-2 text-white font-mono text-xs focus:outline-none"
                     placeholder="540"
                   />
                 </div>
-                <div className="flex items-center space-x-2 pt-5">
-                  <input
-                    type="checkbox"
+                <div className="flex items-center pt-5">
+                  <Switch
                     id="fullscreen-check"
                     checked={allowFullscreen}
-                    onChange={(e) => setAllowFullscreen(e.target.checked)}
-                    className="rounded border-white/20 accent-blue-500 cursor-pointer"
+                    onChange={setAllowFullscreen}
+                    label={isKo ? "전체화면 허용" : "Allow Fullscreen"}
                   />
-                  <label htmlFor="fullscreen-check" className="text-slate-300 cursor-pointer">
-                    {isKo ? "전체화면 허용" : "Allow Fullscreen"}
-                  </label>
                 </div>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-medium text-slate-300">
+                  <label className="text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "반응형 임베드 HTML 코드" : "Responsive Embed HTML"}
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
+                    size="sm"
                     disabled={!publishedDeck}
                     onClick={() => publishedDeck && copyToClipboard(embedCode, "embedCode")}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap"
+                    icon={
+                      copiedField === "embedCode" ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )
+                    }
                   >
-                    {copiedField === "embedCode" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{isKo ? "코드 복사" : "Copy Code"}</span>
-                  </button>
+                    {isKo ? "코드 복사" : "Copy Code"}
+                  </Button>
                 </div>
-                <textarea
+                <Textarea
                   readOnly
+                  mono
                   rows={4}
                   value={
                     publishedDeck
@@ -376,9 +371,9 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                       ? "상단의 [웹에 게시] 버튼을 눌러 임베드 코드를 생성하세요."
                       : "Click Publish to Web above to generate embed code."
                   }
-                  className="w-full bg-[#090b0f] border border-white/10 rounded-xl p-3 text-xs font-mono text-slate-200 focus:outline-none resize-none"
+                  className="resize-none"
                 />
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[var(--text-muted)]">
                   {isKo
                     ? "노션, 컨플루언스, 사내 위키 및 포털에 이 코드를 붙여넣어 바로 재생할 수 있습니다."
                     : "Paste this iframe snippet into Notion, Confluence, or internal wikis."}
@@ -391,17 +386,17 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
           {activeTab === "bundle" && (
             <div className="space-y-4">
               <div>
-                <h4 className="text-sm font-medium text-white mb-1.5">
+                <h4 className="text-sm font-medium text-[var(--text-primary)] mb-1.5">
                   {isKo ? "단일 파일 오프라인 웹 번들" : "Self-Contained Offline HTML Bundle"}
                 </h4>
-                <p className="text-xs text-slate-400 leading-relaxed">
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                   {isKo
                     ? "외부 네트워크나 서버 없이 단일 HTML 파일만으로 16:9 프레젠테이션, 레이저 포인터, 단축키, 발표자 노트 기능을 모두 실행할 수 있습니다."
                     : "Run the full 16:9 presentation, laser pointer, shortcuts, and speaker notes offline in a single HTML file."}
                 </p>
               </div>
 
-              <ul className="list-disc list-inside space-y-1 text-slate-400 text-xs">
+              <ul className="list-disc list-inside space-y-1 text-[var(--text-secondary)] text-xs">
                 <li>
                   {isKo
                     ? "외부 스크립트 호출 없이 브라우저에서 독립 렌더링"
@@ -425,30 +420,25 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
               </ul>
 
               <div className="pt-1">
-                <button
+                <Button
                   type="button"
+                  variant="primary"
+                  size="lg"
                   onClick={handleDownloadOfflineBundle}
-                  className="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl transition flex items-center space-x-2 cursor-pointer whitespace-nowrap"
+                  icon={<Download className="w-4 h-4" />}
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{isKo ? "오프라인 HTML 파일 다운로드" : "Download Offline HTML"}</span>
-                </button>
+                  {isKo ? "오프라인 HTML 파일 다운로드" : "Download Offline HTML"}
+                </Button>
               </div>
             </div>
           )}
-        </div>
+        </ModalBody>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#121620] flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 bg-white/[0.06] hover:bg-white/10 text-slate-200 rounded-xl text-xs font-medium transition cursor-pointer"
-          >
+        <ModalFooter>
+          <Button type="button" variant="secondary" size="lg" onClick={onClose}>
             {isKo ? "닫기" : "Close"}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </ModalFooter>
+    </ModalShell>
   );
 };

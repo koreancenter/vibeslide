@@ -1,27 +1,88 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Serif+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
+/* Editorial Paper Light (Default) */
 :root {
-  --color-surface-base: #090b0f;
-  --color-surface-subtle: #0e1118;
-  --color-surface-card: #121620;
-  --color-surface-elevated: #161b28;
-  --color-border-subtle: rgba(255, 255, 255, 0.08);
-  --color-border-default: rgba(255, 255, 255, 0.1);
-  --color-border-focus: rgba(59, 130, 246, 0.6);
-  --color-accent-primary: #2563eb;
-  --color-accent-secondary: #60a5fa;
+  color-scheme: light;
+  --bg-canvas: #F7F5F0;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #EFECE6;
+  --bg-elevated: #FFFFFF;
+  --text-primary: #181715;
+  --text-secondary: #4A463F;
+  --text-muted: #6E6A63;
+  --border-hairline: rgba(24, 23, 21, 0.09);
+  --border-strong: rgba(24, 23, 21, 0.16);
+  --hover-surface: rgba(24, 23, 21, 0.045);
+  --accent-ink: #1E3A8A;
+  --accent-solid: #1E3A8A;
+  --accent-solid-hover: #172E6E;
+  --accent-tint: rgba(30, 58, 138, 0.08);
+  --focus-ring: rgba(30, 58, 138, 0.45);
+  --scroll-thumb: rgba(24, 23, 21, 0.16);
+  --scroll-thumb-hover: rgba(24, 23, 21, 0.34);
+
+  /* Legacy variable aliases for backward compatibility */
+  --color-surface-base: var(--bg-canvas);
+  --color-surface-subtle: var(--bg-subtle);
+  --color-surface-card: var(--bg-surface);
+  --color-surface-elevated: var(--bg-elevated);
+  --color-border-subtle: var(--border-hairline);
+  --color-border-default: var(--border-strong);
+  --color-border-focus: var(--focus-ring);
+  --color-accent-primary: var(--accent-solid);
+  --color-accent-secondary: var(--accent-ink);
 }
 
-/* Global Typography Foundation */
-body, html, input, select, textarea, button, .font-sans {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+/* Monochrome Dark Studio */
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #0D0E11;
+  --bg-surface: #15171C;
+  --bg-subtle: #1C1F26;
+  --bg-elevated: #1A1D24;
+  --text-primary: #F2F0EB;
+  --text-secondary: #C4C0B8;
+  --text-muted: #8F8B83;
+  --border-hairline: rgba(242, 240, 235, 0.09);
+  --border-strong: rgba(242, 240, 235, 0.17);
+  --hover-surface: rgba(242, 240, 235, 0.06);
+  --accent-ink: #60A5FA;
+  --accent-solid: #2563EB;
+  --accent-solid-hover: #3B82F6;
+  --accent-tint: rgba(59, 130, 246, 0.14);
+  --focus-ring: rgba(96, 165, 250, 0.55);
+  --scroll-thumb: rgba(242, 240, 235, 0.18);
+  --scroll-thumb-hover: rgba(242, 240, 235, 0.36);
+}
+
+/* Global Typography Foundation (No !important lock-in so editorial serif & brand kit fonts coexist) */
+html, body {
+  font-family: 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.dark html, .dark body {
+  letter-spacing: -0.005em;
+}
+
+.font-sans {
+  font-family: 'Plus Jakarta Sans', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Playfair Display', 'Noto Serif KR', Georgia, Cambria, "Times New Roman", serif;
+  letter-spacing: -0.02em;
 }
 
 code, pre, .font-mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 /* Accessible keyboard focus rings */
@@ -31,13 +92,13 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid rgba(59, 130, 246, 0.65);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
 
-/* Scoped Slide Brand Typography (overrides global .font-sans when Brand Kit or custom theme font is active) */
+/* Scoped Slide Brand Typography (overrides UI font inside 16:9 slide canvas) */
 .slide-brand-scope {
-  font-family: var(--slide-body-font, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+  font-family: var(--slide-body-font, 'Plus Jakarta Sans', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif) !important;
 }
 .slide-brand-scope p,
 .slide-brand-scope span,
@@ -61,10 +122,10 @@ textarea:focus-visible {
 .slide-brand-scope h1 *,
 .slide-brand-scope h2 *,
 .slide-brand-scope h3 * {
-  font-family: var(--slide-heading-font, var(--slide-body-font, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif)) !important;
+  font-family: var(--slide-heading-font, var(--slide-body-font, 'Plus Jakarta Sans', 'Pretendard Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)) !important;
 }
 
-/* Transform Lucide outline style icons to look exceptionally crisp and thin */
+/* Crisp thin line icons */
 svg.lucide, svg {
   stroke-width: 1.5px;
 }
@@ -72,14 +133,10 @@ svg.lucide, svg {
 @layer utilities {
   .custom-scrollbar {
     scroll-behavior: smooth;
-    background:
-      linear-gradient(var(--scroll-bg, #090b0f) 30%, rgba(9, 11, 15, 0)),
-      linear-gradient(rgba(9, 11, 15, 0), var(--scroll-bg, #090b0f) 70%) 0 100%,
-      radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)),
-      radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0)) 0 100%;
-    background-repeat: no-repeat;
-    background-size: 100% 24px, 100% 24px, 100% 8px, 100% 8px;
-    background-attachment: local, local, scroll, scroll;
+    scrollbar-gutter: stable;
+  }
+  .scroll-behavior-auto {
+    scroll-behavior: auto;
   }
   .custom-scrollbar::-webkit-scrollbar {
     width: 5px;
@@ -89,21 +146,28 @@ svg.lucide, svg {
     background: transparent;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.2);
+    background: var(--scroll-thumb);
     border-radius: 9999px;
     border: 1px solid transparent;
     background-clip: padding-box;
     transition: background 0.15s ease-in-out;
   }
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(148, 163, 184, 0.5);
+    background: var(--scroll-thumb-hover);
     background-clip: padding-box;
   }
 
-  .bg-canvas-grid {
-    background-color: #090b0f;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px);
-    background-size: 24px 24px;
+  /* Quiet Archival Stage Backdrop (replaces noisy blueprint dots) */
+  .bg-canvas-grid,
+  .bg-editorial-stage {
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.45) 0%, transparent 72%);
+  }
+
+  .dark .bg-canvas-grid,
+  .dark .bg-editorial-stage {
+    background-color: var(--bg-canvas);
+    background-image: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.025) 0%, transparent 72%);
   }
 }
 

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Bookmark, LayoutGrid, Plus, X } from "lucide-react";
+import React, { useState } from "react";
+import { Bookmark, LayoutGrid, Plus } from "lucide-react";
 import { SlideLayout } from "../types";
 import { useModalContext } from "../context/ModalContext";
 import { useSlideContext } from "../context/SlideContext";
@@ -8,6 +8,8 @@ import {
   renderLayoutMiniWireframe,
 } from "./editor/wireframeHelpers";
 import { TemplateLibrary } from "./TemplateLibrary";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalShell } from "./ui/ModalShell";
 
 export const AddSlideModal: React.FC = () => {
   const modalCtx = useModalContext();
@@ -17,53 +19,41 @@ export const AddSlideModal: React.FC = () => {
   const isKo = language === "ko";
   const [activeTab, setActiveTab] = useState<"layouts" | "templates">("layouts");
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        modalCtx.closeModal("addSlide");
-      }
-    };
-    window.addEventListener("keydown", handleEsc);
-    return () => window.removeEventListener("keydown", handleEsc);
-  }, [isOpen, modalCtx]);
-
-  if (!isOpen) return null;
-
   const handleInsertLayout = (layout: SlideLayout) => {
     handleAddSlide(layout);
     modalCtx.closeModal("addSlide");
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
-      onClick={() => modalCtx.closeModal("addSlide")}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={() => modalCtx.closeModal("addSlide")}
+      size="3xl"
+      height="lg"
+      ariaLabel={isKo ? "새 슬라이드 추가" : "Add New Slide"}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={isKo ? "새 슬라이드 추가" : "Add New Slide"}
-        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-4xl max-h-[86vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header + Tab Switcher */}
-        <div className="px-6 py-4 bg-[#121620] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-4 min-w-0">
-            <h2 className="text-base font-semibold text-white tracking-tight whitespace-nowrap">
-              {isKo ? "새 슬라이드 추가" : "Add New Slide"}
-            </h2>
-
-            <div className="flex items-center gap-1 p-1 bg-[#090b0f] border border-white/[0.08] rounded-lg">
+        {/* Standardized Header */}
+        <ModalHeader
+          icon={LayoutGrid}
+          title={isKo ? "새 슬라이드 추가" : "Add New Slide"}
+          helpText={
+            isKo
+              ? "새 슬라이드에 적용할 16:9 표준 레이아웃을 선택하거나 저장한 개인 템플릿을 바로 삽입할 수 있습니다."
+              : "Choose a preset 16:9 layout or insert one of your saved custom slide templates."
+          }
+          helpAriaLabel={isKo ? "도움말" : "Help"}
+          closeAriaLabel={isKo ? "새 슬라이드 추가 창 닫기" : "Close Add Slide Modal"}
+          onClose={() => modalCtx.closeModal("addSlide")}
+          actions={
+            <div className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] border border-[var(--border-hairline)] rounded-lg">
               <button
                 type="button"
                 id="tab-add-slide-layouts"
                 onClick={() => setActiveTab("layouts")}
-                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === "layouts"
-                    ? "bg-white/[0.1] text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -74,10 +64,10 @@ export const AddSlideModal: React.FC = () => {
                 type="button"
                 id="tab-add-slide-templates"
                 onClick={() => setActiveTab("templates")}
-                className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
+                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
                   activeTab === "templates"
-                    ? "bg-white/[0.1] text-white"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <Bookmark className="w-3.5 h-3.5" />
@@ -88,32 +78,18 @@ export const AddSlideModal: React.FC = () => {
                 </span>
               </button>
             </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => modalCtx.closeModal("addSlide")}
-            className="p-2 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
-            aria-label={isKo ? "새 슬라이드 추가 창 닫기" : "Close Add Slide Modal"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+          }
+        />
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
+        <ModalBody>
           {activeTab === "layouts" ? (
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-slate-400">
-                  {isKo
-                    ? "새 슬라이드에 적용할 기본 16:9 레이아웃 구조를 선택하세요."
-                    : "Select a preset 16:9 slide layout to insert into your deck."}
-                </p>
+              <div className="flex items-center justify-end">
                 <button
                   type="button"
                   onClick={() => handleInsertLayout("cards-3")}
-                  className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-xs font-medium text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{isKo ? "빠른 빈 슬라이드" : "Quick Blank Slide"}</span>
@@ -126,16 +102,16 @@ export const AddSlideModal: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => handleInsertLayout(opt.id)}
-                    className="text-left p-3 rounded-xl bg-[#121620] hover:bg-white/[0.05] border border-white/[0.08] hover:border-blue-500/45 transition cursor-pointer flex flex-col gap-2.5 group"
+                    className="text-left p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition cursor-pointer flex flex-col gap-3 group"
                   >
-                    <div className="w-full py-2 rounded-lg bg-[#090b0f] border border-white/[0.06] flex items-center justify-center group-hover:border-blue-500/30 transition">
+                    <div className="w-full py-2.5 flex items-center justify-center text-[var(--text-secondary)] group-hover:text-[var(--accent-ink)] transition">
                       {renderLayoutMiniWireframe(opt.id, true)}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-semibold text-slate-100 group-hover:text-blue-300 truncate">
+                    <div className="min-w-0 pt-2 border-t border-[var(--border-hairline)]">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-ink)] truncate transition">
                         {isKo ? opt.labelKo : opt.label}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate mt-0.5">
+                      <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                         {isKo ? opt.categoryKo : opt.category}
                       </div>
                     </div>
@@ -146,8 +122,7 @@ export const AddSlideModal: React.FC = () => {
           ) : (
             <TemplateLibrary onInserted={() => modalCtx.closeModal("addSlide")} />
           )}
-        </div>
-      </div>
-    </div>
+        </ModalBody>
+    </ModalShell>
   );
 };

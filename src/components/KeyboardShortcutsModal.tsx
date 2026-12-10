@@ -1,6 +1,10 @@
 import React, { useState } from "react";
-import { X, Search } from "lucide-react";
+import { Keyboard, Search } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalFooter, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { Input, TabBar } from "./ui/FormControls";
 
 interface ShortcutItem {
   keys: string[];
@@ -70,65 +74,57 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
   });
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn select-none"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      size="xl"
+      height="lg"
+      overlayClassName="select-none"
+      ariaLabel={isKo ? "키보드 단축키 안내" : "Keyboard Shortcuts"}
     >
-      <div
-        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh] text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 border-b border-white/[0.08] flex items-center justify-between bg-[#121620]">
-          <h2 className="text-sm font-semibold text-white tracking-tight">
-            {isKo ? "키보드 단축키 안내" : "Keyboard Shortcuts"}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
-            aria-label={isKo ? "닫기" : "Close"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          icon={Keyboard}
+          title={isKo ? "키보드 단축키 안내" : "Keyboard Shortcuts"}
+          helpText={
+            isKo
+              ? "발표·편집·캔버스 단축키를 검색하거나 카테고리별로 확인하세요. macOS 환경에서는 Ctrl 대신 Command 키를 사용할 수 있습니다."
+              : "Search or filter presentation, editing, and canvas shortcuts. On macOS, use Command instead of Ctrl."
+          }
+          helpAriaLabel={isKo ? "도움말" : "Help"}
+          closeAriaLabel={isKo ? "닫기" : "Close"}
+          onClose={onClose}
+        />
 
         {/* Filter bar & Search */}
-        <div className="px-6 py-3 bg-[#0e1118] border-b border-white/[0.08] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-          <div className="flex items-center space-x-1 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-            {CATEGORIES.map((cat) => (
-              <button
-                type="button"
-                key={cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer ${
-                  activeCategory === cat.id
-                    ? "bg-white/[0.1] text-white"
-                    : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
-                }`}
-              >
-                {isKo ? cat.labelKo : cat.labelEn}
-              </button>
-            ))}
-          </div>
+        <div className="px-6 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+          <TabBar
+            variant="pill"
+            value={activeCategory}
+            onChange={setActiveCategory}
+            className="pb-1 sm:pb-0 scrollbar-none"
+            tabs={CATEGORIES.map((cat) => ({
+              value: cat.id,
+              label: isKo ? cat.labelKo : cat.labelEn,
+            }))}
+          />
 
-          <div className="relative shrink-0 sm:w-52">
-            <Search className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isKo ? "단축키 또는 기능 검색..." : "Search shortcuts..."}
-              className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none"
-            />
-          </div>
+          <Input
+            uiSize="sm"
+            surface="canvas"
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={isKo ? "단축키 또는 기능 검색..." : "Search shortcuts..."}
+            leadingIcon={<Search className="w-3.5 h-3.5" />}
+            wrapperClassName="shrink-0 sm:w-52"
+          />
         </div>
 
         {/* Flat Shortcuts List */}
-        <div className="flex-1 overflow-y-auto px-6 py-3">
+        <ModalBody className="px-6 py-3" padded={false}>
           {filteredShortcuts.length === 0 ? (
-            <div className="py-12 text-center text-slate-400 space-y-2">
-              <p className="text-xs font-medium text-slate-300">
+            <div className="py-12 text-center text-[var(--text-muted)] space-y-2">
+              <p className="text-xs font-medium text-[var(--text-secondary)]">
                 {isKo ? "일치하는 단축키가 없습니다." : "No matching shortcuts found."}
               </p>
               <button
@@ -137,30 +133,30 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
                   setSearchQuery("");
                   setActiveCategory("all");
                 }}
-                className="text-blue-400 text-xs hover:underline cursor-pointer"
+                className="text-[var(--accent-ink)] text-xs hover:underline cursor-pointer"
               >
                 {isKo ? "전체 목록 보기" : "Show all shortcuts"}
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.06]">
+            <div className="divide-y divide-[var(--border-hairline)]">
               {filteredShortcuts.map((item, idx) => (
                 <div
                   key={idx}
                   className="py-3 flex items-center justify-between gap-4"
                 >
-                  <span className="text-xs text-slate-200">
+                  <span className="text-xs text-[var(--text-primary)]">
                     {isKo ? item.descriptionKo : item.descriptionEn}
                   </span>
 
                   <div className="flex items-center space-x-1 shrink-0">
                     {item.keys.map((k, ki) => (
                       <React.Fragment key={ki}>
-                        <kbd className="min-w-[24px] px-2 py-1 rounded-md bg-[#090b0f] border border-white/[0.12] text-[11px] font-mono font-semibold text-slate-200 text-center">
+                        <kbd className="min-w-[24px] px-2 py-1 rounded-md bg-[var(--bg-surface)] border border-[var(--border-strong)] text-[11px] font-mono font-semibold text-[var(--text-primary)] text-center shadow-2xs">
                           {k}
                         </kbd>
                         {ki < item.keys.length - 1 && (
-                          <span className="text-slate-500 text-xs">+</span>
+                          <span className="text-[var(--text-muted)] text-xs">+</span>
                         )}
                       </React.Fragment>
                     ))}
@@ -169,25 +165,13 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({
               ))}
             </div>
           )}
-        </div>
+        </ModalBody>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#121620] border-t border-white/[0.08] flex items-center justify-between text-xs text-slate-400">
-          <span className="text-[11px]">
-            {isKo
-              ? "맥 환경에서는 Ctrl 대신 Command 키를 사용할 수 있습니다."
-              : "Use Command instead of Ctrl on macOS."}
-          </span>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition cursor-pointer"
-          >
+        <ModalFooter>
+          <Button type="button" variant="primary" size="lg" onClick={onClose}>
             {isKo ? "닫기" : "Close"}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </ModalFooter>
+    </ModalShell>
   );
 };

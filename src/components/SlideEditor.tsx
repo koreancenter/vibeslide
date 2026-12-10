@@ -9,7 +9,8 @@ import {
   renderTemplateMiniWireframe,
 } from "./editor/wireframeHelpers";
 import { MarkdownPane } from "./editor/MarkdownPane";
-import { FileText } from "lucide-react";
+import { X } from "lucide-react";
+import { IconButton } from "./ui/Button";
 
 export type { LayoutOptionItem, TransitionOptionItem };
 export {
@@ -39,6 +40,7 @@ export interface SlideEditorProps {
   highlightedField?: string | null;
   onHighlightedFieldChange?: (field: string | null) => void;
   onHoverTransition?: (transition: SlideTransition | null) => void;
+  onCloseDrawer?: () => void;
 }
 
 export const SlideEditor: React.FC<SlideEditorProps> = ({
@@ -51,30 +53,43 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
   width,
   highlightedField,
   onHighlightedFieldChange,
+  onCloseDrawer,
 }) => {
   const isKo = language === "ko";
 
   return (
     <aside
-      className="h-full bg-[#090b0f] text-slate-300 border-r border-white/[0.08] flex flex-col shrink-0 overflow-hidden select-none font-sans"
-      style={{ width: width !== undefined ? `${width}px` : "384px" }}
+      aria-label={isKo ? "슬라이드 스크립트 드로어" : "Slide Script Drawer"}
+      className="h-full bg-[var(--bg-surface)] text-[var(--text-secondary)] border-r border-[var(--border-hairline)] flex flex-col shrink-0 overflow-hidden select-none font-sans transition-colors duration-150"
+      style={{ width: width !== undefined ? `${width}px` : "380px" }}
     >
-      {/* Sidebar Header */}
-      <div className="flex items-center justify-between bg-[#0e1118] border-b border-white/[0.08] px-3.5 h-9 shrink-0 select-none">
-        <div className="flex items-center space-x-2">
-          <FileText className="w-3.5 h-3.5 text-slate-400" />
-          <span className="text-xs font-semibold text-slate-200 tracking-tight">
-            {isKo ? "슬라이드 내용 편집" : "Content Editor"}
+      {/* Script Drawer Header */}
+      <div className="flex items-center justify-between px-4 h-11 border-b border-[var(--border-hairline)] shrink-0 select-none">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <span className="font-sans text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
+            {isKo ? "원고 스크립트" : "Script"}
+          </span>
+          <span
+            className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]"
+            title={isKo ? "현재 슬라이드 번호" : "Active Slide Index"}
+          >
+            {String(activeSlideIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
           </span>
         </div>
 
-        {/* Unboxed slide count indicator */}
-        <span
-          className="text-[11px] font-mono tabular-nums text-slate-400"
-          title={isKo ? "현재 슬라이드 번호" : "Active Slide Index"}
-        >
-          {activeSlideIndex + 1} / {slides.length}
-        </span>
+        {onCloseDrawer && (
+          <IconButton
+            type="button"
+            size="xs"
+            onClick={onCloseDrawer}
+            tooltip={isKo ? "드로어 접기" : "Collapse Drawer"}
+            shortcut="⌘\\"
+            tooltipSide="bottom"
+            aria-label={isKo ? "드로어 접기" : "Collapse Drawer"}
+          >
+            <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+          </IconButton>
+        )}
       </div>
 
       {/* Full-Height Content Editor */}

@@ -672,13 +672,22 @@ export const SlideProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const handleMoveSlide = useCallback(
     (fromIndex: number, toIndex: number) => {
-      if (toIndex < 0 || toIndex >= slides.length) return;
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        fromIndex >= slides.length ||
+        toIndex < 0 ||
+        toIndex >= slides.length
+      ) {
+        return;
+      }
       const next = [...slides];
       const [moved] = next.splice(fromIndex, 1);
       next.splice(toIndex, 0, moved);
+      const renumbered = next.map((s, idx) => ({ ...s, slideNumber: idx + 1 }));
       const isKo = language === "ko";
       setSlidesWithHistory(
-        next,
+        renumbered,
         isKo
           ? `슬라이드 순서 이동 (${fromIndex + 1} → ${toIndex + 1})`
           : `Move Slide (${fromIndex + 1} → ${toIndex + 1})`,

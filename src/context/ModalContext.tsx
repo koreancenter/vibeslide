@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
+import { LegalDocKey } from "../data/legalPolicies";
 
 export type ModalType =
   | "drive"
@@ -20,8 +21,8 @@ export type ModalType =
   | "brandKit"
   | "addSlide"
   | "auth"
-  | "themeSettings";
-
+  | "themeSettings"
+  | "legal";
 
 interface ModalContextType {
   openModal: (modal: ModalType) => void;
@@ -29,12 +30,15 @@ interface ModalContextType {
   toggleModal: (modal: ModalType) => void;
   isModalOpen: (modal: ModalType) => boolean;
   activeModals: Set<ModalType>;
+  legalDocTab: LegalDocKey;
+  openLegalDoc: (tab: LegalDocKey) => void;
 }
 
 const ModalContext = createContext<ModalContextType | undefined>(undefined);
 
 export const ModalProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeModals, setActiveModals] = useState<Set<ModalType>>(new Set());
+  const [legalDocTab, setLegalDocTab] = useState<LegalDocKey>("privacy");
 
   const openModal = useCallback((modal: ModalType) => {
     setActiveModals((prev) => new Set(prev).add(modal));
@@ -60,10 +64,25 @@ export const ModalProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   }, []);
 
+  const openLegalDoc = useCallback((tab: LegalDocKey) => {
+    setLegalDocTab(tab);
+    setActiveModals((prev) => new Set(prev).add("legal"));
+  }, []);
+
   const isModalOpen = useCallback((modal: ModalType) => activeModals.has(modal), [activeModals]);
 
   return (
-    <ModalContext.Provider value={{ openModal, closeModal, toggleModal, isModalOpen, activeModals }}>
+    <ModalContext.Provider
+      value={{
+        openModal,
+        closeModal,
+        toggleModal,
+        isModalOpen,
+        activeModals,
+        legalDocTab,
+        openLegalDoc,
+      }}
+    >
       {children}
     </ModalContext.Provider>
   );

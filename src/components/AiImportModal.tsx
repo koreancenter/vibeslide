@@ -1,7 +1,11 @@
 import React, { useState, useRef } from "react";
-import { X, Upload, ArrowRight, Loader2 } from "lucide-react";
+import { FileUp, Upload, ArrowRight, Loader2 } from "lucide-react";
 import { SlideData } from "../types";
 import { useSlideContext } from "../context/SlideContext";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalFooter, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { Textarea } from "./ui/FormControls";
 
 interface AiImportModalProps {
   isOpen: boolean;
@@ -84,92 +88,86 @@ export const AiImportModal: React.FC<AiImportModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      canClose={!isProcessing}
+      size="xl"
+      height="md"
+      ariaLabel={isKo ? "문서 가져오기 및 슬라이드 변환" : "Import Document & Generate Slides"}
     >
-      <div
-        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 bg-[#121620] border-b border-white/[0.08] flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-white tracking-tight">
-            {isKo ? "문서 가져오기 및 슬라이드 변환" : "Import Document & Generate Slides"}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 hover:bg-white/10 rounded-lg text-slate-400 hover:text-white transition cursor-pointer"
-            aria-label={isKo ? "닫기" : "Close"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <ModalHeader
+        icon={FileUp}
+        title={isKo ? "문서 가져오기 및 슬라이드 변환" : "Import Document & Generate Slides"}
+        helpText={
+          isKo
+            ? "발표 개요, 보고서 요약, 회의록 텍스트를 붙여넣거나 .txt, .md, .json, .csv 파일을 첨부하면 AI가 16:9 슬라이드 구조로 자동 변환합니다."
+            : "Paste outlines, reports, or meeting notes—or attach .txt, .md, .json, or .csv files—and AI will structure them into 16:9 slides."
+        }
+        helpAriaLabel={isKo ? "도움말" : "Help"}
+        closeAriaLabel={isKo ? "닫기" : "Close"}
+        closeDisabled={isProcessing}
+        onClose={onClose}
+      />
 
-        {/* Body */}
-        <div className="p-6 space-y-4 text-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-300">
-              {isKo ? "원본 텍스트 입력 또는 파일 첨부" : "Source text or document file"}
-            </span>
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileUpload}
-              accept=".txt,.md,.json,.csv"
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-xs text-slate-200 flex items-center space-x-1.5 transition cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5 text-blue-400" />
-              <span>{isKo ? "파일 선택 (.txt, .md)" : "Choose File (.txt, .md)"}</span>
-            </button>
-          </div>
-
-          <textarea
-            value={rawText}
-            onChange={(e) => setRawText(e.target.value)}
-            placeholder={
-              isKo
-                ? "기존 발표 개요, 보고서 요약, 회의록 텍스트를 붙여넣으세요..."
-                : "Paste presentation outlines, executive summaries, or meeting notes..."
-            }
-            rows={9}
-            className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-xl p-3.5 text-xs text-white placeholder-slate-500 focus:outline-none resize-none leading-relaxed"
+      <ModalBody className="space-y-4">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">
+            {isKo ? "원본 텍스트 입력 또는 파일 첨부" : "Source text or document file"}
+          </span>
+          <input
+            type="file"
+            ref={fileInputRef}
+            onChange={handleFileUpload}
+            accept=".txt,.md,.json,.csv"
+            className="hidden"
           />
-
-          {statusMsg && (
-            <div className="text-xs text-blue-300 flex items-center space-x-2">
-              {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-400 shrink-0" />}
-              <span>{statusMsg}</span>
-            </div>
-          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="md"
+            onClick={() => fileInputRef.current?.click()}
+            icon={<Upload className="w-3.5 h-3.5 text-[var(--accent-ink)]" />}
+          >
+            {isKo ? "파일 선택 (.txt, .md)" : "Choose File (.txt, .md)"}
+          </Button>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#121620] border-t border-white/[0.08] flex justify-end items-center space-x-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 rounded-lg text-slate-300 hover:bg-white/[0.08] text-xs font-medium transition cursor-pointer"
-          >
-            {isKo ? "취소" : "Cancel"}
-          </button>
-          <button
-            type="button"
-            onClick={handleProcessUpgrade}
-            disabled={isProcessing || !rawText.trim()}
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer"
-          >
-            <span>{isKo ? "슬라이드 생성" : "Generate Slides"}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-    </div>
+        <Textarea
+          value={rawText}
+          onChange={(e) => setRawText(e.target.value)}
+          placeholder={
+            isKo
+              ? "기존 발표 개요, 보고서 요약, 회의록 텍스트를 붙여넣으세요..."
+              : "Paste presentation outlines, executive summaries, or meeting notes..."
+          }
+          rows={9}
+          className="resize-none"
+        />
+
+        {statusMsg && (
+          <div className="text-xs text-[var(--accent-ink)] flex items-center space-x-2">
+            {isProcessing && <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)] shrink-0" />}
+            <span>{statusMsg}</span>
+          </div>
+        )}
+      </ModalBody>
+
+      <ModalFooter>
+        <Button type="button" variant="ghost" size="lg" onClick={onClose} disabled={isProcessing}>
+          {isKo ? "취소" : "Cancel"}
+        </Button>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          onClick={handleProcessUpgrade}
+          disabled={isProcessing || !rawText.trim()}
+        >
+          <span>{isKo ? "슬라이드 생성" : "Generate Slides"}</span>
+          <ArrowRight className="w-3.5 h-3.5 inline ml-1" />
+        </Button>
+      </ModalFooter>
+    </ModalShell>
   );
 };

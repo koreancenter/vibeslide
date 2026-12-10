@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { SlideProvider, useSlideContext } from "./context/SlideContext";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuthContext } from "./context/AuthContext";
 import { CollabProvider } from "./context/CollabContext";
 import { ModalProvider, useModalContext } from "./context/ModalContext";
 import { Navbar } from "./components/Navbar";
@@ -11,17 +11,24 @@ import { CanvasInsertBar } from "./components/canvas/CanvasInsertBar";
 import { AnimationTimeline } from "./components/AnimationTimeline";
 import { ModalContainer } from "./components/ModalContainer";
 import { PresenterView } from "./components/PresenterView";
+import { WelcomeScreen } from "./components/WelcomeScreen";
 import { useResizableSidebar } from "./utils/useResizableSidebar";
+import { useUiTheme } from "./utils/uiTheme";
 import {
   RefreshCw,
   Sparkles,
   Check,
   X,
 } from "lucide-react";
+import { Z_LAYERS } from "./utils/zLayers";
+import { Button, IconButton } from "./components/ui/Button";
 
-function AppWorkspace() {
+const SCRIPT_DRAWER_STORAGE_KEY = "ai_slide_script_drawer_open_v1";
+
+function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
   const slideCtx = useSlideContext();
   const modalCtx = useModalContext();
+  useUiTheme();
 
   const {
     slides,
@@ -46,9 +53,7 @@ function AppWorkspace() {
     hoverTransition,
     setHoverTransition,
     canvasZoom,
-    setCanvasZoom,
     isAutoFit,
-    setIsAutoFit,
     recalculateAutoFit,
     viewportContainerRef,
     toastMessage,
@@ -62,7 +67,29 @@ function AppWorkspace() {
     redo,
   } = slideCtx;
 
-  const [showLeftPanel, setShowLeftPanel] = useState<boolean>(true);
+  const [showLeftPanel, setShowLeftPanel] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const saved = localStorage.getItem(SCRIPT_DRAWER_STORAGE_KEY);
+      if (saved === "true") return true;
+      if (saved === "false") return false;
+    } catch {
+      // Ignore storage error
+    }
+    return false;
+  });
+
+  const handleToggleLeftPanel = () => {
+    setShowLeftPanel((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SCRIPT_DRAWER_STORAGE_KEY, String(next));
+      } catch {
+        // Ignore storage error
+      }
+      return next;
+    });
+  };
 
   // Resizable sidebar hook
   const {
@@ -177,6 +204,11 @@ function AppWorkspace() {
       const isModifierPressed = isMac ? e.metaKey : e.ctrlKey;
 
       if (isModifierPressed) {
+        if (e.key === "\\") {
+          e.preventDefault();
+          handleToggleLeftPanel();
+          return;
+        }
         if (e.key.toLowerCase() === "k") {
           e.preventDefault();
           modalCtx.toggleModal("aiPromptBar");
@@ -237,18 +269,19 @@ function AppWorkspace() {
   }, [modalCtx, undo, redo, triggerToast, isKo]);
 
   return (
-    <div className="w-screen h-screen flex flex-col bg-[#090b0f] text-slate-100 overflow-hidden font-sans select-none relative">
-      {/* Top Navigation Bar */}
+    <div className="w-screen h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] overflow-hidden font-sans select-none relative transition-colors duration-150">
+      {/* Unified Single Top Bar */}
       <div className="no-print">
         <Navbar
           showLeftPanel={showLeftPanel}
-          onToggleLeftPanel={() => setShowLeftPanel((v) => !v)}
+          onToggleLeftPanel={handleToggleLeftPanel}
+          onShowWelcome={onShowWelcome}
         />
       </div>
 
-      {/* Main 2-Pane Workspace */}
-      <div className="flex-1 flex overflow-hidden relative no-print bg-[#090b0f]">
-        {/* Left Slide Editor & Navigator Sidebar */}
+      {/* Main Canvas-First Workspace with Collapsible Script Drawer */}
+      <div className="flex-1 flex overflow-hidden relative no-print bg-[var(--bg-canvas)]">
+        {/* Collapsible Script Drawer */}
         {showLeftPanel && activeSlide && (
           <SlideEditor
             slide={activeSlide}
@@ -284,16 +317,17 @@ function AppWorkspace() {
             highlightedField={highlightedField}
             onHighlightedFieldChange={setHighlightedField}
             onHoverTransition={setHoverTransition}
+            onCloseDrawer={handleToggleLeftPanel}
           />
         )}
 
-        {/* Resizer Splitter */}
+        {/* Hairline Resizer Splitter */}
         {showLeftPanel && activeSlide && (
           <div
             onMouseDown={handleLeftResizeStart}
             onDoubleClick={handleResetSidebarWidths}
-            className={`w-1.5 hover:w-2 -ml-1 z-30 cursor-col-resize select-none flex items-center justify-center group relative transition-colors ${
-              isDraggingLeft ? "bg-blue-600" : "bg-transparent hover:bg-blue-500/40"
+            className={`w-1 hover:w-1.5 -ml-0.5 ${Z_LAYERS.floating} cursor-col-resize select-none flex items-center justify-center group relative transition-colors ${
+              isDraggingLeft ? "bg-[var(--accent-solid)]" : "bg-transparent hover:bg-[var(--accent-tint)]"
             }`}
             title={
               isKo
@@ -305,65 +339,77 @@ function AppWorkspace() {
               className={`w-0.5 rounded-full transition-all ${
                 isDraggingLeft
                   ? "bg-white h-12"
-                  : "bg-white/20 group-hover:bg-blue-400 group-hover:h-8 h-4"
+                  : "bg-[var(--border-strong)] group-hover:bg-[var(--accent-ink)] group-hover:h-8 h-4"
               }`}
             />
           </div>
         )}
 
         {/* Center 16:9 Interactive Slide Viewport */}
-        <main className="flex-1 bg-[#090b0f] flex flex-col overflow-hidden relative border-l border-white/[0.08]">
-          {/* Free-Form Canvas Object Insert Toolbar */}
-          <CanvasInsertBar />
-
+        <main className="flex-1 bg-[var(--bg-canvas)] flex flex-col overflow-hidden relative">
           <div
             ref={viewportContainerRef}
             id="viewport-container"
-            className="flex-1 overflow-auto flex items-center justify-center p-3 sm:p-6 relative bg-canvas-grid"
+            className="flex-1 overflow-auto flex flex-col items-center justify-center px-4 pt-5 pb-16 sm:px-10 sm:pt-7 sm:pb-16 relative bg-editorial-stage"
           >
             {/* Live Theme Preview Banner */}
             {previewTheme && (
-              <div className="absolute top-3 left-1/2 transform -translate-x-1/2 z-30 pointer-events-none animate-fadeIn">
-                <div className="px-3 py-1 rounded-md bg-[#121620] border border-blue-500/40 shadow-xl flex items-center space-x-2 text-xs text-white">
+              <div className={`absolute top-3 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floating} pointer-events-none animate-fadeIn`}>
+                <div className="px-3 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-md flex items-center space-x-2 text-xs text-[var(--text-primary)]">
                   <span
-                    className="w-2.5 h-2.5 rounded-sm border border-white/40"
+                    className="w-2.5 h-2.5 rounded-sm border border-[var(--border-strong)]"
                     style={{ backgroundColor: previewTheme.accentColor }}
                   />
                   <span>
                     {isKo ? "테마 미리보기:" : "Theme Preview:"}{" "}
-                    <strong className="text-blue-300">{previewTheme.name}</strong>
+                    <strong className="font-semibold text-[var(--accent-ink)]">
+                      {previewTheme.name.replace(/\s*\(.*?\)\s*$/, "")}
+                    </strong>
                   </span>
                 </div>
               </div>
             )}
 
+            {/* 16:9 Slide Stage Frame */}
             <div
-              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)] rounded-xl overflow-hidden ring-1 ring-white/[0.08] flex items-center justify-center bg-black antialiased"
+              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative rounded-xl overflow-hidden shadow-[0_20px_50px_-14px_rgba(24,23,21,0.18)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] ring-1 ring-[var(--border-hairline)] flex items-center justify-center bg-black antialiased"
               style={{
                 transform: `scale(${canvasZoom / 100})`,
                 transformOrigin: "center center",
-                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontFamily: "'Plus Jakarta Sans', 'Pretendard Variable', sans-serif",
                 WebkitFontSmoothing: "antialiased",
                 MozOsxFontSmoothing: "grayscale",
               }}
             >
               {activeSlide && (
                 <SlideCanvas
-                  slide={
-                    slideCtx.previewBuildInStep !== undefined &&
-                    activeSlide.buildInConfig?.enabled === false
+                  slide={(() => {
+                    const baseSlide =
+                      slideCtx.previewBuildInStep !== undefined &&
+                      activeSlide.buildInConfig?.enabled === false
+                        ? {
+                            ...activeSlide,
+                            buildInConfig: {
+                              animation: "slide-up" as const,
+                              staggerDelay: 0.2,
+                              sequenceMode: "click" as const,
+                              ...activeSlide.buildInConfig,
+                              enabled: true,
+                            },
+                          }
+                        : activeSlide;
+                    return previewTheme
                       ? {
-                          ...activeSlide,
-                          buildInConfig: {
-                            animation: "slide-up",
-                            staggerDelay: 0.2,
-                            sequenceMode: "click",
-                            ...activeSlide.buildInConfig,
-                            enabled: true,
-                          },
+                          ...baseSlide,
+                          themeOverride: undefined,
+                          customBg: undefined,
+                          customAccentColor: undefined,
+                          customAccentSecondary: undefined,
+                          customBadgeBg: undefined,
+                          customBadgeText: undefined,
                         }
-                      : activeSlide
-                  }
+                      : baseSlide;
+                  })()}
                   language={language}
                   theme={displayedTheme}
                   totalSlides={slides.length}
@@ -399,10 +445,13 @@ function AppWorkspace() {
             </div>
           </div>
 
+          {/* Floating Editorial Object Insert & Layout Rail */}
+          <CanvasInsertBar />
+
           {/* Collapsible Animation Timeline Studio Drawer */}
           <AnimationTimeline />
 
-          {/* Bottom Horizontal Slide Management Dock */}
+          {/* Minimal Bottom Slide Strip Dock */}
           <SlideHorizontalDock
             slides={slides}
             activeSlideIndex={activeSlideIndex}
@@ -421,12 +470,12 @@ function AppWorkspace() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none"
+          className={`fixed bottom-32 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-4 py-2 rounded-lg bg-[#121620] border border-blue-500/40 shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-3">
-            <div className="w-3.5 h-3.5 rounded-full border-2 border-blue-400 border-t-transparent animate-spin shrink-0" />
+          <div className="px-4 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl text-xs font-medium text-[var(--text-primary)] flex items-center space-x-3">
+            <div className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent-ink)] border-t-transparent animate-spin shrink-0" />
             <span className="whitespace-nowrap">{slideCtx.pptxExportProgress.message}</span>
-            <span className="text-[11px] font-mono tabular-nums text-blue-300 shrink-0">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--accent-ink)] shrink-0">
               {slideCtx.pptxExportProgress.current}/{slideCtx.pptxExportProgress.total}
             </span>
           </div>
@@ -435,30 +484,33 @@ function AppWorkspace() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-28 left-1/2 transform -translate-x-1/2 z-50 animate-fadeIn pointer-events-none"
+          className={`fixed bottom-32 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-3.5 py-1.5 rounded-lg bg-[#121620] border border-white/[0.1] shadow-2xl text-xs font-medium text-slate-100 flex items-center space-x-2">
+          <div className="px-3.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-lg text-xs font-medium text-[var(--text-primary)] flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         </div>
       ) : null}
 
-      {/* Floating Pending Drive Update Banner (Prompt Mode) */}
+      {/* Floating Pending Drive Update Banner */}
       {pendingDriveUpdate && (
-        <div className="fixed top-14 left-1/2 transform -translate-x-1/2 z-50 animate-slideDown max-w-lg w-full px-4">
-          <div className="bg-[#121620] border border-white/[0.12] shadow-2xl rounded-xl p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+        <div className={`fixed top-14 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-lg w-full px-4`}>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl rounded-xl p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
             <div className="min-w-0">
-              <div className="font-semibold text-white">
+              <div className="font-semibold text-[var(--text-primary)]">
                 {isKo ? "Google Drive 동기화 알림" : "Google Drive Update"}
               </div>
-              <div className="text-slate-400 mt-0.5 truncate">
+              <div className="text-[var(--text-muted)] mt-0.5 truncate">
                 {isKo
                   ? `"${pendingDriveUpdate.fileName}"에 원격 수정사항이 감지되었습니다.`
                   : `Remote changes detected in "${pendingDriveUpdate.fileName}".`}
               </div>
             </div>
             <div className="flex items-center space-x-2 ml-3 shrink-0">
-              <button
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<RefreshCw className="w-3.5 h-3.5" />}
                 onClick={() => {
                   setSlidesWithHistory(
                     pendingDriveUpdate.slides,
@@ -481,17 +533,16 @@ function AppWorkspace() {
                       : `Applied updates from "${pendingDriveUpdate.fileName}".`
                   );
                 }}
-                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center space-x-1.5 cursor-pointer whitespace-nowrap"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>{isKo ? "지금 반영하기" : "Apply Now"}</span>
-              </button>
-              <button
+                {isKo ? "지금 반영하기" : "Apply Now"}
+              </Button>
+              <Button
+                variant="subtle"
+                size="sm"
                 onClick={() => setPendingDriveUpdate(null)}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-slate-300 transition text-xs cursor-pointer whitespace-nowrap"
               >
                 {isKo ? "닫기" : "Dismiss"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -499,20 +550,21 @@ function AppWorkspace() {
 
       {/* Floating Intranet RAG Auto-Pilot Diff & Recommendation Banner */}
       {slideCtx.showRagBanner && slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
-        <div className="fixed top-12 left-1/2 transform -translate-x-1/2 z-50 animate-slideDown max-w-2xl w-full px-4 select-none">
-          <div className="bg-[#121620]/95 border border-white/[0.12] shadow-2xl rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs backdrop-blur-md">
+        <div className={`fixed top-14 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-2xl w-full px-4 select-none`}>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs backdrop-blur-md">
             <div className="flex items-center space-x-3 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/35 flex items-center justify-center text-blue-400 shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[var(--accent-tint)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-white tracking-tight">
+                  <span className="font-semibold text-[var(--text-primary)] tracking-tight">
                     {isKo
                       ? "최신 참조 문서 수치 변경이 감지되었습니다."
                       : "Latest source document data detected."}
                   </span>
-                  <span className="text-blue-300 font-medium tabular-nums">
+                  <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+                  <span className="text-[var(--accent-ink)] font-medium tabular-nums">
                     {isKo
                       ? `${
                           new Set(
@@ -527,7 +579,7 @@ function AppWorkspace() {
                   </span>
                 </div>
                 {slideCtx.ragSourceDocumentTitle && (
-                  <div className="text-slate-400 text-[11px] truncate max-w-md mt-0.5">
+                  <div className="text-[var(--text-muted)] text-[11px] truncate max-w-md mt-0.5">
                     {isKo ? "출처:" : "Source:"} {slideCtx.ragSourceDocumentTitle}
                   </div>
                 )}
@@ -535,37 +587,37 @@ function AppWorkspace() {
             </div>
 
             <div className="flex items-center space-x-2 shrink-0 self-end sm:self-center">
-              <button
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => modalCtx.openModal("ragDiffReview")}
-                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold transition flex items-center space-x-1 cursor-pointer text-xs whitespace-nowrap"
               >
-                <span>{isKo ? "검토 및 적용" : "Review & Apply"}</span>
-              </button>
+                {isKo ? "검토 및 적용" : "Review & Apply"}
+              </Button>
 
-              <button
+              <Button
+                variant="subtle"
+                size="sm"
+                icon={<Check className="w-3.5 h-3.5 text-[var(--text-secondary)]" />}
                 onClick={() => slideCtx.applyAllRagPatches()}
-                className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-slate-200 font-medium transition flex items-center space-x-1.5 cursor-pointer text-xs whitespace-nowrap"
                 title={
                   isKo
                     ? "실행 취소가 지원되는 원클릭 일괄 업데이트"
                     : "Single-click batch update all fields with full Undo support"
                 }
               >
-                <Check className="w-3.5 h-3.5 text-slate-300" />
-                <span>
-                  {isKo ? "전체 적용" : "Apply All"} (
-                  {slideCtx.ragSuggestions.filter((s) => !s.applied).length})
-                </span>
-              </button>
+                {isKo ? "전체 적용" : "Apply All"} (
+                {slideCtx.ragSuggestions.filter((s) => !s.applied).length})
+              </Button>
 
-              <button
+              <IconButton
+                size="xs"
                 onClick={() => slideCtx.dismissRagBanner()}
-                className="p-1 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white transition cursor-pointer"
                 title={isKo ? "닫기" : "Dismiss"}
                 aria-label={isKo ? "배너 닫기" : "Dismiss banner"}
               >
                 <X className="w-3.5 h-3.5" />
-              </button>
+              </IconButton>
             </div>
           </div>
         </div>
@@ -579,12 +631,13 @@ function AppWorkspace() {
 
 function StandalonePresenterWindow() {
   const { slides, displayedTheme, language, activeSlideIndex } = useSlideContext();
+  useUiTheme();
   const params =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const sessionId = params?.get("session") || "default";
 
   return (
-    <div className="w-screen h-screen overflow-hidden bg-[#090b0f]">
+    <div className="w-screen h-screen overflow-hidden bg-[var(--bg-canvas)]">
       <PresenterView
         slides={slides}
         theme={displayedTheme}
@@ -597,6 +650,38 @@ function StandalonePresenterWindow() {
   );
 }
 
+function AppEntryGate() {
+  const auth = useAuthContext();
+  useUiTheme();
+  const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("slideIndex") || params.has("theme")) {
+      return false;
+    }
+    return true;
+  });
+
+  const prevAuthRef = useRef<boolean>(auth.isAuthenticated);
+  useEffect(() => {
+    if (!prevAuthRef.current && auth.isAuthenticated) {
+      setShowWelcome(false);
+    }
+    prevAuthRef.current = auth.isAuthenticated;
+  }, [auth.isAuthenticated]);
+
+  if (showWelcome) {
+    return (
+      <>
+        <WelcomeScreen onEnterGuestMode={() => setShowWelcome(false)} />
+        <ModalContainer />
+      </>
+    );
+  }
+
+  return <AppWorkspace onShowWelcome={() => setShowWelcome(true)} />;
+}
+
 export default function App() {
   const isPresenterWindow =
     typeof window !== "undefined" &&
@@ -607,7 +692,7 @@ export default function App() {
       <SlideProvider>
         <CollabProvider>
           <ModalProvider>
-            {isPresenterWindow ? <StandalonePresenterWindow /> : <AppWorkspace />}
+            {isPresenterWindow ? <StandalonePresenterWindow /> : <AppEntryGate />}
           </ModalProvider>
         </CollabProvider>
       </SlideProvider>

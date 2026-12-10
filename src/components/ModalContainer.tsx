@@ -64,8 +64,8 @@ const SaveSlideTemplateModal = React.lazy(() =>
 const AuthModal = React.lazy(() =>
   import("./AuthModal").then((m) => ({ default: m.AuthModal }))
 );
-const ThemeSettingsModal = React.lazy(() =>
-  import("./ThemeSettingsModal").then((m) => ({ default: m.ThemeSettingsModal }))
+const LegalPolicyModal = React.lazy(() =>
+  import("./LegalPolicyModal").then((m) => ({ default: m.LegalPolicyModal }))
 );
 
 export const ModalContainer: React.FC = () => {
@@ -296,8 +296,8 @@ export const ModalContainer: React.FC = () => {
       {/* Modal: Local Account Registration, Login & Profile */}
       {isModalOpen("auth") && <AuthModal />}
 
-      {/* Modal: Theme Settings (Korean Four Seasons & Black & White) */}
-      {isModalOpen("themeSettings") && <ThemeSettingsModal />}
+      {/* Modal: Legal Policies & Open Source Licenses */}
+      {isModalOpen("legal") && <LegalPolicyModal />}
 
       {/* Hidden Print View for 16:9 PDF Export */}
       <PrintView slides={slides} language={language} theme={currentTheme} />

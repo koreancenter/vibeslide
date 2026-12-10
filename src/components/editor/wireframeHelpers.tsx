@@ -254,7 +254,7 @@ export const renderLayoutMiniWireframe = (layoutId: SlideLayout, large = false) 
 };
 
 export const renderTemplateMiniWireframe = (tmplId: string) => {
-  const sizeClass = "w-14 h-10 p-1.5 border border-current/35 rounded-md shrink-0 opacity-100 shadow-sm transition-all duration-200 bg-[#161618]";
+  const sizeClass = "w-14 h-10 p-1.5 border border-current/35 rounded-md shrink-0 opacity-100 shadow-sm transition-all duration-200 bg-[var(--bg-subtle)]";
   
   switch (tmplId) {
     case "project-proposal":

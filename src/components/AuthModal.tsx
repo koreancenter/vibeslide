@@ -12,12 +12,15 @@ import {
   Trash2,
   User,
   UserPlus,
-  X,
 } from "lucide-react";
 import { useAuthContext } from "../context/AuthContext";
 import { useModalContext } from "../context/ModalContext";
 import { useSlideContext } from "../context/SlideContext";
 import { PRESENTATION_THEMES } from "../data/themes";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { Input, SegmentedControl, Select } from "./ui/FormControls";
 
 export const AuthModal: React.FC = () => {
   const modalCtx = useModalContext();
@@ -71,20 +74,6 @@ export const AuthModal: React.FC = () => {
       setEditPreferredThemeId(user.preferredThemeId || currentTheme.id);
     }
   }, [isOpen, user, currentTheme.id, clearAuthError]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        modalCtx.closeModal("auth");
-      }
-    };
-    window.addEventListener("keydown", onEsc);
-    return () => window.removeEventListener("keydown", onEsc);
-  }, [isOpen, modalCtx]);
-
-  if (!isOpen) return null;
 
   const activeMode = isAuthenticated ? "account" : authModalMode === "register" ? "register" : "login";
   const displayError = localValidationError || authError;
@@ -221,89 +210,84 @@ export const AuthModal: React.FC = () => {
       : "Sign In";
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn"
-      onClick={() => modalCtx.closeModal("auth")}
+    <ModalShell
+      isOpen={isOpen}
+      onClose={() => modalCtx.closeModal("auth")}
+      size="md"
+      height="lg"
+      ariaLabel={modalTitle}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={modalTitle}
-        className="bg-[#0e1118] border border-white/[0.1] rounded-2xl w-full max-w-lg max-h-[88vh] shadow-2xl overflow-hidden flex flex-col text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="px-6 py-4 bg-[#121620] border-b border-white/[0.08] flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {activeMode === "account" ? (
-              <User className="w-4 h-4 text-slate-300 shrink-0" />
-            ) : activeMode === "register" ? (
-              <UserPlus className="w-4 h-4 text-slate-300 shrink-0" />
-            ) : (
-              <LogIn className="w-4 h-4 text-slate-300 shrink-0" />
-            )}
-            <h2 className="text-base font-semibold text-white tracking-tight truncate">
-              {modalTitle}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={() => modalCtx.closeModal("auth")}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition cursor-pointer shrink-0"
-            aria-label={isKo ? "계정 창 닫기" : "Close Account Dialog"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+        <ModalHeader
+          icon={
+            activeMode === "account"
+              ? User
+              : activeMode === "register"
+              ? UserPlus
+              : LogIn
+          }
+          title={modalTitle}
+          helpText={
+            activeMode === "account"
+              ? isKo
+                ? "표시 이름, 로그인 시 자동 적용될 개인 기본 테마 및 비밀번호를 변경하거나 계정을 관리합니다."
+                : "Manage your display name, default login theme, password, and local account settings."
+              : activeMode === "register"
+              ? isKo
+                ? "로컬 워크스페이스 전용 계정을 생성합니다. 비밀번호는 서버에서 암호화 해시(scrypt) 처리되어 안전하게 저장됩니다."
+                : "Create a local workspace account. Passwords are securely salted and hashed with scrypt on the server."
+              : isKo
+              ? "생성한 로컬 아이디 또는 이메일로 로그인하면 개인 기본 테마와 프로필 설정을 바로 불러옵니다."
+              : "Sign in with your local username or email to restore your preferred theme and profile settings."
+          }
+          helpAriaLabel={isKo ? "도움말" : "Help"}
+          closeAriaLabel={isKo ? "계정 창 닫기" : "Close Account Dialog"}
+          onClose={() => modalCtx.closeModal("auth")}
+        />
 
         {/* Guest Mode Switcher Tabs */}
         {!isAuthenticated && (
           <div className="px-6 pt-4 shrink-0">
-            <div className="grid grid-cols-2 gap-1 p-1 bg-[#090b0f] border border-white/[0.08] rounded-xl">
-              <button
-                type="button"
-                id="auth-tab-login"
-                onClick={() => {
-                  clearAuthError();
-                  setLocalValidationError(null);
-                  setAuthModalMode("login");
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
-                  activeMode === "login"
-                    ? "bg-white/[0.1] text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <LogIn className="w-3.5 h-3.5" />
-                <span>{isKo ? "로그인" : "Sign In"}</span>
-              </button>
-              <button
-                type="button"
-                id="auth-tab-register"
-                onClick={() => {
-                  clearAuthError();
-                  setLocalValidationError(null);
-                  setAuthModalMode("register");
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
-                  activeMode === "register"
-                    ? "bg-white/[0.1] text-white"
-                    : "text-slate-400 hover:text-white"
-                }`}
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>{isKo ? "로컬 계정 만들기" : "Create Account"}</span>
-              </button>
-            </div>
+            <SegmentedControl
+              size="md"
+              fullWidth
+              value={activeMode === "register" ? "register" : "login"}
+              onChange={(mode) => {
+                clearAuthError();
+                setLocalValidationError(null);
+                setAuthModalMode(mode);
+              }}
+              options={[
+                {
+                  id: "auth-tab-login",
+                  value: "login",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>{isKo ? "로그인" : "Sign In"}</span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "auth-tab-register",
+                  value: "register",
+                  label: (
+                    <span className="inline-flex items-center justify-center gap-1.5">
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>{isKo ? "로컬 계정 만들기" : "Create Account"}</span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar">
+        <ModalBody className="space-y-5">
           {displayError && (
             <div
               role="alert"
-              className="px-3.5 py-2.5 rounded-lg bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs leading-relaxed"
+              className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs leading-relaxed"
             >
               {displayError}
             </div>
@@ -312,100 +296,86 @@ export const AuthModal: React.FC = () => {
           {/* MODE 1: REGISTER */}
           {activeMode === "register" && (
             <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {isKo
-                  ? "로컬 워크스페이스 전용 계정을 생성합니다. 비밀번호는 서버에서 암호화 해시(scrypt) 처리되어 안전하게 저장됩니다."
-                  : "Create a local workspace account. Passwords are securely salted and hashed with scrypt on the server."}
-              </p>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="reg-username" className="block text-xs font-medium text-slate-300">
+                  <label htmlFor="reg-username" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "아이디 (사용자명)" : "Username"}
                   </label>
-                  <div className="relative">
-                    <User className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="reg-username"
-                      type="text"
-                      required
-                      minLength={2}
-                      maxLength={32}
-                      value={regUsername}
-                      onChange={(e) => setRegUsername(e.target.value)}
-                      placeholder={isKo ? "예: kim_seoul" : "e.g. alex_park"}
-                      className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                  </div>
+                  <Input
+                    id="reg-username"
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={32}
+                    leadingIcon={<User className="w-3.5 h-3.5" />}
+                    value={regUsername}
+                    onChange={(e) => setRegUsername(e.target.value)}
+                    placeholder={isKo ? "예: kim_seoul" : "e.g. alex_park"}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="reg-display-name" className="block text-xs font-medium text-slate-300">
+                  <label htmlFor="reg-display-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "표시 이름 (선택)" : "Display Name (Optional)"}
                   </label>
-                  <input
+                  <Input
                     id="reg-display-name"
                     type="text"
                     maxLength={48}
                     value={regDisplayName}
                     onChange={(e) => setRegDisplayName(e.target.value)}
                     placeholder={isKo ? "예: 김민준" : "e.g. Alex Park"}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="reg-email" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="reg-email" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isKo ? "이메일" : "Email"}
                 </label>
-                <div className="relative">
-                  <Mail className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="reg-email"
-                    type="email"
-                    required
-                    value={regEmail}
-                    onChange={(e) => setRegEmail(e.target.value)}
-                    placeholder="name@company.com"
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
+                <Input
+                  id="reg-email"
+                  type="email"
+                  required
+                  leadingIcon={<Mail className="w-3.5 h-3.5" />}
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="name@company.com"
+                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1.5">
-                  <label htmlFor="reg-password" className="block text-xs font-medium text-slate-300">
+                  <label htmlFor="reg-password" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "비밀번호 (8자 이상)" : "Password (8+ chars)"}
                   </label>
-                  <div className="relative">
-                    <KeyRound className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      id="reg-password"
-                      type={showRegPw ? "text" : "password"}
-                      required
-                      minLength={8}
-                      value={regPassword}
-                      onChange={(e) => setRegPassword(e.target.value)}
-                      placeholder={isKo ? "8자 이상 입력" : "Min. 8 characters"}
-                      className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg pl-9 pr-9 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowRegPw((v) => !v)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-                      aria-label={isKo ? "비밀번호 표시 전환" : "Toggle password visibility"}
-                    >
-                      {showRegPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
+                  <Input
+                    id="reg-password"
+                    type={showRegPw ? "text" : "password"}
+                    required
+                    minLength={8}
+                    leadingIcon={<KeyRound className="w-3.5 h-3.5" />}
+                    trailingElement={
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPw((v) => !v)}
+                        className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                        aria-label={isKo ? "비밀번호 표시 전환" : "Toggle password visibility"}
+                      >
+                        {showRegPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    }
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder={isKo ? "8자 이상 입력" : "Min. 8 characters"}
+                  />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="reg-password-confirm" className="block text-xs font-medium text-slate-300">
+                  <label htmlFor="reg-password-confirm" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "비밀번호 확인" : "Confirm Password"}
                   </label>
-                  <input
+                  <Input
                     id="reg-password-confirm"
                     type={showRegPw ? "text" : "password"}
                     required
@@ -413,32 +383,31 @@ export const AuthModal: React.FC = () => {
                     value={regPasswordConfirm}
                     onChange={(e) => setRegPasswordConfirm(e.target.value)}
                     placeholder={isKo ? "비밀번호 재입력" : "Re-enter password"}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-white/[0.08]">
-                <button
+              <div className="pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="lg"
                   onClick={() => modalCtx.closeModal("auth")}
-                  className="px-4 py-2 rounded-lg hover:bg-white/10 text-xs font-medium text-slate-300 cursor-pointer whitespace-nowrap"
                 >
                   {isKo ? "취소" : "Cancel"}
-                </button>
-                <button
+                </Button>
+                <Button
                   type="submit"
                   id="btn-submit-register"
+                  variant="primary"
+                  size="lg"
                   disabled={isSubmitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  icon={<UserPlus className="w-3.5 h-3.5" />}
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>
-                    {isSubmitting
-                      ? isKo ? "생성 중..." : "Creating..."
-                      : isKo ? "로컬 계정 만들기" : "Create Account"}
-                  </span>
-                </button>
+                  {isSubmitting
+                    ? isKo ? "생성 중..." : "Creating..."
+                    : isKo ? "로컬 계정 만들기" : "Create Account"}
+                </Button>
               </div>
             </form>
           )}
@@ -446,85 +415,75 @@ export const AuthModal: React.FC = () => {
           {/* MODE 2: LOGIN */}
           {activeMode === "login" && (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                {isKo
-                  ? "생성한 로컬 아이디 또는 이메일로 로그인하면 개인 기본 테마와 프로필 설정을 바로 불러옵니다."
-                  : "Sign in with your local username or email to restore your preferred theme and profile settings."}
-              </p>
-
               <div className="space-y-1.5">
-                <label htmlFor="login-identifier" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="login-identifier" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isKo ? "아이디 또는 이메일" : "Username or Email"}
                 </label>
-                <div className="relative">
-                  <User className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="login-identifier"
-                    type="text"
-                    required
-                    value={loginIdentifier}
-                    onChange={(e) => setLoginIdentifier(e.target.value)}
-                    placeholder={isKo ? "아이디 또는 이메일 입력" : "Enter username or email"}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                  />
-                </div>
+                <Input
+                  id="login-identifier"
+                  type="text"
+                  required
+                  leadingIcon={<User className="w-3.5 h-3.5" />}
+                  value={loginIdentifier}
+                  onChange={(e) => setLoginIdentifier(e.target.value)}
+                  placeholder={isKo ? "아이디 또는 이메일 입력" : "Enter username or email"}
+                />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="login-password" className="block text-xs font-medium text-slate-300">
+                <label htmlFor="login-password" className="block text-xs font-medium text-[var(--text-secondary)]">
                   {isKo ? "비밀번호" : "Password"}
                 </label>
-                <div className="relative">
-                  <KeyRound className="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    id="login-password"
-                    type={showLoginPw ? "text" : "password"}
-                    required
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    placeholder={isKo ? "비밀번호 입력" : "Enter password"}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg pl-9 pr-9 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowLoginPw((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-                    aria-label={isKo ? "비밀번호 표시 전환" : "Toggle password visibility"}
-                  >
-                    {showLoginPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
+                <Input
+                  id="login-password"
+                  type={showLoginPw ? "text" : "password"}
+                  required
+                  leadingIcon={<KeyRound className="w-3.5 h-3.5" />}
+                  trailingElement={
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPw((v) => !v)}
+                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                      aria-label={isKo ? "비밀번호 표시 전환" : "Toggle password visibility"}
+                    >
+                      {showLoginPw ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  }
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder={isKo ? "비밀번호 입력" : "Enter password"}
+                />
               </div>
 
-              <div className="pt-3 flex items-center justify-between gap-2 border-t border-white/[0.08]">
+              <div className="pt-3 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setAuthModalMode("register")}
-                  className="text-xs text-blue-400 hover:text-blue-300 font-medium cursor-pointer whitespace-nowrap"
+                  className="text-xs text-[var(--accent-ink)] hover:underline font-medium cursor-pointer whitespace-nowrap"
                 >
                   {isKo ? "계정이 없으신가요? 로컬 계정 만들기" : "Need an account? Create one"}
                 </button>
                 <div className="flex items-center gap-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="lg"
                     onClick={() => modalCtx.closeModal("auth")}
-                    className="px-3.5 py-2 rounded-lg hover:bg-white/10 text-xs font-medium text-slate-300 cursor-pointer whitespace-nowrap"
                   >
                     {isKo ? "닫기" : "Close"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="submit"
                     id="btn-submit-login"
+                    variant="primary"
+                    size="lg"
                     disabled={isSubmitting}
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    icon={<LogIn className="w-3.5 h-3.5" />}
                   >
-                    <LogIn className="w-3.5 h-3.5" />
-                    <span>
-                      {isSubmitting
-                        ? isKo ? "로그인 중..." : "Signing in..."
-                        : isKo ? "로그인" : "Sign In"}
-                    </span>
-                  </button>
+                    {isSubmitting
+                      ? isKo ? "로그인 중..." : "Signing in..."
+                      : isKo ? "로그인" : "Sign In"}
+                  </Button>
                 </div>
               </div>
             </form>
@@ -534,16 +493,16 @@ export const AuthModal: React.FC = () => {
           {activeMode === "account" && user && (
             <div className="space-y-5">
               {/* Account Summary Header */}
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+              <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-white/[0.06] border border-white/[0.1] flex items-center justify-center text-sm font-bold text-slate-200 shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-sm font-bold text-[var(--text-primary)] shrink-0">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-white truncate">
+                    <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
                       {user.displayName}
                     </div>
-                    <div className="text-xs text-slate-400 flex items-center gap-1.5 truncate">
+                    <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 truncate">
                       <span className="font-mono">@{user.username}</span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{user.email}</span>
@@ -551,21 +510,23 @@ export const AuthModal: React.FC = () => {
                   </div>
                 </div>
 
-                <button
+                <Button
                   type="button"
                   id="btn-account-logout"
+                  variant="secondary"
+                  size="sm"
                   onClick={handleLogoutClick}
-                  className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-rose-500/15 border border-white/[0.1] hover:border-rose-500/40 text-xs font-medium text-slate-200 hover:text-rose-200 flex items-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+                  icon={<LogOut className="w-3.5 h-3.5" />}
+                  className="hover:bg-rose-500/10 hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-200"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{isKo ? "로그아웃" : "Sign Out"}</span>
-                </button>
+                  {isKo ? "로그아웃" : "Sign Out"}
+                </Button>
               </div>
 
               {/* Metadata row */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-400 tabular-nums">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[var(--text-muted)] tabular-nums">
                 <span className="flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>{isKo ? "로컬 인증 활성" : "Local Auth Active"}</span>
                 </span>
                 <span aria-hidden="true">·</span>
@@ -578,93 +539,89 @@ export const AuthModal: React.FC = () => {
               {/* Profile & Theme Preferences Form */}
               <form onSubmit={handleSaveProfile} className="space-y-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="acc-display-name" className="block text-xs font-medium text-slate-300">
+                  <label htmlFor="acc-display-name" className="block text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "표시 이름" : "Display Name"}
                   </label>
-                  <input
+                  <Input
                     id="acc-display-name"
                     type="text"
                     required
                     maxLength={48}
                     value={editDisplayName}
                     onChange={(e) => setEditDisplayName(e.target.value)}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <label htmlFor="acc-preferred-theme" className="block text-xs font-medium text-slate-300">
+                    <label htmlFor="acc-preferred-theme" className="block text-xs font-medium text-[var(--text-secondary)]">
                       {isKo ? "기본 테마 설정 (로그인 시 자동 적용)" : "Default Theme (Applied on Sign In)"}
                     </label>
                     <button
                       type="button"
                       onClick={() => setEditPreferredThemeId(currentTheme.id)}
-                      className="text-[11px] text-blue-400 hover:text-blue-300 cursor-pointer flex items-center gap-1 whitespace-nowrap"
+                      className="text-[11px] text-[var(--accent-ink)] hover:underline cursor-pointer flex items-center gap-1 whitespace-nowrap"
                     >
                       <Palette className="w-3 h-3" />
                       <span>{isKo ? "현재 테마 가져오기" : "Use Current Theme"}</span>
                     </button>
                   </div>
-                  <select
+                  <Select
                     id="acc-preferred-theme"
+                    className="w-full"
                     value={editPreferredThemeId}
                     onChange={(e) => setEditPreferredThemeId(e.target.value)}
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
                   >
                     {PRESENTATION_THEMES.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
-                <div className="pt-3 border-t border-white/[0.08] space-y-3">
-                  <div className="text-xs font-medium text-slate-300">
+                <div className="pt-3 border-t border-[var(--border-hairline)] space-y-3">
+                  <div className="text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "비밀번호 변경 (선택)" : "Change Password (Optional)"}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
+                    <Input
                       type="password"
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
                       placeholder={isKo ? "현재 비밀번호" : "Current password"}
-                      className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                     />
-                    <input
+                    <Input
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder={isKo ? "새 비밀번호 (8자 이상)" : "New password (8+ chars)"}
-                      className="w-full bg-[#090b0f] border border-white/[0.1] rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                     />
                   </div>
                 </div>
 
-                <div className="pt-3 flex items-center justify-between gap-2 border-t border-white/[0.08]">
+                <div className="pt-3 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
                   <button
                     type="button"
                     onClick={() => setShowDeleteConfirm((v) => !v)}
-                    className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{isKo ? "로컬 계정 삭제" : "Delete Account"}</span>
                   </button>
 
-                  <button
+                  <Button
                     type="submit"
                     id="btn-save-account"
+                    variant="primary"
+                    size="lg"
                     disabled={isSubmitting}
-                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                    icon={<Check className="w-3.5 h-3.5" />}
                   >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>
-                      {isSubmitting
-                        ? isKo ? "저장 중..." : "Saving..."
-                        : isKo ? "계정 설정 저장" : "Save Changes"}
-                    </span>
-                  </button>
+                    {isSubmitting
+                      ? isKo ? "저장 중..." : "Saving..."
+                      : isKo ? "계정 설정 저장" : "Save Changes"}
+                  </Button>
                 </div>
               </form>
 
@@ -673,34 +630,36 @@ export const AuthModal: React.FC = () => {
                   onSubmit={handleDeleteAccount}
                   className="pt-4 border-t border-rose-500/30 space-y-2.5"
                 >
-                  <div className="text-xs font-medium text-rose-300">
+                  <div className="text-xs font-medium text-rose-600 dark:text-rose-300">
                     {isKo
                       ? "계정을 영구 삭제하려면 현재 비밀번호를 입력해 주세요."
                       : "Enter your current password to permanently delete this account."}
                   </div>
                   <div className="flex items-center gap-2">
-                    <input
+                    <Input
                       type="password"
+                      uiSize="sm"
                       required
+                      wrapperClassName="flex-1"
+                      className="flex-1 border-rose-500/40 focus:border-rose-400"
                       value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
                       placeholder={isKo ? "현재 비밀번호 확인" : "Current password"}
-                      className="flex-1 bg-[#090b0f] border border-rose-500/40 rounded-lg px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-rose-400"
                     />
-                    <button
+                    <Button
                       type="submit"
+                      variant="danger"
+                      size="sm"
                       disabled={isSubmitting}
-                      className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white cursor-pointer whitespace-nowrap shrink-0"
                     >
                       {isKo ? "삭제 확인" : "Confirm Delete"}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
             </div>
           )}
-        </div>
-      </div>
-    </div>
+        </ModalBody>
+    </ModalShell>
   );
 };

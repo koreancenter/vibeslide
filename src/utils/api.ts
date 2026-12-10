@@ -128,21 +128,103 @@ export async function aiGenerateNextSlide(
   return data.slide;
 }
 
+export interface DiscoveredAiModel {
+  id: string;
+  label: string;
+  provider: "gemini-cloud" | "local-ollama" | "offline-rule";
+  modelName: string;
+}
+
+export async function fetchLiveGeminiModels(
+  refresh = false,
+  ollamaEndpoint?: string
+): Promise<{
+  configured: boolean;
+  models: DiscoveredAiModel[];
+  remoteOllamaModels: DiscoveredAiModel[];
+  error?: string;
+}> {
+  try {
+    const params = new URLSearchParams();
+    if (refresh) params.set("refresh", "1");
+    if (ollamaEndpoint) params.set("ollamaEndpoint", ollamaEndpoint);
+    const qs = params.toString();
+    const res = await fetch(`/api/ai-models${qs ? `?${qs}` : ""}`);
+    if (!res.ok) {
+      return { configured: false, models: [], remoteOllamaModels: [], error: `HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    return {
+      configured: Boolean(data?.geminiConfigured),
+      models: Array.isArray(data?.geminiModels) ? data.geminiModels : [],
+      remoteOllamaModels: Array.isArray(data?.ollamaModels) ? data.ollamaModels : [],
+      error: data?.error,
+    };
+  } catch (err: any) {
+    return {
+      configured: false,
+      models: [],
+      remoteOllamaModels: [],
+      error: err?.message || "Failed to fetch models",
+    };
+  }
+}
+
+export async function fetchLiveOllamaModels(
+  endpoint = "http://localhost:11434"
+): Promise<{ ok: boolean; models: DiscoveredAiModel[]; error?: string }> {
+  try {
+    const cleanUrl = endpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+    const res = await fetch(`${cleanUrl}/api/tags`, {
+      method: "GET",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!res.ok) {
+      return { ok: false, models: [], error: `HTTP ${res.status}` };
+    }
+    const data = await res.json();
+    const models: DiscoveredAiModel[] = Array.isArray(data?.models)
+      ? data.models
+          .map((m: any) => (typeof m?.name === "string" ? m.name.trim() : ""))
+          .filter(Boolean)
+          .map((name: string) => ({
+            id: `ollama:${name}`,
+            label: name,
+            provider: "local-ollama" as const,
+            modelName: name,
+          }))
+      : [];
+    return { ok: true, models };
+  } catch (err: any) {
+    return { ok: false, models: [], error: err?.message || "Ollama unreachable" };
+  }
+}
+
 export async function testOllamaConnection(
   endpoint = "http://localhost:11434",
-  modelName = "llama3.2"
-): Promise<{ ok: boolean; message: string }> {
+  modelName?: string
+): Promise<{ ok: boolean; message: string; models?: string[] }> {
   try {
-    const cleanUrl = endpoint.replace(/\/v1\/?$/, "");
-    const res = await fetch(`${cleanUrl}/api/tags`, { method: "GET" });
+    const cleanUrl = endpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+    const res = await fetch(`${cleanUrl}/api/tags`, {
+      method: "GET",
+      signal: AbortSignal.timeout(3000),
+    });
     if (res.ok) {
       const data = await res.json();
-      const hasModel = data?.models?.some((m: any) => m.name?.startsWith(modelName));
+      const installedNames: string[] = Array.isArray(data?.models)
+        ? data.models.map((m: any) => (typeof m?.name === "string" ? m.name.trim() : "")).filter(Boolean)
+        : [];
+      const target = (modelName || "").trim();
+      const hasModel = target ? installedNames.some((name) => name === target || name.startsWith(target)) : false;
       return {
         ok: true,
-        message: hasModel
-          ? `Ollama 정상 연결됨 (모델 "${modelName}" 확인됨)`
-          : `Ollama 서버 응답 정상 (${data.models?.length || 0}개 모델 발견, "${modelName}" 준비 권장)`,
+        models: installedNames,
+        message: target && hasModel
+          ? `Ollama 정상 연결됨 (모델 "${target}" 확인됨)`
+          : installedNames.length > 0
+          ? `Ollama 정상 연결됨 (${installedNames.length}개 모델 감지됨)`
+          : `Ollama 서버 응답 정상 (설치된 모델 없음)`,
       };
     }
     return { ok: false, message: `Ollama 서버 응답 코드: ${res.status}` };

@@ -14,7 +14,8 @@ import {
   LayoutTemplate,
   Wand2,
   Check,
-  ChevronDown,
+  ChevronUp,
+  ShieldCheck,
 } from "lucide-react";
 import {
   CanvasConnectorType,
@@ -32,6 +33,11 @@ import {
   getSlideLayoutLabel,
   renderLayoutMiniWireframe,
 } from "../editor/wireframeHelpers";
+import { Z_LAYERS } from "../../utils/zLayers";
+import { PopoverSurface, PopoverSectionLabel } from "../ui/PopoverSurface";
+import { Button, IconButton } from "../ui/Button";
+import { Input } from "../ui/FormControls";
+import { Tooltip } from "../ui/Tooltip";
 
 const LOCAL_VISUAL_PRESETS = [
   { label: "Strategic Abstract", labelKo: "전략 추상 그래픽", url: "/assets/aistudio/image_0b70fffe.png" },
@@ -259,56 +265,54 @@ export const CanvasInsertBar: React.FC = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  return (
-    <div
-      ref={barRef}
-      className="h-9 bg-[#0a0c11] border-b border-white/[0.07] px-3 flex items-center justify-between text-xs text-slate-300 shrink-0 select-none z-20"
-    >
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        onChange={handleUploadImageFile}
-        className="hidden"
-      />
+  const railButtonClass = (active: boolean) =>
+    `group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+      active
+        ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+        : "bg-transparent hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+    }`;
 
-      <div className="flex items-center gap-1">
-        <span className="text-[11px] font-medium text-slate-500 mr-1.5 whitespace-nowrap shrink-0">
-          {isKo ? "개체 삽입" : "Insert"}
-        </span>
+  return (
+    <div className={`relative h-0 ${Z_LAYERS.floating} flex justify-center pointer-events-none select-none`}>
+      <div
+        ref={barRef}
+        className="pointer-events-auto absolute bottom-3 max-w-[calc(100vw-24px)] bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-strong)] rounded-xl shadow-[0_12px_36px_-10px_rgba(24,23,21,0.16)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.65)] px-1.5 py-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleUploadImageFile}
+          className="hidden"
+        />
 
         {/* Insert Text Box */}
-        <button
+        <IconButton
           type="button"
           id="btn-insert-overlay-text"
+          size="md"
           onClick={handleAddTextBox}
-          className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "텍스트 상자 추가" : "Insert Text Box"}
+          tooltip={isKo ? "텍스트 상자" : "Text Box"}
+          aria-label={isKo ? "텍스트 상자 추가" : "Insert Text Box"}
         >
-          <Type className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
-          <span className="text-[11px] font-medium">{isKo ? "텍스트" : "Text Box"}</span>
-        </button>
+          <Type className="w-4 h-4" strokeWidth={1.5} />
+        </IconButton>
 
         {/* Vector Shape Library */}
-        <div className="relative">
-          <button
+        <div className="relative flex items-center">
+          <IconButton
             type="button"
             id="btn-insert-overlay-shape"
+            size="md"
+            active={openMenu === "shape"}
+            hasDropdown
             onClick={() => setOpenMenu((m) => (m === "shape" ? null : "shape"))}
-            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              openMenu === "shape"
-                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
-                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
-            }`}
-            title={isKo ? "도형 라이브러리" : "Shape Library"}
+            tooltip={isKo ? "도형" : "Shapes"}
+            aria-label={isKo ? "도형 라이브러리" : "Shape Library"}
+            aria-expanded={openMenu === "shape"}
           >
-            <Square
-              className={`w-3.5 h-3.5 transition-colors ${
-                openMenu === "shape" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
-              }`}
-            />
-            <span className="text-[11px] font-medium">{isKo ? "도형" : "Shapes"}</span>
-          </button>
+            <Square className="w-4 h-4" strokeWidth={1.5} />
+          </IconButton>
 
           {openMenu === "shape" && (
             <ShapePicker
@@ -321,26 +325,29 @@ export const CanvasInsertBar: React.FC = () => {
         </div>
 
         {/* Searchable Vector Icon Studio */}
-        <button
+        <IconButton
           type="button"
           id="btn-insert-overlay-icon"
+          size="md"
           onClick={() => {
             setOpenMenu(null);
             setConnectorDraft(null);
             openModal("iconStudio");
           }}
-          className="group flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-transparent hover:bg-white/[0.06] border border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white transition cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "아이콘 스튜디오 열기" : "Open Icon Studio"}
+          tooltip={isKo ? "아이콘 스튜디오" : "Icon Studio"}
+          aria-label={isKo ? "아이콘 스튜디오 열기" : "Open Icon Studio"}
         >
-          <Sparkles className="w-3.5 h-3.5 text-slate-400 group-hover:text-white transition-colors" />
-          <span className="text-[11px] font-medium">{isKo ? "아이콘" : "Icons"}</span>
-        </button>
+          <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+        </IconButton>
 
         {/* Smart Connectors */}
-        <div className="relative">
-          <button
+        <div className="relative flex items-center">
+          <IconButton
             type="button"
             id="btn-insert-overlay-connector"
+            size="md"
+            active={Boolean(connectorDraft?.active) || openMenu === "connector"}
+            hasDropdown
             onClick={() => {
               if (connectorDraft?.active) {
                 setConnectorDraft(null);
@@ -348,46 +355,36 @@ export const CanvasInsertBar: React.FC = () => {
                 setOpenMenu((m) => (m === "connector" ? null : "connector"));
               }
             }}
-            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              connectorDraft?.active || openMenu === "connector"
-                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
-                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
-            }`}
-            title={isKo ? "두 개체를 연결하는 연결선" : "Connect 2 elements"}
-          >
-            <GitCommitHorizontal
-              className={`w-3.5 h-3.5 transition-colors ${
-                connectorDraft?.active || openMenu === "connector"
-                  ? "text-blue-400"
-                  : "text-slate-400 group-hover:text-white"
-              }`}
-            />
-            <span className="text-[11px] font-medium">
-              {connectorDraft?.active
+            tooltip={
+              connectorDraft?.active
                 ? isKo
-                  ? "연결 취소"
-                  : "Cancel Link"
+                  ? "연결선 그리기 취소"
+                  : "Cancel Connector"
                 : isKo
                 ? "연결선"
-                : "Connector"}
-            </span>
-          </button>
+                : "Connector"
+            }
+            aria-label={isKo ? "두 개체를 연결하는 연결선" : "Connect 2 elements"}
+            aria-expanded={openMenu === "connector"}
+          >
+            <GitCommitHorizontal className="w-4 h-4" strokeWidth={1.5} />
+          </IconButton>
 
           {openMenu === "connector" && (
-            <div className="absolute left-0 top-full mt-1.5 w-52 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl p-1.5 z-50 space-y-1">
-              <div className="px-2 py-1 text-[10px] font-medium text-slate-400">
+            <PopoverSurface padding="none" className="absolute left-0 bottom-full mb-2 w-52 p-1.5 space-y-1">
+              <PopoverSectionLabel className="px-2.5">
                 {isKo ? "연결선 유형 선택" : "Connect Two Canvas Elements"}
-              </div>
+              </PopoverSectionLabel>
               <button
                 type="button"
                 id="btn-connector-straight"
                 onClick={() => handleStartConnectorMode("straight")}
-                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.08] text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--hover-surface)] text-[var(--text-primary)] flex items-center gap-2 cursor-pointer text-[11px] transition-colors"
               >
-                <Minus className="w-3.5 h-3.5 text-slate-300" />
+                <Minus className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <div>
                   <div className="font-medium">{isKo ? "직선 연결선" : "Straight Arrow"}</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] text-[var(--text-muted)]">
                     {isKo ? "두 개체를 직선으로 연결" : "Direct node-to-node link"}
                   </div>
                 </div>
@@ -396,93 +393,92 @@ export const CanvasInsertBar: React.FC = () => {
                 type="button"
                 id="btn-connector-elbow"
                 onClick={() => handleStartConnectorMode("elbow")}
-                className="w-full text-left px-2.5 py-1.5 rounded-md hover:bg-white/[0.08] text-slate-200 flex items-center gap-2 cursor-pointer text-[11px]"
+                className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-[var(--hover-surface)] text-[var(--text-primary)] flex items-center gap-2 cursor-pointer text-[11px] transition-colors"
               >
-                <Spline className="w-3.5 h-3.5 text-slate-300" />
+                <Spline className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <div>
                   <div className="font-medium">{isKo ? "꺾은선 연결선" : "Elbow Orthogonal"}</div>
-                  <div className="text-[10px] text-slate-400">
+                  <div className="text-[10px] text-[var(--text-muted)]">
                     {isKo ? "직각 순서도 경로 연결" : "Clean 90° flowchart route"}
                   </div>
                 </div>
               </button>
-            </div>
+            </PopoverSurface>
           )}
         </div>
 
         {/* Insert Image Dropdown */}
-        <div className="relative">
-          <button
+        <div className="relative flex items-center">
+          <IconButton
             type="button"
             id="btn-insert-overlay-image"
+            size="md"
+            active={openMenu === "image"}
+            hasDropdown
             onClick={() => setOpenMenu((m) => (m === "image" ? null : "image"))}
-            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              openMenu === "image"
-                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
-                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
-            }`}
-            title={isKo ? "이미지 추가" : "Insert Image"}
+            tooltip={isKo ? "이미지" : "Image"}
+            aria-label={isKo ? "이미지 추가" : "Insert Image"}
+            aria-expanded={openMenu === "image"}
           >
-            <ImageIcon
-              className={`w-3.5 h-3.5 transition-colors ${
-                openMenu === "image" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
-              }`}
-            />
-            <span className="text-[11px] font-medium">{isKo ? "이미지" : "Image"}</span>
-          </button>
+            <ImageIcon className="w-4 h-4" strokeWidth={1.5} />
+          </IconButton>
 
           {openMenu === "image" && (
-            <div className="absolute left-0 top-full mt-1.5 w-72 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl p-3 z-50 space-y-2.5">
+            <PopoverSurface padding="panel" className="absolute left-0 bottom-full mb-2 w-72 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-200">
+                <span className="text-[11px] font-semibold text-[var(--text-primary)]">
                   {isKo ? "캔버스 이미지 추가" : "Insert Image Object"}
                 </span>
-                <button
+                <IconButton
                   type="button"
+                  size="xs"
                   onClick={() => setOpenMenu(null)}
-                  className="p-0.5 text-slate-400 hover:text-white cursor-pointer"
+                  aria-label={isKo ? "닫기" : "Close"}
                 >
                   <X className="w-3.5 h-3.5" />
-                </button>
+                </IconButton>
               </div>
 
-              <button
+              <Button
                 type="button"
+                variant="subtle"
+                size="sm"
+                icon={<Upload className="w-3.5 h-3.5" />}
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full py-2 px-3 rounded-md bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.12] text-white text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer transition"
+                className="w-full"
               >
-                <Upload className="w-3.5 h-3.5" />
-                <span>{isKo ? "파일 업로드..." : "Upload from Device..."}</span>
-              </button>
+                {isKo ? "파일 업로드..." : "Upload from Device..."}
+              </Button>
 
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
                   handleAddImageUrl(imageUrlInput);
                 }}
-                className="flex items-center gap-1"
+                className="flex items-center gap-1.5"
               >
-                <div className="relative flex-1">
-                  <LinkIcon className="w-3 h-3 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="url"
-                    value={imageUrlInput}
-                    onChange={(e) => setImageUrlInput(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full bg-[#090b0f] border border-white/[0.1] rounded-md pl-6 pr-2 py-1 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none focus:border-blue-500"
-                  />
-                </div>
-                <button
+                <Input
+                  type="url"
+                  uiSize="sm"
+                  surface="canvas"
+                  leadingIcon={<LinkIcon className="w-3 h-3" />}
+                  wrapperClassName="flex-1"
+                  value={imageUrlInput}
+                  onChange={(e) => setImageUrlInput(e.target.value)}
+                  placeholder="https://..."
+                />
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={!imageUrlInput.trim()}
-                  className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-40 text-white text-[11px] font-medium cursor-pointer"
                 >
                   {isKo ? "추가" : "Add"}
-                </button>
+                </Button>
               </form>
 
-              <div className="pt-1 border-t border-white/[0.08]">
-                <div className="text-[10px] text-slate-400 mb-1.5">
+              <div className="pt-2 border-t border-[var(--border-hairline)]">
+                <div className="text-[10px] text-[var(--text-muted)] mb-1.5">
                   {isKo ? "로컬 에셋 프리셋" : "Quick Assets"}
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -491,50 +487,57 @@ export const CanvasInsertBar: React.FC = () => {
                       key={preset.url}
                       type="button"
                       onClick={() => handleAddImageUrl(preset.url)}
-                      className="text-left p-1.5 rounded bg-white/[0.03] hover:bg-white/[0.08] border border-white/[0.08] text-[10px] text-slate-300 hover:text-white truncate cursor-pointer transition"
+                      className="text-left p-1.5 rounded-lg bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[10px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] truncate cursor-pointer transition"
                     >
                       {isKo ? preset.labelKo : preset.label}
                     </button>
                   ))}
                 </div>
               </div>
-            </div>
+            </PopoverSurface>
           )}
         </div>
 
-        {/* Divider between Canvas Insert tools and Slide Design / AI triggers */}
-        <div className="w-px h-4 bg-white/[0.08] mx-1 shrink-0" />
+        <div className="w-px h-4 bg-[var(--border-hairline)] mx-1 shrink-0" />
 
         {/* Slide Layout & Transition Popover */}
-        <div className="relative">
-          <button
-            type="button"
-            id="btn-canvas-layout-transition"
-            onClick={() => setOpenMenu((m) => (m === "design" ? null : "design"))}
-            className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-              openMenu === "design"
-                ? "bg-blue-600/15 border-blue-500/40 text-blue-200"
-                : "bg-transparent hover:bg-white/[0.06] border-transparent hover:border-white/[0.08] text-slate-300 hover:text-white"
-            }`}
-            title={isKo ? "슬라이드 레이아웃 및 화면 전환" : "Slide Layout & Transition"}
+        <div className="relative flex items-center">
+          <Tooltip
+            label={isKo ? "슬라이드 레이아웃 및 화면 전환" : "Slide Layout & Transition"}
+            side="top"
           >
-            <LayoutTemplate
-              className={`w-3.5 h-3.5 transition-colors ${
-                openMenu === "design" ? "text-blue-400" : "text-slate-400 group-hover:text-white"
-              }`}
-            />
-            <span className="text-[11px] font-medium">
-              {getSlideLayoutLabel(activeSlide.layout, isKo)}
-            </span>
-            <ChevronDown className="w-3 h-3 text-slate-500" />
-          </button>
+            <button
+              type="button"
+              id="btn-canvas-layout-transition"
+              onClick={() => setOpenMenu((m) => (m === "design" ? null : "design"))}
+              className={railButtonClass(openMenu === "design")}
+              aria-label={isKo ? "슬라이드 레이아웃 및 화면 전환" : "Slide Layout & Transition"}
+              aria-expanded={openMenu === "design"}
+            >
+              <LayoutTemplate
+                className={`w-3.5 h-3.5 transition-colors ${
+                  openMenu === "design"
+                    ? "text-[var(--accent-ink)]"
+                    : "text-[var(--text-muted)] group-hover:text-[var(--text-primary)]"
+                }`}
+                strokeWidth={1.5}
+              />
+              <span className="max-w-[110px] truncate">
+                {getSlideLayoutLabel(activeSlide.layout, isKo)}
+              </span>
+              <ChevronUp className="w-3 h-3 text-[var(--text-muted)]" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
 
           {openMenu === "design" && (
-            <div className="absolute left-0 top-full mt-1.5 w-[360px] bg-[#121620] border border-white/[0.1] rounded-xl shadow-2xl p-3.5 z-50 space-y-3.5">
+            <PopoverSurface
+              padding="panel"
+              className="absolute left-1/2 -translate-x-1/2 sm:left-0 sm:translate-x-0 bottom-full mb-2 w-[360px] space-y-3.5"
+            >
               {/* Layout Section */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-300">
+                  <span className="text-[11px] font-semibold text-[var(--text-primary)]">
                     {isKo ? "슬라이드 레이아웃" : "Slide Layout"}
                   </span>
                   <button
@@ -543,14 +546,14 @@ export const CanvasInsertBar: React.FC = () => {
                       handleAutoSelectLayout();
                       setOpenMenu(null);
                     }}
-                    className="text-[11px] font-medium text-blue-400 hover:text-blue-300 flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-medium text-[var(--accent-ink)] hover:opacity-80 flex items-center gap-1 cursor-pointer"
                   >
                     <Wand2 className="w-3 h-3" />
                     <span>{isKo ? "AI 자동 추천" : "AI Auto"}</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
+                <div className="grid grid-cols-3 gap-1.5 max-h-52 overflow-y-auto pr-0.5 custom-scrollbar">
                   {SLIDE_LAYOUT_OPTIONS.map((opt) => {
                     const isSelected = activeSlide.layout === opt.id;
                     return (
@@ -563,13 +566,13 @@ export const CanvasInsertBar: React.FC = () => {
                         }}
                         className={`p-2 rounded-lg border text-left transition cursor-pointer flex flex-col gap-1.5 ${
                           isSelected
-                            ? "bg-blue-600/15 border-blue-500/45 text-white"
-                            : "bg-[#090b0f] hover:bg-white/[0.04] border-white/[0.08] text-slate-300 hover:text-white"
+                            ? "bg-[var(--accent-tint)] border-[var(--accent-ink)] text-[var(--text-primary)]"
+                            : "bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           {renderLayoutMiniWireframe(opt.id, false)}
-                          {isSelected && <Check className="w-3 h-3 text-blue-400 shrink-0" />}
+                          {isSelected && <Check className="w-3 h-3 text-[var(--accent-ink)] shrink-0" />}
                         </div>
                         <span className="text-[10px] font-medium truncate">
                           {isKo ? opt.labelKo : opt.label}
@@ -581,9 +584,9 @@ export const CanvasInsertBar: React.FC = () => {
               </div>
 
               {/* Transition Section */}
-              <div className="pt-2.5 border-t border-white/[0.08] space-y-2">
+              <div className="pt-2.5 border-t border-[var(--border-hairline)] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-medium text-slate-300">
+                  <span className="text-[11px] font-semibold text-[var(--text-primary)]">
                     {isKo ? "화면 전환 효과" : "Transition"}
                   </span>
                   <button
@@ -592,7 +595,7 @@ export const CanvasInsertBar: React.FC = () => {
                       handleApplyTransitionToAll();
                       setOpenMenu(null);
                     }}
-                    className="text-[11px] text-slate-400 hover:text-white cursor-pointer transition"
+                    className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer transition"
                   >
                     {isKo ? "전체 슬라이드에 적용" : "Apply to All"}
                   </button>
@@ -614,8 +617,8 @@ export const CanvasInsertBar: React.FC = () => {
                         }}
                         className={`px-2 py-1.5 rounded-md border text-[11px] font-medium transition cursor-pointer ${
                           isSelected
-                            ? "bg-blue-600/15 border-blue-500/45 text-blue-200"
-                            : "bg-[#090b0f] hover:bg-white/[0.04] border-white/[0.08] text-slate-300 hover:text-white"
+                            ? "bg-[var(--accent-tint)] border-[var(--accent-ink)] text-[var(--accent-ink)]"
+                            : "bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         {isKo ? tr.labelKo : tr.label}
@@ -624,41 +627,47 @@ export const CanvasInsertBar: React.FC = () => {
                   })}
                 </div>
               </div>
-            </div>
+            </PopoverSurface>
           )}
         </div>
 
         {/* Universal AI Prompt Floating Window Toggle */}
-        <button
-          type="button"
-          id="btn-canvas-ai-prompt"
-          onClick={() => {
-            setOpenMenu(null);
-            toggleModal("aiPromptBar");
-          }}
-          className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md border transition cursor-pointer whitespace-nowrap shrink-0 ${
-            isAiPromptOpen
-              ? "bg-blue-600/20 border-blue-500/45 text-blue-200"
-              : "bg-white/[0.04] hover:bg-white/[0.09] border-white/[0.08] text-slate-200 hover:text-white"
-          }`}
-          title={isKo ? "플로팅 AI 프롬프트 창 열기/닫기 (⌘K)" : "Toggle Floating AI Prompt Window (⌘K)"}
+        <Tooltip
+          label={isKo ? "AI 프롬프트 창 열기/닫기" : "Toggle AI Prompt"}
+          shortcut="⌘K"
+          side="top"
         >
-          <Wand2 className="w-3.5 h-3.5 text-blue-400" />
-          <span className="text-[11px] font-medium">AI</span>
-          <kbd className="text-[10px] font-mono text-slate-400">⌘K</kbd>
-        </button>
+          <button
+            type="button"
+            id="btn-canvas-ai-prompt"
+            onClick={() => {
+              setOpenMenu(null);
+              toggleModal("aiPromptBar");
+            }}
+            className={`group flex items-center gap-1.5 h-8 px-2.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 text-[11px] font-medium ${
+              isAiPromptOpen
+                ? "bg-[var(--accent-solid)] text-white"
+                : "bg-[var(--accent-tint)] hover:opacity-90 text-[var(--accent-ink)]"
+            }`}
+            aria-label={isKo ? "AI 프롬프트 창 열기/닫기" : "Toggle Floating AI Prompt Window"}
+          >
+            <Wand2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <span>AI</span>
+            <kbd className={`text-[10px] font-mono ${isAiPromptOpen ? "text-white/80" : "opacity-75"}`}>⌘K</kbd>
+          </button>
+        </Tooltip>
 
-        {/* Active Smart Connector Instruction Chip */}
+        {/* Active Smart Connector Instruction Indicator */}
         {connectorDraft?.active && (
-          <div className="ml-2 px-2.5 py-0.5 rounded-md bg-blue-500/15 border border-blue-500/35 text-blue-200 text-[11px] flex items-center gap-2 whitespace-nowrap shrink-0 animate-fadeIn">
+          <div className="ml-1 pl-2 border-l border-[var(--border-hairline)] text-[var(--accent-ink)] text-[11px] flex items-center gap-2 whitespace-nowrap shrink-0 animate-fadeIn">
             <span>
               {connectorDraft.sourceId
                 ? isKo
-                  ? "연결할 대상 개체를 클릭하세요"
-                  : "Click target element to connect"
+                  ? "대상 개체 클릭"
+                  : "Click target"
                 : isKo
-                ? "시작 개체를 클릭하세요"
-                : "Click source element on canvas"}
+                ? "시작 개체 클릭"
+                : "Click source"}
             </span>
             <button
               type="button"
@@ -672,7 +681,7 @@ export const CanvasInsertBar: React.FC = () => {
                     : null
                 )
               }
-              className="px-1.5 py-0.2 rounded bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white cursor-pointer"
+              className="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[10px] font-mono text-[var(--text-primary)] cursor-pointer"
               title={isKo ? "연결선 경로 전환" : "Switch connector routing"}
             >
               {connectorDraft.connectorType === "straight"
@@ -685,53 +694,58 @@ export const CanvasInsertBar: React.FC = () => {
             </button>
           </div>
         )}
-      </div>
 
-      {/* Right side: clean unboxed metadata, constitution indicator & deselect */}
-      <div className="flex items-center gap-3 text-[11px] text-slate-400 whitespace-nowrap shrink-0">
-        {constitution?.enabled && (
-          <button
-            type="button"
-            id="nav-badge-constitution"
-            onClick={() => openModal("constitution")}
-            className="hidden md:inline-flex items-center gap-1 text-slate-400 hover:text-white cursor-pointer transition"
-            title={
-              isKo
-                ? constitution.attachedFileName
-                  ? `디자인 규칙 활성 (${constitution.attachedFileName})`
-                  : `디자인 규칙 활성: ${constitution.rulesText.slice(0, 80)}`
-                : constitution.attachedFileName
-                ? `Design Constitution Active (${constitution.attachedFileName})`
-                : `Design Constitution Active: ${constitution.rulesText.slice(0, 80)}`
-            }
-          >
-            <span>{isKo ? "디자인 규칙 활성" : "Rules On"}</span>
-          </button>
-        )}
-        {constitution?.enabled && existingElements.length > 0 && (
-          <span aria-hidden="true" className="hidden md:inline">·</span>
-        )}
-        {existingElements.length > 0 && (
-          <div className="flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-slate-500" />
-            <span className="font-mono tabular-nums">
-              {isKo
-                ? `개체 ${existingElements.length}개`
-                : `${existingElements.length} ${existingElements.length === 1 ? "object" : "objects"}`}
-            </span>
+        {/* Quiet Icon-Standardized Metadata (Rules / Object Count / Deselect) */}
+        {(constitution?.enabled || existingElements.length > 0 || selectedOverlayId) && (
+          <div className="hidden md:flex items-center gap-1 pl-1.5 ml-0.5 border-l border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] whitespace-nowrap shrink-0">
+            {constitution?.enabled && (
+              <IconButton
+                type="button"
+                id="nav-badge-constitution"
+                size="sm"
+                active
+                onClick={() => openModal("constitution")}
+                tooltip={
+                  isKo
+                    ? constitution.attachedFileName
+                      ? `디자인 규칙 활성 · ${constitution.attachedFileName}`
+                      : "디자인 규칙 활성"
+                    : "Design Constitution Active"
+                }
+                aria-label={isKo ? "디자인 거버넌스 설정" : "Design Constitution Settings"}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+            )}
+            {existingElements.length > 0 && (
+              <Tooltip
+                label={
+                  isKo
+                    ? `캔버스 개체 ${existingElements.length}개`
+                    : `${existingElements.length} canvas objects`
+                }
+                side="top"
+              >
+                <span className="inline-flex items-center gap-1 px-1.5 h-7 font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
+                  <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>{existingElements.length}</span>
+                </span>
+              </Tooltip>
+            )}
+            {selectedOverlayId && (
+              <IconButton
+                type="button"
+                size="sm"
+                variant="accent"
+                onClick={() => setSelectedOverlayId(null)}
+                tooltip={isKo ? "개체 선택 해제" : "Deselect object"}
+                shortcut="Esc"
+                aria-label={isKo ? "개체 선택 해제" : "Deselect object"}
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+            )}
           </div>
-        )}
-        {selectedOverlayId && (
-          <>
-            <span aria-hidden="true">·</span>
-            <button
-              type="button"
-              onClick={() => setSelectedOverlayId(null)}
-              className="text-blue-400 hover:text-blue-300 cursor-pointer font-medium"
-            >
-              {isKo ? "선택 해제" : "Deselect"}
-            </button>
-          </>
         )}
       </div>
     </div>

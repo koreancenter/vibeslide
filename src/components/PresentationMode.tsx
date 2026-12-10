@@ -29,6 +29,7 @@ import {
   openPresenterBroadcastChannel,
   PresenterSyncMessage,
 } from "../utils/presenterChannel";
+import { Z_LAYERS } from "../utils/zLayers";
 
 export type TransitionEffect = SlideTransition;
 
@@ -631,10 +632,10 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-50 bg-black text-white flex flex-col justify-between overflow-hidden select-none"
+      className={`fixed inset-0 ${Z_LAYERS.modal} bg-black text-white flex flex-col justify-between overflow-hidden select-none`}
     >
       {/* Top Floating Controls Bar */}
-      <div className="h-12 px-4 sm:px-6 flex items-center justify-between bg-[#151921]/90 backdrop-blur-md border-b border-white/[0.08] z-50 shrink-0 gap-2">
+      <div className={`h-12 px-4 sm:px-6 flex items-center justify-between bg-[#151921]/90 backdrop-blur-md border-b border-white/[0.08] ${Z_LAYERS.popover} shrink-0 gap-2`}>
         <div className="flex items-center space-x-3 text-xs font-semibold text-slate-300 min-w-0">
           <span className="px-2.5 py-0.5 rounded-lg bg-blue-600 text-white font-mono tabular-nums shadow-xs shrink-0">
             {currentIndex + 1} / {slides.length}
@@ -720,7 +721,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             </button>
 
             {transitionDropdownOpen && (
-              <div className="absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl p-2 z-50 animate-fade-in backdrop-blur-md">
+              <div className={`absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl p-2 ${Z_LAYERS.popover} animate-fade-in backdrop-blur-md`}>
                 <div className="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] pb-1.5 mb-1.5">
                   <div className="flex items-center space-x-1.5">
                     <Layers className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.5} />
@@ -966,7 +967,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             {/* Synchronized Percentage-Based Laser Pointer Overlay */}
             {laserActive && (
               <div
-                className="absolute pointer-events-none z-[100] w-5 h-5 -ml-2.5 -mt-2.5 rounded-full bg-red-500 shadow-[0_0_15px_6px_rgba(239,68,68,0.85)] transition-[left,top] duration-75 ease-out"
+                className={`absolute pointer-events-none ${Z_LAYERS.modalNested} w-5 h-5 -ml-2.5 -mt-2.5 rounded-full bg-red-500 shadow-[0_0_15px_6px_rgba(239,68,68,0.85)] transition-[left,top] duration-75 ease-out`}
                 style={{
                   left: `${laserPos.xPct}%`,
                   top: `${laserPos.yPct}%`,
@@ -1031,7 +1032,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
 
       {/* Quick Presenter Notes Overlay Drawer */}
       {showNotes && !splitPresenterOpen && (
-        <div className="absolute bottom-0 inset-x-0 bg-[#0e1118]/95 border-t border-white/[0.1] backdrop-blur p-4 z-50 text-slate-200 max-h-48 overflow-y-auto">
+        <div className={`absolute bottom-0 inset-x-0 bg-[#0e1118]/95 border-t border-white/[0.1] backdrop-blur p-4 ${Z_LAYERS.popover} text-slate-200 max-h-48 overflow-y-auto`}>
           <div className="max-w-4xl mx-auto flex items-start justify-between">
             <div className="space-y-1 flex-1 pr-4">
               <div className="flex items-center space-x-2 text-xs font-semibold text-blue-400">

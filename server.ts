@@ -42,17 +42,129 @@ function getAi(): GoogleGenAI | null {
   return aiClient;
 }
 
-const ALLOWED_GEMINI_TEXT_MODELS = new Set([
-  "gemini-4-hydrogen",
-  "gemini-3.1-flash-lite",
+const DEPRECATED_GEMINI_MODELS = new Set([
+  "gemini-1.5-flash",
+  "gemini-1.5-pro",
+  "gemini-pro",
+  "gemini-2.0-flash",
+  "gemini-2.0-pro",
+  "gemini-2.0-flash-thinking",
 ]);
 
-function resolveGeminiModel(modelConfig?: { modelName?: string }): string {
+function isUsableGeminiTextModel(id: string, supportedActions?: string[]): boolean {
+  const normalized = id.replace(/^models\//, "").trim().toLowerCase();
+  if (!normalized) return false;
+  if (
+    DEPRECATED_GEMINI_MODELS.has(normalized) ||
+    normalized.startsWith("gemini-1.5-") ||
+    normalized.startsWith("gemini-2.0-")
+  ) {
+    return false;
+  }
+  const excludedTokens = [
+    "embedding",
+    "aqa",
+    "imagen",
+    "veo",
+    "lyria",
+    "tts",
+    "transcribe",
+    "live",
+    "genie",
+    "decision",
+    "-image",
+  ];
+  if (excludedTokens.some((tok) => normalized.includes(tok))) {
+    return false;
+  }
+  if (Array.isArray(supportedActions) && supportedActions.length > 0) {
+    return supportedActions.includes("generateContent");
+  }
+  return true;
+}
+
+interface DiscoveredServerModel {
+  id: string;
+  label: string;
+  provider: "gemini-cloud" | "local-ollama";
+  modelName: string;
+}
+
+let cachedGeminiModels: { fetchedAt: number; models: DiscoveredServerModel[] } | null = null;
+
+async function listLiveGeminiModels(forceRefresh = false): Promise<{
+  configured: boolean;
+  models: DiscoveredServerModel[];
+  error?: string;
+}> {
+  const ai = getAi();
+  if (!ai) {
+    cachedGeminiModels = null;
+    return { configured: false, models: [] };
+  }
+
+  if (!forceRefresh && cachedGeminiModels && Date.now() - cachedGeminiModels.fetchedAt < 60_000) {
+    return { configured: true, models: cachedGeminiModels.models };
+  }
+
+  try {
+    const pager = await ai.models.list({ config: { pageSize: 100 } });
+    const discovered: DiscoveredServerModel[] = [];
+    const seen = new Set<string>();
+    for await (const m of pager) {
+      const rawName = (m.name || "").replace(/^models\//, "").trim();
+      if (!rawName || seen.has(rawName)) continue;
+      if (!isUsableGeminiTextModel(rawName, m.supportedActions)) continue;
+      seen.add(rawName);
+      discovered.push({
+        id: `gemini:${rawName}`,
+        label: (m.displayName || rawName).trim(),
+        provider: "gemini-cloud",
+        modelName: rawName,
+      });
+    }
+    cachedGeminiModels = { fetchedAt: Date.now(), models: discovered };
+    return { configured: true, models: discovered };
+  } catch (err: any) {
+    console.warn("Failed to list live Gemini models:", err?.message || err);
+    return {
+      configured: true,
+      models: cachedGeminiModels?.models || [],
+      error: err?.message || "Failed to list Gemini models",
+    };
+  }
+}
+
+async function resolveGeminiModel(modelConfig?: { modelName?: string }): Promise<string> {
   const requested = typeof modelConfig?.modelName === "string" ? modelConfig.modelName.trim() : "";
-  if (ALLOWED_GEMINI_TEXT_MODELS.has(requested)) {
+  if (requested && isUsableGeminiTextModel(requested)) {
     return requested;
   }
+  const { models } = await listLiveGeminiModels();
+  if (models.length > 0) {
+    return models[0].modelName;
+  }
   return "gemini-4-hydrogen";
+}
+
+async function resolveOllamaModel(modelConfig?: { modelName?: string; localEndpoint?: string }): Promise<string | null> {
+  const requested = typeof modelConfig?.modelName === "string" ? modelConfig.modelName.trim() : "";
+  if (requested) return requested;
+  if (!modelConfig?.localEndpoint) return null;
+  try {
+    const baseUrl = modelConfig.localEndpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+    const res = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) });
+    if (res.ok) {
+      const data = await res.json();
+      const first = Array.isArray(data?.models) ? data.models[0]?.name : undefined;
+      if (typeof first === "string" && first.trim()) {
+        return first.trim();
+      }
+    }
+  } catch {
+    // Ignore probe errors
+  }
+  return null;
 }
 
 function safeParseGeminiJson<T>(rawText: string | undefined | null, fallback: T): T {
@@ -214,6 +326,57 @@ async function startServer() {
   // Health check
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
+  });
+
+  // Live AI Model Discovery (Gemini Cloud via @google/genai + optional remote Ollama probe)
+  app.get("/api/ai-models", async (req, res) => {
+    try {
+      const forceRefresh = req.query.refresh === "1";
+      const geminiResult = await listLiveGeminiModels(forceRefresh);
+
+      let ollamaModels: DiscoveredServerModel[] = [];
+      const ollamaEndpoint = typeof req.query.ollamaEndpoint === "string" ? req.query.ollamaEndpoint.trim() : "";
+      if (ollamaEndpoint) {
+        try {
+          const parsedUrl = new URL(ollamaEndpoint);
+          const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(parsedUrl.hostname);
+          if (!isLoopback) {
+            const baseUrl = ollamaEndpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+            const ollamaRes = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) });
+            if (ollamaRes.ok) {
+              const data = await ollamaRes.json();
+              if (Array.isArray(data?.models)) {
+                ollamaModels = data.models
+                  .map((m: any) => (typeof m?.name === "string" ? m.name.trim() : ""))
+                  .filter(Boolean)
+                  .map((name: string) => ({
+                    id: `ollama:${name}`,
+                    label: name,
+                    provider: "local-ollama" as const,
+                    modelName: name,
+                  }));
+              }
+            }
+          }
+        } catch {
+          // Ignore non-reachable or invalid remote Ollama endpoint
+        }
+      }
+
+      res.json({
+        geminiConfigured: geminiResult.configured,
+        geminiModels: geminiResult.models,
+        ollamaModels,
+        error: geminiResult.error,
+      });
+    } catch (err: any) {
+      res.status(500).json({
+        geminiConfigured: false,
+        geminiModels: [],
+        ollamaModels: [],
+        error: err?.message || "Failed to list AI models",
+      });
+    }
   });
 
   // Extract & distill Design Constitution rules from uploaded reference file (.txt, .md, .json, .pdf)
@@ -435,24 +598,26 @@ Strict Requirements:
 
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
         try {
-          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-          const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-          const ollamaRes = await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: modelConfig.modelName || "llama3.2",
-              messages: [
-                {
-                  role: "system",
-                  content: `You are an expert presentation copywriter. Return strictly valid JSON with key "revisedText".${constitutionDirective}`,
-                },
-                { role: "user", content: prompt },
-              ],
-              stream: false,
-              format: "json",
-            }),
-          });
+          const ollamaModel = await resolveOllamaModel(modelConfig);
+          if (ollamaModel) {
+            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
+            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+            const ollamaRes = await fetch(endpointUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: ollamaModel,
+                messages: [
+                  {
+                    role: "system",
+                    content: `You are an expert presentation copywriter. Return strictly valid JSON with key "revisedText".${constitutionDirective}`,
+                  },
+                  { role: "user", content: prompt },
+                ],
+                stream: false,
+                format: "json",
+              }),
+            });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -460,6 +625,7 @@ Strict Requirements:
             if (parsedOllama.revisedText && parsedOllama.revisedText.trim()) {
               return res.json({ revisedText: parsedOllama.revisedText.trim(), provider: "local-ollama" });
             }
+          }
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama polish element fallback to Gemini:", ollamaErr);
@@ -478,7 +644,7 @@ Strict Requirements:
       }
 
       const response = await ai.models.generateContent({
-        model: resolveGeminiModel(modelConfig),
+        model: await resolveGeminiModel(modelConfig),
         contents: prompt,
         config: {
           responseMimeType: "application/json",
@@ -571,24 +737,26 @@ Requirements:
       // 1. Attempt Local Ollama if requested
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
         try {
-          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-          const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-          const ollamaRes = await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: modelConfig.modelName || "llama3.2",
-              messages: [
-                {
-                  role: "system",
-                  content: `You are an expert presentation designer. Return strictly valid JSON.${constitutionDirective}`,
-                },
-                { role: "user", content: prompt },
-              ],
-              stream: false,
-              format: "json",
-            }),
-          });
+          const ollamaModel = await resolveOllamaModel(modelConfig);
+          if (ollamaModel) {
+            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
+            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+            const ollamaRes = await fetch(endpointUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: ollamaModel,
+                messages: [
+                  {
+                    role: "system",
+                    content: `You are an expert presentation designer. Return strictly valid JSON.${constitutionDirective}`,
+                  },
+                  { role: "user", content: prompt },
+                ],
+                stream: false,
+                format: "json",
+              }),
+            });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -605,6 +773,7 @@ Requirements:
               }
             }
             return res.json({ result: parsedOllama, provider: "local-ollama" });
+            }
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama endpoint error, falling back to Gemini:", ollamaErr);
@@ -647,7 +816,7 @@ Requirements:
       contents.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: resolveGeminiModel(modelConfig),
+        model: await resolveGeminiModel(modelConfig),
         contents,
         config: {
           responseMimeType: "application/json",
@@ -772,24 +941,26 @@ Rules:
 
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
         try {
-          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-          const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-          const ollamaRes = await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: modelConfig.modelName || "llama3.2",
-              messages: [
-                {
-                  role: "system",
-                  content: `You are a presentation canvas element editor. Return strictly valid JSON with "updatedElement" and "summary".${constitutionDirective}`,
-                },
-                { role: "user", content: prompt },
-              ],
-              stream: false,
-              format: "json",
-            }),
-          });
+          const ollamaModel = await resolveOllamaModel(modelConfig);
+          if (ollamaModel) {
+            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
+            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+            const ollamaRes = await fetch(endpointUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: ollamaModel,
+                messages: [
+                  {
+                    role: "system",
+                    content: `You are a presentation canvas element editor. Return strictly valid JSON with "updatedElement" and "summary".${constitutionDirective}`,
+                  },
+                  { role: "user", content: prompt },
+                ],
+                stream: false,
+                format: "json",
+              }),
+            });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -804,6 +975,7 @@ Rules:
                 provider: "local-ollama",
               });
             }
+          }
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama overlay assist fallback to Gemini:", ollamaErr);
@@ -841,7 +1013,7 @@ Rules:
       contents.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: resolveGeminiModel(modelConfig),
+        model: await resolveGeminiModel(modelConfig),
         contents,
         config: {
           responseMimeType: "application/json",
@@ -965,7 +1137,7 @@ Requirements:
       contents.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: resolveGeminiModel(modelConfig),
+        model: await resolveGeminiModel(modelConfig),
         contents,
         config: {
           responseMimeType: "application/json",
@@ -1637,19 +1809,21 @@ Return strictly JSON format:
     }
   ]
 }`;
-          const ollamaRes = await fetch(endpointUrl, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              model: modelConfig.modelName || "llama3.2",
-              messages: [
-                { role: "system", content: "You are an expert presentation diff engine. Return strictly JSON with suggestions array." },
-                { role: "user", content: ollamaPrompt },
-              ],
-              stream: false,
-              format: "json",
-            }),
-          });
+          const ollamaModel = await resolveOllamaModel(modelConfig);
+          if (ollamaModel) {
+            const ollamaRes = await fetch(endpointUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                model: ollamaModel,
+                messages: [
+                  { role: "system", content: "You are an expert presentation diff engine. Return strictly JSON with suggestions array." },
+                  { role: "user", content: ollamaPrompt },
+                ],
+                stream: false,
+                format: "json",
+              }),
+            });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -1667,6 +1841,7 @@ Return strictly JSON format:
                 provider: "local-ollama",
               });
             }
+          }
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama diff error, falling back:", ollamaErr);
@@ -1732,7 +1907,7 @@ Return strictly JSON matching:
       );
 
       const geminiPromise = ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+        model: await resolveGeminiModel(modelConfig),
         contents: prompt,
         config: {
           responseMimeType: "application/json",

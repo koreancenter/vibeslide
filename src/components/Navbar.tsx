@@ -16,12 +16,26 @@ import {
   Link2,
   ChevronDown,
   Monitor,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { useCollabContext } from "../context/CollabContext";
 import { useAuthContext } from "../context/AuthContext";
 import { Language, PresentationTheme, SlideData, DriveSyncConfig, SlideLayout, SlideTransition } from "../types";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
+import { useUiTheme } from "../utils/uiTheme";
+import { PRESENTATION_THEMES } from "../data/themes";
+import { ThemeDropdown } from "./ThemeDropdown";
+import { Button, IconButton } from "./ui/Button";
+import { Tooltip } from "./ui/Tooltip";
+import {
+  PopoverDivider,
+  PopoverMenuItem,
+  PopoverSectionLabel,
+  PopoverSurface,
+} from "./ui/PopoverSurface";
+import { Z_LAYERS } from "../utils/zLayers";
 
 export interface NavbarProps {
   language?: Language;
@@ -74,15 +88,17 @@ export interface NavbarProps {
   onTransitionChange?: (transition: SlideTransition) => void;
   onAutoSelectLayout?: () => void;
   onApplyTransitionToAll?: () => void;
+  onShowWelcome?: () => void;
 }
 
-type MenuType = "file" | "edit" | "ai" | "help" | "share" | "lang" | null;
+type MenuType = "file" | "edit" | "ai" | "help" | "share" | "lang" | "account" | null;
 
 export const Navbar: React.FC<NavbarProps> = (props) => {
   const slideCtx = useSlideContext();
   const modalCtx = useModalContext();
   const collab = useCollabContext();
   const auth = useAuthContext();
+  const { isDark, toggleUiTheme } = useUiTheme();
 
   const language = props.language ?? slideCtx.language;
   const currentTheme = props.currentTheme ?? slideCtx.currentTheme;
@@ -122,26 +138,40 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
 
   const isKo = language === "ko";
   const [openMenu, setOpenMenu] = useState<MenuType>(null);
+  const isThemeDropdownOpen = modalCtx.isModalOpen("themeSettings");
   const menuBarRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const displayedDotTheme =
+    (slideCtx.activeSlide?.themeOverride &&
+      PRESENTATION_THEMES.find((t) => t.id === slideCtx.activeSlide?.themeOverride)) ||
+    currentTheme;
 
   // Close menus on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuBarRef.current && !menuBarRef.current.contains(e.target as Node)) {
         setOpenMenu(null);
+        if (modalCtx.isModalOpen("themeSettings")) {
+          slideCtx.setPreviewTheme(null);
+          modalCtx.closeModal("themeSettings");
+        }
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  }, [modalCtx, slideCtx]);
 
   const handleMenuClick = (menu: MenuType) => {
+    if (modalCtx.isModalOpen("themeSettings")) {
+      slideCtx.setPreviewTheme(null);
+      modalCtx.closeModal("themeSettings");
+    }
     setOpenMenu((prev) => (prev === menu ? null : menu));
   };
 
   const handleMenuHover = (menu: MenuType) => {
-    if (openMenu !== null) {
+    if (openMenu !== null && ["file", "edit", "ai", "help"].includes(openMenu) && ["file", "edit", "ai", "help"].includes(menu || "")) {
       setOpenMenu(menu);
     }
   };
@@ -169,10 +199,17 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const navLinkClass = (active: boolean) =>
+    `px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+      active
+        ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+    }`;
+
   return (
     <header
       ref={menuBarRef}
-      className="h-10 bg-[#090b0f] border-b border-white/[0.08] flex items-center justify-between px-3 text-xs select-none relative z-50 text-slate-300"
+      className={`h-12 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-6 px-4 text-xs select-none relative ${Z_LAYERS.popover} text-[var(--text-secondary)] transition-colors duration-150`}
     >
       <input
         type="file"
@@ -182,139 +219,117 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         className="hidden"
       />
 
-      {/* Left: Left-Panel Toggle, App Brand, Menus & Quiet Save Status */}
-      <div className="flex items-center space-x-1 min-w-0">
-        <button
+      {/* Zone 1: Script Drawer Toggle + Single-Line Brand Wordmark */}
+      <div className="flex items-center gap-3 min-w-0 shrink-0">
+        <IconButton
           id="nav-btn-toggle-left-panel"
           type="button"
+          size="sm"
+          active={showLeftPanel}
           onClick={onToggleLeftPanel}
-          className={`p-1.5 rounded-md transition-colors cursor-pointer shrink-0 ${
-            showLeftPanel
-              ? "text-slate-100 bg-white/[0.08]"
-              : "text-slate-400 hover:text-white hover:bg-white/[0.06]"
-          }`}
-          title={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
+          className={showLeftPanel ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]" : ""}
+          tooltip={isKo ? "스크립트 드로어 열기/닫기" : "Toggle Script Drawer"}
+          shortcut="⌘\\"
+          tooltipSide="bottom"
           aria-label={isKo ? "편집 패널 열기/닫기" : "Toggle Left Panel"}
+          aria-expanded={showLeftPanel}
         >
-          <PanelLeft className="w-3.5 h-3.5" />
-        </button>
+          <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
+        </IconButton>
 
-        <div className="flex items-center px-2 py-1 text-slate-100 font-semibold text-xs tracking-tight border-r border-white/[0.08] pr-3 mr-1 whitespace-nowrap shrink-0">
-          <span>{isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}</span>
-        </div>
+        <span className="font-sans font-semibold text-sm text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0">
+          {isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}
+        </span>
+      </div>
 
+      {/* Zone 2: Clean Unboxed Text Navigation Menus + Quiet Save Status */}
+      <nav className="hidden lg:flex items-center gap-1 min-w-0">
         {/* File Menu */}
         <div className="relative">
           <button
             id="nav-menu-file"
             onClick={() => handleMenuClick("file")}
             onMouseEnter={() => handleMenuHover("file")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer whitespace-nowrap ${
-              openMenu === "file" ? "bg-white/[0.08] text-white" : ""
-            }`}
+            className={navLinkClass(openMenu === "file")}
           >
             {isKo ? "파일" : "File"}
           </button>
           {openMenu === "file" && (
-            <div className="absolute top-full left-0 mt-1 w-60 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
-              <button
-                onClick={() => closeAndRun(onCreateNewDeck)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "새 프레젠테이션" : "New Presentation"}</span>
-              </button>
-              <button
+            <PopoverSurface className="absolute top-full left-0 mt-1.5 w-60">
+              <PopoverMenuItem onClick={() => closeAndRun(onCreateNewDeck)}>
+                {isKo ? "새 프레젠테이션" : "New Presentation"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(onExportJson)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">Ctrl+S</span>}
               >
-                <span>{isKo ? "JSON 저장 / 백업" : "Save / Backup JSON"}</span>
-                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+S</span>
-              </button>
-              <button
+                {isKo ? "JSON 저장 / 백업" : "Save / Backup JSON"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => {
                   setOpenMenu(null);
                   fileInputRef.current?.click();
                 }}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">Ctrl+O</span>}
               >
-                <span>{isKo ? "JSON 열기..." : "Open JSON..."}</span>
-                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+O</span>
-              </button>
-
-              <button
-                onClick={() => closeAndRun(onOpenAiImport || (() => {}))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                {isKo ? "JSON 열기..." : "Open JSON..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onOpenAiImport)}
+                trailing={<span className="text-[10px] text-[var(--accent-ink)] font-mono">AI</span>}
               >
-                <span>{isKo ? "AI로 문서 가져오기..." : "Import Document via AI..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">AI</span>
-              </button>
+                {isKo ? "AI로 문서 가져오기..." : "Import Document via AI..."}
+              </PopoverMenuItem>
 
-              <div className="my-1 border-t border-white/[0.08]" />
+              <PopoverDivider />
 
-              {onOpenPdfExport && (
-                <button
-                  onClick={() => closeAndRun(onOpenPdfExport)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-                >
-                  <span>{isKo ? "PDF 내보내기..." : "Export PDF..."}</span>
-                </button>
-              )}
-              <button
+              <PopoverMenuItem onClick={() => closeAndRun(onOpenPdfExport)}>
+                {isKo ? "PDF 내보내기..." : "Export PDF..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 id="btn-export-pptx"
                 disabled={Boolean(slideCtx.pptxExportProgress)}
                 onClick={() => closeAndRun(onExportPptx)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer disabled:opacity-50"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">PPTX</span>}
               >
-                <span className="whitespace-nowrap">
-                  {isKo ? "PowerPoint 내보내기 (.pptx)" : "Export as PowerPoint (.pptx)"}
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">PPTX</span>
-              </button>
-              <button
+                {isKo ? "PowerPoint 내보내기 (.pptx)" : "Export as PowerPoint (.pptx)"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(onPrint)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">Ctrl+P</span>}
               >
-                <span>{isKo ? "인쇄 보기" : "Print View"}</span>
-                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+P</span>
-              </button>
-
-              <button
+                {isKo ? "인쇄 보기" : "Print View"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between group text-xs transition-colors cursor-pointer text-slate-200 font-medium"
+                className="text-[var(--text-primary)] font-medium"
+                trailing={<span className="text-[10px] text-[var(--accent-ink)] font-mono">{isKo ? "웹" : "Web"}</span>}
               >
-                <span>{isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}</span>
-                <span className="text-[10px] text-blue-400 font-mono">{isKo ? "웹" : "Web"}</span>
-              </button>
+                {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
+              </PopoverMenuItem>
 
-              <div className="my-1 border-t border-white/[0.08]" />
+              <PopoverDivider />
 
-              {onOpenDriveSync && (
-                <button
-                  onClick={() => closeAndRun(onOpenDriveSync)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-                >
-                  <span>{isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}</span>
-                  {driveSyncConfig?.isConnected && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                  )}
-                </button>
-              )}
-              <button
-                onClick={() => closeAndRun(onShare)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onOpenDriveSync)}
+                trailing={
+                  driveSyncConfig?.isConnected ? (
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                  ) : undefined
+                }
               >
-                <span>{isKo ? "공유 링크 복사" : "Copy Share Link"}</span>
-              </button>
+                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem onClick={() => closeAndRun(onShare)}>
+                {isKo ? "공유 링크 복사" : "Copy Share Link"}
+              </PopoverMenuItem>
 
-              <div className="my-1 border-t border-white/[0.08]" />
+              <PopoverDivider />
 
-              <button
-                onClick={() => closeAndRun(onResetDeck)}
-                className="w-full text-left px-3 py-1.5 hover:bg-rose-500/15 hover:text-rose-200 flex items-center justify-between text-rose-300 text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "기본 덱으로 초기화" : "Reset to Master Plan"}</span>
-              </button>
-            </div>
+              <PopoverMenuItem tone="danger" onClick={() => closeAndRun(onResetDeck)}>
+                {isKo ? "기본 덱으로 초기화" : "Reset to Master Plan"}
+              </PopoverMenuItem>
+            </PopoverSurface>
           )}
         </div>
 
@@ -324,43 +339,36 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-edit"
             onClick={() => handleMenuClick("edit")}
             onMouseEnter={() => handleMenuHover("edit")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors cursor-pointer whitespace-nowrap ${
-              openMenu === "edit" ? "bg-white/[0.08] text-white" : ""
-            }`}
+            className={navLinkClass(openMenu === "edit")}
           >
             {isKo ? "편집" : "Edit"}
           </button>
           {openMenu === "edit" && (
-            <div className="absolute top-full left-0 mt-1 w-56 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
-              <button
-                onClick={() => closeAndRun(() => onUndo && onUndo())}
+            <PopoverSurface className="absolute top-full left-0 mt-1.5 w-56">
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onUndo)}
                 disabled={!canUndo}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">Ctrl+Z</span>}
               >
-                <span>{isKo ? "실행 취소" : "Undo"}</span>
-                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+Z</span>
-              </button>
-              <button
-                onClick={() => closeAndRun(() => onRedo && onRedo())}
+                {isKo ? "실행 취소" : "Undo"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onRedo)}
                 disabled={!canRedo}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white disabled:opacity-40 disabled:hover:bg-transparent flex items-center justify-between group text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">Ctrl+Y</span>}
               >
-                <span>{isKo ? "다시 실행" : "Redo"}</span>
-                <span className="text-[10px] text-slate-500 group-hover:text-slate-300 font-mono">Ctrl+Y</span>
-              </button>
-
-              <div className="my-1 border-t border-white/[0.08]" />
-
-              {onOpenHistory && (
-                <button
-                  onClick={() => closeAndRun(onOpenHistory)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-                >
-                  <span>{isKo ? "편집 기록" : "History"}</span>
-                  <span className="text-[10px] text-slate-400 font-mono tabular-nums">({pastCount})</span>
-                </button>
-              )}
-            </div>
+                {isKo ? "다시 실행" : "Redo"}
+              </PopoverMenuItem>
+              <PopoverDivider />
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onOpenHistory)}
+                trailing={
+                  <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">({pastCount})</span>
+                }
+              >
+                {isKo ? "편집 기록" : "History"}
+              </PopoverMenuItem>
+            </PopoverSurface>
           )}
         </div>
 
@@ -370,115 +378,94 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-ai"
             onClick={() => handleMenuClick("ai")}
             onMouseEnter={() => handleMenuHover("ai")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors flex items-center space-x-1 cursor-pointer whitespace-nowrap ${
-              openMenu === "ai" ? "bg-white/[0.08] text-white" : ""
-            }`}
+            className={navLinkClass(openMenu === "ai")}
           >
-            <span>{isKo ? "AI 도구" : "AI Tools"}</span>
+            {isKo ? "AI 도구" : "AI Tools"}
           </button>
           {openMenu === "ai" && (
-            <div className="absolute top-full left-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn">
-              {/* Group 1: AI Creation & Editing */}
-              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+            <PopoverSurface className="absolute top-full left-0 mt-1.5 w-64">
+              <PopoverSectionLabel>
                 {isKo ? "AI 생성 및 편집" : "AI Generation & Editing"}
-              </div>
-              <button
+              </PopoverSectionLabel>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("aiPromptBar"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer text-slate-100 font-medium"
+                className="text-[var(--text-primary)] font-medium"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">⌘K</span>}
               >
-                <span>{isKo ? "통합 AI 프롬프트..." : "Universal AI Prompt..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">⌘K</span>
-              </button>
-              <button
-                onClick={() => closeAndRun(onApplySuggestion)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}</span>
-              </button>
-              <button
+                {isKo ? "통합 AI 프롬프트..." : "Universal AI Prompt..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem onClick={() => closeAndRun(onApplySuggestion)}>
+                {isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(onOpenBatchTranslate)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">{isKo ? "한↔인니" : "KO↔ID"}</span>}
               >
-                <span>{isKo ? "전체 슬라이드 번역..." : "Batch Translate Slides..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">{isKo ? "한↔인니" : "KO↔ID"}</span>
-              </button>
+                {isKo ? "전체 슬라이드 번역..." : "Batch Translate Slides..."}
+              </PopoverMenuItem>
 
-              <div className="my-1.5 border-t border-white/[0.08]" />
+              <PopoverDivider />
 
-              {/* Group 2: Governance & Brand Knowledge */}
-              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+              <PopoverSectionLabel>
                 {isKo ? "브랜드 및 문서 동기화" : "Brand & Document Sync"}
-              </div>
-              <button
+              </PopoverSectionLabel>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("ragDiffReview"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                trailing={
+                  <span className="text-[10px] text-[var(--accent-ink)] font-mono tabular-nums">
+                    {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0
+                      ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length}`
+                      : "RAG"}
+                  </span>
+                }
               >
-                <span>{isKo ? "사내 RAG 수치 검토..." : "RAG Numeric Diff..."}</span>
-                <span className="text-[10px] text-blue-400 font-mono tabular-nums">
-                  {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0
-                    ? `${slideCtx.ragSuggestions.filter((s) => !s.applied).length}`
-                    : "RAG"}
-                </span>
-              </button>
-              <button
+                {isKo ? "사내 RAG 수치 검토..." : "RAG Numeric Diff..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("constitution"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                trailing={
+                  <span className="text-[10px] text-[var(--text-muted)] font-mono">
+                    {slideCtx.constitution?.enabled ? (isKo ? "사용" : "ON") : (isKo ? "해제" : "OFF")}
+                  </span>
+                }
               >
-                <span>{isKo ? "디자인 거버넌스..." : "Design Constitution..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  {slideCtx.constitution?.enabled ? (isKo ? "사용" : "ON") : (isKo ? "해제" : "OFF")}
-                </span>
-              </button>
-              <button
+                {isKo ? "디자인 거버넌스..." : "Design Constitution..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("brandKit"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                trailing={
+                  <span className="text-[10px] text-[var(--text-muted)] font-mono tabular-nums">
+                    {slideCtx.activeBrandKitId ? (isKo ? "적용" : "ON") : `${slideCtx.brandKits.length}`}
+                  </span>
+                }
               >
-                <span>{isKo ? "브랜드 키트 관리..." : "Brand Kit Manager..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono tabular-nums">
-                  {slideCtx.activeBrandKitId ? (isKo ? "적용" : "ON") : `${slideCtx.brandKits.length}`}
-                </span>
-              </button>
+                {isKo ? "브랜드 키트 관리..." : "Brand Kit Manager..."}
+              </PopoverMenuItem>
 
-              <div className="my-1.5 border-t border-white/[0.08]" />
+              <PopoverDivider />
 
-              {/* Group 3: Design, Motion & Model Engine */}
-              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+              <PopoverSectionLabel>
                 {isKo ? "슬라이드 디자인 및 엔진" : "Design, Motion & Engine"}
-              </div>
-              <button
-                onClick={() => closeAndRun(onAutoSelectLayout)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "AI 레이아웃 추천" : "AI Recommend Layout"}</span>
-              </button>
-              {onOpenThemeRecommender && (
-                <button
-                  onClick={() => closeAndRun(onOpenThemeRecommender)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-                >
-                  <span>{isKo ? "AI 디자인 테마 추천" : "AI Recommend Theme"}</span>
-                </button>
-              )}
-              <button
-                onClick={() => closeAndRun(() => modalCtx.openModal("themeSettings"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "테마 설정 (한국의 사계 & 흑백)..." : "Themes (Four Seasons & B&W)..."}</span>
-              </button>
-              <button
+              </PopoverSectionLabel>
+              <PopoverMenuItem onClick={() => closeAndRun(onAutoSelectLayout)}>
+                {isKo ? "AI 레이아웃 추천" : "AI Recommend Layout"}
+              </PopoverMenuItem>
+              <PopoverMenuItem onClick={() => closeAndRun(onOpenThemeRecommender)}>
+                {isKo ? "AI 디자인 테마 추천" : "AI Recommend Theme"}
+              </PopoverMenuItem>
+              <PopoverMenuItem onClick={() => closeAndRun(() => modalCtx.openModal("themeSettings"))}>
+                {isKo ? "슬라이드 테마 설정..." : "Slide Themes..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(() => modalCtx.openModal("timelineAnimation"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">{isKo ? "모션" : "Motion"}</span>}
               >
-                <span>{isKo ? "요소 등장 애니메이션..." : "Animation Timeline..."}</span>
-                <span className="text-[10px] text-slate-400 font-mono">{isKo ? "모션" : "Motion"}</span>
-              </button>
-              <button
-                onClick={() => closeAndRun(() => modalCtx.openModal("aiSettings"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span>{isKo ? "AI 모델 & 로컬 엔진 설정..." : "AI Model & Ollama Settings..."}</span>
-              </button>
-            </div>
+                {isKo ? "요소 등장 애니메이션..." : "Animation Timeline..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem onClick={() => closeAndRun(() => modalCtx.openModal("aiSettings"))}>
+                {isKo ? "AI 모델 & 로컬 엔진 설정..." : "AI Model & Ollama Settings..."}
+              </PopoverMenuItem>
+            </PopoverSurface>
           )}
         </div>
 
@@ -488,34 +475,37 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
             id="nav-menu-help"
             onClick={() => handleMenuClick("help")}
             onMouseEnter={() => handleMenuHover("help")}
-            className={`px-2.5 py-1 rounded-md hover:bg-white/[0.06] hover:text-white transition-colors flex items-center space-x-1 cursor-pointer whitespace-nowrap ${
-              openMenu === "help" ? "bg-white/[0.08] text-white" : ""
-            }`}
+            className={navLinkClass(openMenu === "help")}
           >
-            <span>{isKo ? "도움말" : "Help"}</span>
+            {isKo ? "도움말" : "Help"}
           </button>
           {openMenu === "help" && (
-            <div className="absolute top-full left-0 mt-1 w-48 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1 z-50 text-slate-300 font-sans animate-fadeIn">
-              {onOpenShortcuts && (
-                <button
-                  onClick={() => closeAndRun(onOpenShortcuts)}
-                  className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+            <PopoverSurface className="absolute top-full left-0 mt-1.5 w-56">
+              <PopoverMenuItem onClick={() => closeAndRun(onOpenShortcuts)}>
+                {isKo ? "키보드 단축키" : "Keyboard Shortcuts"}
+              </PopoverMenuItem>
+              {props.onShowWelcome && (
+                <PopoverMenuItem
+                  id="nav-btn-show-welcome"
+                  onClick={() => closeAndRun(props.onShowWelcome!)}
                 >
-                  <span>{isKo ? "키보드 단축키" : "Keyboard Shortcuts"}</span>
-                </button>
+                  {isKo ? "시작 화면 보기" : "Welcome Screen"}
+                </PopoverMenuItem>
               )}
-              <div className="my-1 border-t border-white/[0.08]" />
-              <div className="px-3 py-1.5 text-[11px] text-slate-400">
-                <div className="font-semibold text-slate-200">{isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}</div>
-                <div>v1.0.0</div>
-              </div>
-            </div>
+              <PopoverMenuItem
+                id="nav-btn-legal-policies"
+                onClick={() => closeAndRun(() => modalCtx.openLegalDoc("privacy"))}
+              >
+                {isKo ? "약관 및 오픈소스 라이선스..." : "Policies & Licenses..."}
+              </PopoverMenuItem>
+            </PopoverSurface>
           )}
         </div>
-        {/* Quiet Boxless Save Status */}
+
+        {/* Quiet Unboxed Save Status */}
         <div
           id="nav-status-save"
-          className="hidden md:flex items-center space-x-1 pl-2 ml-1 border-l border-white/[0.06] text-[11px] text-slate-500 select-none shrink-0 whitespace-nowrap"
+          className="hidden xl:flex items-center gap-1.5 pl-3 ml-2 border-l border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] select-none shrink-0 whitespace-nowrap"
           title={
             saveStatus === "saving"
               ? isKo ? "저장 중..." : "Saving..."
@@ -529,88 +519,91 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         >
           {saveStatus === "saving" && (
             <>
-              <RefreshCw className="w-3 h-3 text-blue-400 animate-spin" />
-              <span className="text-blue-400">{isKo ? "저장 중" : "Saving"}</span>
+              <RefreshCw className="w-3 h-3 text-[var(--accent-ink)] animate-spin" />
+              <span className="text-[var(--accent-ink)]">{isKo ? "저장 중" : "Saving"}</span>
             </>
           )}
           {saveStatus === "saved" && (
             <>
-              <Check className="w-3 h-3 text-slate-500" />
+              <Check className="w-3 h-3 text-[var(--text-muted)]" />
               <span>{isKo ? "저장됨" : "Saved"}</span>
             </>
           )}
           {saveStatus === "error" && (
             <>
-              <RefreshCw className="w-3 h-3 text-rose-400" />
-              <span className="text-rose-400">{isKo ? "오류" : "Error"}</span>
+              <RefreshCw className="w-3 h-3 text-rose-600 dark:text-rose-400" />
+              <span className="text-rose-600 dark:text-rose-400">{isKo ? "오류" : "Error"}</span>
             </>
           )}
         </div>
-      </div>
+      </nav>
 
-      {/* Right: Focused Core Actions (Lang · Themes · Account · Share · Present) */}
-      <div className="flex items-center space-x-1.5 shrink-0">
+      {/* Zone 3: Focused Right Utilities & Sole Dominant Primary CTA */}
+      <div className="flex items-center gap-1.5 shrink-0">
         {/* Conditional RAG Diff Alert */}
         {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
-          <button
-            id="nav-btn-rag-diff-pill"
-            type="button"
-            onClick={() => modalCtx.openModal("ragDiffReview")}
-            className="flex items-center space-x-1 px-2 py-1 bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/40 rounded-md text-blue-200 transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
-            title={
+          <Tooltip
+            label={
               isKo
-                ? "Intranet RAG Auto-Pilot: 최신 참조 문서와의 수치 차이 검토"
-                : "Intranet RAG Auto-Pilot: Review numeric diffs"
+                ? "최신 참조 문서와의 수치 차이 검토"
+                : "Review numeric diffs with reference docs"
             }
+            side="bottom"
           >
-            <Sparkles className="w-3 h-3 text-blue-400" />
-            <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length}</span>
-          </button>
+            <button
+              id="nav-btn-rag-diff-pill"
+              type="button"
+              onClick={() => modalCtx.openModal("ragDiffReview")}
+              className="flex items-center gap-1 h-7 px-2 rounded-lg text-[var(--accent-ink)] bg-[var(--accent-tint)] hover:opacity-90 transition cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
+              aria-label={isKo ? "RAG 수치 차이 검토" : "Review RAG numeric diffs"}
+            >
+              <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length}</span>
+            </button>
+          </Tooltip>
         )}
 
-        {/* Language Settings Selector (System Sync / Korean / English) */}
-        <div className="relative">
-          <button
+        {/* Language Dropdown (Icon-Only Trigger with Dropdown Cue) */}
+        <div className="relative flex items-center">
+          <IconButton
             type="button"
             id="nav-btn-lang-toggle"
+            size="sm"
+            active={openMenu === "lang"}
+            hasDropdown
             onClick={() => handleMenuClick("lang")}
-            className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              openMenu === "lang"
-                ? "bg-white/[0.1] border-white/[0.16] text-white"
-                : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-200 hover:text-white"
-            }`}
-            title={
+            tooltip={
               isKo
-                ? "화면 언어 설정 (운영체제/브라우저 연동 · 한국어 · 영어)"
-                : "Language Settings (OS/Browser Sync · Korean · English)"
+                ? `화면 언어 · ${
+                    slideCtx.languagePreference === "system"
+                      ? "시스템 연동"
+                      : slideCtx.languagePreference === "ko"
+                      ? "한국어"
+                      : "English"
+                  }`
+                : `Language · ${
+                    slideCtx.languagePreference === "system"
+                      ? "System"
+                      : slideCtx.languagePreference === "ko"
+                      ? "Korean"
+                      : "English"
+                  }`
             }
+            tooltipSide="bottom"
             aria-label={isKo ? "화면 언어 설정" : "Language Settings"}
             aria-expanded={openMenu === "lang"}
           >
-            <Globe className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-            <span>
-              {slideCtx.languagePreference === "system"
-                ? isKo
-                  ? `시스템 (${slideCtx.systemDetectedLanguage === "ko" ? "한국어" : slideCtx.systemDetectedLanguage.toUpperCase()})`
-                  : `System (${slideCtx.systemDetectedLanguage === "ko" ? "KO" : slideCtx.systemDetectedLanguage.toUpperCase()})`
-                : slideCtx.languagePreference === "ko"
-                ? "한국어"
-                : "English"}
-            </span>
-            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
-          </button>
+            <Globe className="w-4 h-4" strokeWidth={1.5} />
+          </IconButton>
 
           {openMenu === "lang" && (
-            <div
-              id="nav-lang-menu"
-              className="absolute top-full right-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn"
-            >
-              <div className="px-3 py-1 text-[10px] font-medium text-slate-500">
+            <PopoverSurface id="nav-lang-menu" className="absolute top-full right-0 mt-1.5 w-64">
+              <PopoverSectionLabel>
                 {isKo ? "언어 설정 선택" : "Display Language"}
-              </div>
-              <button
+              </PopoverSectionLabel>
+              <PopoverMenuItem
                 id="nav-btn-lang-system"
-                type="button"
+                active={slideCtx.languagePreference === "system"}
                 onClick={() =>
                   closeAndRun(() => {
                     slideCtx.setLanguagePreference("system");
@@ -619,284 +612,355 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                     }
                   })
                 }
-                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                  slideCtx.languagePreference === "system" ? "bg-blue-600/15 text-white" : ""
-                }`}
+                className="py-2"
+                icon={<Monitor className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                trailing={
+                  slideCtx.languagePreference === "system" ? (
+                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                  ) : undefined
+                }
               >
-                <span className="flex items-start space-x-2 min-w-0">
-                  <Monitor className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
-                  <span className="flex flex-col min-w-0">
-                    <span className="font-medium truncate">
-                      {isKo ? "운영체제/브라우저 기본 설정 연동" : "Sync with OS / Browser Default"}
-                    </span>
-                    <span className="text-[10px] text-slate-400 truncate">
-                      {isKo
-                        ? `현재 감지됨: ${
-                            slideCtx.systemDetectedLanguage === "ko"
-                              ? "한국어"
-                              : slideCtx.systemDetectedLanguage === "ja"
-                              ? "일본어"
-                              : slideCtx.systemDetectedLanguage === "id"
-                              ? "인도네시아어"
-                              : "영어"
-                          }`
-                        : `Detected: ${slideCtx.systemDetectedLanguage.toUpperCase()}`}
-                    </span>
+                <span className="flex flex-col min-w-0">
+                  <span className="font-medium truncate">
+                    {isKo ? "운영체제/브라우저 기본 연동" : "Sync with OS / Browser"}
+                  </span>
+                  <span className="text-[10px] text-[var(--text-muted)] truncate">
+                    {isKo
+                      ? `감지됨: ${slideCtx.systemDetectedLanguage === "ko" ? "한국어" : slideCtx.systemDetectedLanguage.toUpperCase()}`
+                      : `Detected: ${slideCtx.systemDetectedLanguage.toUpperCase()}`}
                   </span>
                 </span>
-                {slideCtx.languagePreference === "system" && (
-                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0 ml-2" />
-                )}
-              </button>
+              </PopoverMenuItem>
 
-              <button
+              <PopoverMenuItem
                 id="nav-btn-lang-ko"
-                type="button"
+                active={slideCtx.languagePreference === "ko"}
                 onClick={() =>
                   closeAndRun(() => {
                     slideCtx.setLanguagePreference("ko");
                     if (props.onLanguageChange) props.onLanguageChange("ko");
                   })
                 }
-                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                  slideCtx.languagePreference === "ko" ? "bg-blue-600/15 text-white" : ""
-                }`}
+                className="py-2"
+                icon={<span className="text-[10px] font-mono text-[var(--text-muted)]">KO</span>}
+                trailing={
+                  slideCtx.languagePreference === "ko" ? (
+                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                  ) : undefined
+                }
               >
-                <span className="flex items-center space-x-2">
-                  <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-slate-300">
-                    KO
-                  </span>
-                  <span className="font-medium">한국어</span>
-                </span>
-                {slideCtx.languagePreference === "ko" && (
-                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                )}
-              </button>
+                <span className="font-medium">한국어</span>
+              </PopoverMenuItem>
 
-              <button
+              <PopoverMenuItem
                 id="nav-btn-lang-en"
-                type="button"
+                active={slideCtx.languagePreference === "en"}
                 onClick={() =>
                   closeAndRun(() => {
                     slideCtx.setLanguagePreference("en");
                     if (props.onLanguageChange) props.onLanguageChange("en");
                   })
                 }
-                className={`w-full text-left px-3 py-2 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer ${
-                  slideCtx.languagePreference === "en" ? "bg-blue-600/15 text-white" : ""
-                }`}
+                className="py-2"
+                icon={<span className="text-[10px] font-mono text-[var(--text-muted)]">EN</span>}
+                trailing={
+                  slideCtx.languagePreference === "en" ? (
+                    <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+                  ) : undefined
+                }
               >
-                <span className="flex items-center space-x-2">
-                  <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-white/[0.08] text-slate-300">
-                    EN
-                  </span>
-                  <span className="font-medium">{isKo ? "영어 (English)" : "English"}</span>
-                </span>
-                {slideCtx.languagePreference === "en" && (
-                  <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                )}
-              </button>
-            </div>
+                <span className="font-medium">{isKo ? "영어 (English)" : "English"}</span>
+              </PopoverMenuItem>
+            </PopoverSurface>
           )}
         </div>
 
-        {/* Theme Settings Button (Korean Four Seasons & Black & White) */}
-        <button
-          id="nav-btn-theme-settings"
-          type="button"
-          onClick={() => modalCtx.openModal("themeSettings")}
-          className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border border-white/[0.08] bg-white/[0.03] hover:bg-white/[0.08] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          title={
-            isKo
-              ? `테마 설정: ${currentTheme.name} (한국의 사계 & 흑백)`
-              : `Themes: ${currentTheme.name} (Korean Four Seasons & B&W)`
-          }
-          aria-label={isKo ? "테마 설정" : "Theme Settings"}
-        >
-          <span
-            className="w-2.5 h-2.5 rounded-sm border border-white/25 shrink-0"
-            style={{ backgroundColor: currentTheme.accentColor }}
-          />
-          <span>{isKo ? "테마 설정" : "Themes"}</span>
-        </button>
-
-        <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
-
-        {/* Local Account & Auth Controls */}
-        {auth.isAuthenticated ? (
-          <>
+        {/* Slide Theme Dropdown */}
+        <div className="relative flex items-center">
+          <Tooltip
+            label={
+              isKo
+                ? `슬라이드 테마 · ${displayedDotTheme.name}`
+                : `Slide Theme · ${displayedDotTheme.name}`
+            }
+            side="bottom"
+          >
             <button
+              id="nav-btn-theme-settings"
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                if (isThemeDropdownOpen) {
+                  slideCtx.setPreviewTheme(null);
+                  modalCtx.closeModal("themeSettings");
+                } else {
+                  modalCtx.openModal("themeSettings");
+                }
+              }}
+              className={`flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isThemeDropdownOpen
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+              aria-label={isKo ? "테마 설정" : "Theme Settings"}
+              aria-expanded={isThemeDropdownOpen}
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-[var(--border-strong)] shrink-0"
+                style={{ backgroundColor: displayedDotTheme.accentColor }}
+              />
+              <span className="hidden sm:inline">{isKo ? "테마" : "Themes"}</span>
+              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
+
+          {isThemeDropdownOpen && (
+            <ThemeDropdown
+              onClose={() => {
+                slideCtx.setPreviewTheme(null);
+                modalCtx.closeModal("themeSettings");
+              }}
+            />
+          )}
+        </div>
+
+        {/* Adaptive UI Light/Dark Studio Toggle */}
+        <IconButton
+          id="nav-btn-ui-theme-toggle"
+          type="button"
+          size="sm"
+          onClick={toggleUiTheme}
+          tooltip={
+            isDark
+              ? isKo
+                ? "에디토리얼 페이퍼 (라이트)"
+                : "Editorial Paper (Light)"
+              : isKo
+              ? "다크 스튜디오 모드"
+              : "Dark Studio Mode"
+          }
+          tooltipSide="bottom"
+          aria-label={isKo ? "화면 테마 전환" : "Toggle UI Theme"}
+        >
+          {isDark ? (
+            <Sun className="w-4 h-4" strokeWidth={1.5} />
+          ) : (
+            <Moon className="w-4 h-4" strokeWidth={1.5} />
+          )}
+        </IconButton>
+
+        {/* Consolidated Account Menu */}
+        <div className="relative flex items-center">
+          {auth.isAuthenticated ? (
+            <IconButton
               id="nav-btn-my-account"
               type="button"
-              onClick={() => {
-                auth.setAuthModalMode("account");
-                modalCtx.openModal("auth");
-              }}
-              className="flex items-center space-x-1.5 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-200 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title={`${isKo ? "내 계정" : "My Account"} (${auth.user?.displayName || ""} · @${auth.user?.username || ""})`}
+              size="sm"
+              active={openMenu === "account"}
+              hasDropdown
+              onClick={() => handleMenuClick("account")}
+              tooltip={`${isKo ? "내 계정" : "My Account"} · ${auth.user?.displayName || ""}`}
+              tooltipSide="bottom"
               aria-label={isKo ? "내 계정" : "My Account"}
+              aria-expanded={openMenu === "account"}
             >
-              <User className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{isKo ? "내 계정" : "My Account"}</span>
-            </button>
+              <User className="w-4 h-4" strokeWidth={1.5} />
+            </IconButton>
+          ) : (
             <button
-              id="nav-btn-logout"
+              id="nav-btn-account-menu"
               type="button"
-              onClick={async () => {
-                await auth.logout();
-                slideCtx.triggerToast(isKo ? "로그아웃되었습니다." : "Signed out.");
-              }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-rose-500/15 text-slate-400 hover:text-rose-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title={isKo ? "로그아웃" : "Sign Out"}
-              aria-label={isKo ? "로그아웃" : "Sign Out"}
+              onClick={() => handleMenuClick("account")}
+              className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                openMenu === "account"
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+              aria-label={isKo ? "계정" : "Account"}
             >
-              <LogOut className="w-3.5 h-3.5 shrink-0" />
-              <span>{isKo ? "로그아웃" : "Sign Out"}</span>
+              <User className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+              <span className="hidden md:inline">{isKo ? "로그인" : "Sign In"}</span>
             </button>
-          </>
-        ) : (
-          <>
-            <button
-              id="nav-btn-create-account"
-              type="button"
-              onClick={() => {
-                auth.setAuthModalMode("register");
-                modalCtx.openModal("auth");
-              }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title={isKo ? "로컬 계정 만들기" : "Create Account"}
-              aria-label={isKo ? "로컬 계정 만들기" : "Create Account"}
-            >
-              <UserPlus className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{isKo ? "로컬 계정 만들기" : "Create Account"}</span>
-            </button>
-            <button
-              id="nav-btn-login"
-              type="button"
-              onClick={() => {
-                auth.setAuthModalMode("login");
-                modalCtx.openModal("auth");
-              }}
-              className="flex items-center space-x-1 px-2 py-1 rounded-md text-[11px] font-medium hover:bg-white/[0.07] text-slate-300 hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title={isKo ? "로그인" : "Sign In"}
-              aria-label={isKo ? "로그인" : "Sign In"}
-            >
-              <LogIn className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <span>{isKo ? "로그인" : "Sign In"}</span>
-            </button>
-          </>
-        )}
+          )}
 
-        <div className="w-px h-3.5 bg-white/[0.08] mx-0.5 shrink-0" />
-
-        {/* Unified Share / Collaborate / Publish / Drive Dropdown */}
-        <div className="relative">
-          <button
-            id="nav-btn-share-menu"
-            type="button"
-            onClick={() => handleMenuClick("share")}
-            className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-              openMenu === "share"
-                ? "bg-white/[0.1] border-white/[0.16] text-white"
-                : "bg-white/[0.03] hover:bg-white/[0.08] border-white/[0.08] text-slate-200 hover:text-white"
-            }`}
-            title={isKo ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화" : "Share, Live Collaboration, Web Publish & Drive Sync"}
-            aria-label={isKo ? "공유 메뉴" : "Share Menu"}
-          >
-            {(collab.isConnected || driveSyncConfig?.isConnected) && (
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-            )}
-            <Share2 className="w-3.5 h-3.5 text-slate-300 shrink-0" />
-            <span>{isKo ? "공유" : "Share"}</span>
-            {collab.users.length > 0 && (
-              <span className="text-[10px] font-mono tabular-nums text-blue-300">
-                {collab.users.length + 1}
-              </span>
-            )}
-            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
-          </button>
-
-          {openMenu === "share" && (
-            <div className="absolute top-full right-0 mt-1 w-64 bg-[#121620] border border-white/[0.1] rounded-lg shadow-2xl py-1.5 z-50 text-slate-300 font-sans animate-fadeIn">
-              <button
-                id="nav-btn-collab"
-                type="button"
-                onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span className="flex items-center space-x-2">
-                  <Users className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isKo ? "실시간 협업..." : "Live Collaboration..."}</span>
-                </span>
-                <span className="flex items-center space-x-1.5 text-[10px] font-mono tabular-nums text-slate-400">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      collab.isConnected ? "bg-emerald-400" : "bg-slate-500"
-                    }`}
-                  />
-                  <span>{collab.users.length + 1}</span>
-                </span>
-              </button>
-
-              <button
-                id="nav-btn-publish"
-                type="button"
-                onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span className="flex items-center space-x-2">
-                  <Globe className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => closeAndRun(onShare)}
-                className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
-              >
-                <span className="flex items-center space-x-2">
-                  <Link2 className="w-3.5 h-3.5 text-slate-400" />
-                  <span>{isKo ? "공유 링크 복사" : "Copy Share Link"}</span>
-                </span>
-              </button>
-
-              {onOpenDriveSync && (
+          {openMenu === "account" && (
+            <PopoverSurface className="absolute top-full right-0 mt-1.5 w-56">
+              {auth.isAuthenticated ? (
                 <>
-                  <div className="my-1 border-t border-white/[0.08]" />
-                  <button
-                    id="nav-btn-drivesync"
-                    type="button"
-                    onClick={() => closeAndRun(onOpenDriveSync)}
-                    className="w-full text-left px-3 py-1.5 hover:bg-white/[0.07] hover:text-white flex items-center justify-between text-xs transition-colors cursor-pointer"
+                  <div className="px-3.5 py-2 border-b border-[var(--border-hairline)]">
+                    <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      {auth.user?.displayName}
+                    </div>
+                    <div className="text-[11px] text-[var(--text-muted)] truncate">
+                      @{auth.user?.username}
+                    </div>
+                  </div>
+                  <PopoverMenuItem
+                    onClick={() =>
+                      closeAndRun(() => {
+                        auth.setAuthModalMode("account");
+                        modalCtx.openModal("auth");
+                      })
+                    }
+                    icon={<User className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
                   >
-                    <span className="flex items-center space-x-2">
-                      <Cloud className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}</span>
-                    </span>
-                    {driveSyncConfig?.isConnected && (
-                      <span className="text-[10px] text-emerald-400 font-medium">
-                        {isKo ? "연결됨" : "On"}
-                      </span>
-                    )}
-                  </button>
+                    {isKo ? "내 계정 설정" : "Account Settings"}
+                  </PopoverMenuItem>
+                  <PopoverMenuItem
+                    id="nav-btn-logout"
+                    tone="danger"
+                    onClick={() =>
+                      closeAndRun(async () => {
+                        await auth.logout();
+                        slideCtx.triggerToast(isKo ? "로그아웃되었습니다." : "Signed out.");
+                      })
+                    }
+                    icon={<LogOut className="w-3.5 h-3.5" />}
+                  >
+                    {isKo ? "로그아웃" : "Sign Out"}
+                  </PopoverMenuItem>
+                </>
+              ) : (
+                <>
+                  <PopoverMenuItem
+                    id="nav-btn-login"
+                    onClick={() =>
+                      closeAndRun(() => {
+                        auth.setAuthModalMode("login");
+                        modalCtx.openModal("auth");
+                      })
+                    }
+                    icon={<LogIn className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                  >
+                    {isKo ? "로그인" : "Sign In"}
+                  </PopoverMenuItem>
+                  <PopoverMenuItem
+                    id="nav-btn-create-account"
+                    onClick={() =>
+                      closeAndRun(() => {
+                        auth.setAuthModalMode("register");
+                        modalCtx.openModal("auth");
+                      })
+                    }
+                    icon={<UserPlus className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                  >
+                    {isKo ? "로컬 계정 만들기" : "Create Account"}
+                  </PopoverMenuItem>
                 </>
               )}
-            </div>
+            </PopoverSurface>
           )}
         </div>
 
-        {/* Start Presentation Button (Sole Dominant Primary CTA) */}
-        <button
+        {/* Share Dropdown */}
+        <div className="relative flex items-center">
+          <Tooltip
+            label={
+              isKo
+                ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화"
+                : "Share, Live Collab, Web Publish & Drive Sync"
+            }
+            side="bottom"
+          >
+            <button
+              id="nav-btn-share-menu"
+              type="button"
+              onClick={() => handleMenuClick("share")}
+              className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                openMenu === "share"
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+              aria-label={isKo ? "공유 메뉴" : "Share Menu"}
+              aria-expanded={openMenu === "share"}
+            >
+              {(collab.isConnected || driveSyncConfig?.isConnected) && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+              )}
+              <Share2 className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+              <span className="hidden sm:inline">{isKo ? "공유" : "Share"}</span>
+              {collab.users.length > 0 && (
+                <span className="text-[10px] font-mono tabular-nums text-[var(--accent-ink)]">
+                  {collab.users.length + 1}
+                </span>
+              )}
+              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
+
+          {openMenu === "share" && (
+            <PopoverSurface className="absolute top-full right-0 mt-1.5 w-64">
+              <PopoverMenuItem
+                id="nav-btn-collab"
+                onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
+                icon={<Users className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                trailing={
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        collab.isConnected ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border-strong)]"
+                      }`}
+                    />
+                    <span>{collab.users.length + 1}</span>
+                  </span>
+                }
+              >
+                {isKo ? "실시간 협업..." : "Live Collaboration..."}
+              </PopoverMenuItem>
+
+              <PopoverMenuItem
+                id="nav-btn-publish"
+                onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
+                icon={<Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+              >
+                {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
+              </PopoverMenuItem>
+
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onShare)}
+                icon={<Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+              >
+                {isKo ? "공유 링크 복사" : "Copy Share Link"}
+              </PopoverMenuItem>
+
+              <PopoverDivider />
+
+              <PopoverMenuItem
+                id="nav-btn-drivesync"
+                onClick={() => closeAndRun(onOpenDriveSync)}
+                icon={<Cloud className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                trailing={
+                  driveSyncConfig?.isConnected ? (
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      {isKo ? "연결됨" : "On"}
+                    </span>
+                  ) : undefined
+                }
+              >
+                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
+              </PopoverMenuItem>
+            </PopoverSurface>
+          )}
+        </div>
+
+        <div className="w-px h-4 bg-[var(--border-hairline)] mx-1 shrink-0" />
+
+        {/* Sole Dominant Primary CTA */}
+        <Button
           id="nav-btn-start-presentation"
+          type="button"
+          variant="primary"
+          size="md"
           onClick={onStartPresentation}
-          className="flex items-center space-x-1.5 px-3 py-1 rounded-md bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold transition-colors shadow-sm cursor-pointer whitespace-nowrap shrink-0"
-          title={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
+          className="h-7 px-3 py-0"
+          icon={<Play className="w-3 h-3 fill-current" />}
+          tooltip={isKo ? "발표 시작" : "Start Presentation"}
+          shortcut="F5"
+          tooltipSide="bottom"
           aria-label={isKo ? "발표 시작 (F5)" : "Start Presentation (F5)"}
         >
-          <Play className="w-3 h-3 fill-current shrink-0" />
-          <span className="hidden sm:inline">{isKo ? "발표" : "Present"}</span>
-        </button>
+          {isKo ? "발표" : "Present"}
+        </Button>
       </div>
     </header>
   );

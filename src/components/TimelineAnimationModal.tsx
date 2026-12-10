@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import {
-  X,
   Play,
+  PlayCircle,
   Sparkles,
   MoveUp,
   MoveRight,
@@ -12,6 +12,10 @@ import {
 import { useSlideContext } from "../context/SlideContext";
 import { ComponentAnimationType, ComponentBuildInConfig } from "../types";
 import { SlideCanvas } from "./SlideCanvas";
+import { ModalHeader } from "./ui/ModalHeader";
+import { ModalBody, ModalFooter, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { SegmentedControl, Switch } from "./ui/FormControls";
 
 interface TimelineAnimationModalProps {
   isOpen: boolean;
@@ -167,67 +171,48 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fadeIn"
-      onClick={onClose}
+    <ModalShell
+      isOpen={isOpen && Boolean(activeSlide)}
+      onClose={onClose}
+      size="3xl"
+      height="xl"
+      ariaLabel={isKo ? "요소 등장 애니메이션 설정" : "Component Animation Timeline"}
     >
-      <div
-        className="relative w-full max-w-4xl bg-[#0e1118] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] text-slate-200 font-sans"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.08] bg-[#121620]">
-          <h3 className="text-sm font-semibold text-white tracking-tight">
-            {isKo ? "요소 등장 애니메이션 설정" : "Component Animation Timeline"}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition cursor-pointer"
-            aria-label={isKo ? "닫기" : "Close"}
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
+      <ModalHeader
+        icon={PlayCircle}
+        title={isKo ? "요소 등장 애니메이션 설정" : "Component Animation Timeline"}
+        helpText={
+          isKo
+            ? "슬라이드 내 카드·지표 등의 등장 모션과 요소 간 지연 시간을 설정합니다. 발표 모드에서 스페이스바 또는 오른쪽 방향키를 누를 때마다 각 요소가 순차적으로 나타납니다."
+            : "Configure build-in entrance motion and stagger timing. Press Space or Right Arrow in presentation mode to reveal each element step by step."
+        }
+        helpAriaLabel={isKo ? "도움말" : "Help"}
+        closeAriaLabel={isKo ? "닫기" : "Close"}
+        onClose={onClose}
+      />
 
-        {/* Content Body */}
-        <div className="p-6 overflow-y-auto flex-1 text-slate-300 text-xs">
+      {/* Content Body */}
+      <ModalBody className="text-[var(--text-secondary)]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Controls */}
             <div className="lg:col-span-5 space-y-5">
-              {/* Flat Enable Row */}
-              <div className="flex items-center justify-between pb-3 border-b border-white/[0.08]">
-                <span className="text-xs font-medium text-white">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
+                <span className="text-xs font-medium text-[var(--text-primary)]">
                   {isKo ? "순차 등장 애니메이션 사용" : "Enable Build-In Sequence"}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setEnabled((prev) => !prev)}
-                  role="switch"
-                  aria-checked={enabled}
-                  className="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer"
-                >
-                  <span>{enabled ? (isKo ? "활성" : "On") : isKo ? "해제" : "Off"}</span>
-                  <span
-                    className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                      enabled ? "bg-blue-600" : "bg-slate-700"
-                    }`}
-                  >
-                    <span
-                      className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
-                        enabled ? "translate-x-4" : "translate-x-1"
-                      }`}
-                    />
-                  </span>
-                </button>
+                <Switch
+                  checked={enabled}
+                  onChange={setEnabled}
+                  label={enabled ? (isKo ? "활성" : "On") : isKo ? "해제" : "Off"}
+                />
               </div>
 
               {/* Animation Preset Selector */}
               <div className="space-y-2">
-                <label className="text-xs font-medium text-slate-300 block">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block">
                   {isKo ? "등장 모션 스타일" : "Entrance Motion"}
                 </label>
-                <div className="divide-y divide-white/[0.06]">
+                <div className="divide-y divide-[var(--border-hairline)]">
                   {ANIMATION_PRESETS.map((preset) => {
                     const isSelected = animation === preset.type;
                     const Icon = preset.icon;
@@ -239,26 +224,26 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                         onClick={() => setAnimation(preset.type)}
                         className={`w-full py-2.5 px-2 text-left transition flex items-center justify-between cursor-pointer rounded-lg ${
                           isSelected
-                            ? "bg-blue-600/15 text-white"
-                            : "text-slate-300 hover:bg-white/[0.04]"
+                            ? "bg-[var(--accent-tint)] text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--hover-surface)]"
                         }`}
                       >
                         <div className="flex items-center space-x-3">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              isSelected ? "text-blue-400" : "text-slate-400"
+                              isSelected ? "text-[var(--accent-ink)]" : "text-[var(--text-muted)]"
                             }`}
                           />
                           <div>
-                            <div className="text-xs font-medium text-white">
+                            <div className="text-xs font-medium text-[var(--text-primary)]">
                               {isKo ? preset.labelKo : preset.label}
                             </div>
-                            <div className="text-[11px] text-slate-400">
+                            <div className="text-[11px] text-[var(--text-muted)]">
                               {isKo ? preset.descKo : preset.desc}
                             </div>
                           </div>
                         </div>
-                        {isSelected && <Check className="w-4 h-4 text-blue-400 shrink-0" />}
+                        {isSelected && <Check className="w-4 h-4 text-[var(--accent-ink)] shrink-0" />}
                       </button>
                     );
                   })}
@@ -266,12 +251,12 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
               </div>
 
               {/* Stagger Delay Slider */}
-              <div className="space-y-2 pt-2 border-t border-white/[0.08]">
+              <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-slate-300">
+                  <span className="font-medium text-[var(--text-secondary)]">
                     {isKo ? "요소 간 간격 지연시간" : "Stagger Delay"}
                   </span>
-                  <span className="font-mono text-blue-300 font-semibold tabular-nums">
+                  <span className="font-mono text-[var(--accent-ink)] font-semibold tabular-nums">
                     {staggerDelay}{isKo ? "초" : "s"}
                   </span>
                 </div>
@@ -282,9 +267,9 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                   step="0.05"
                   value={staggerDelay}
                   onChange={(e) => setStaggerDelay(parseFloat(e.target.value))}
-                  className="w-full accent-blue-500 cursor-pointer"
+                  className="w-full accent-[var(--accent-solid)] cursor-pointer"
                 />
-                <div className="flex justify-between text-[10px] text-slate-500 tabular-nums">
+                <div className="flex justify-between text-[10px] text-[var(--text-muted)] tabular-nums">
                   <span>{isKo ? "빠름 0.1초" : "Fast 0.1s"}</span>
                   <span>{isKo ? "기본 0.2초" : "Default 0.2s"}</span>
                   <span>{isKo ? "느림 0.8초" : "Slow 0.8s"}</span>
@@ -292,76 +277,67 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
               </div>
 
               {/* Sequence Trigger Mode */}
-              <div className="space-y-2 pt-2 border-t border-white/[0.08]">
-                <label className="text-xs font-medium text-slate-300 block">
+              <div className="space-y-2 pt-2 border-t border-[var(--border-hairline)]">
+                <label className="text-xs font-medium text-[var(--text-secondary)] block">
                   {isKo ? "진행 제어 방식" : "Advance Trigger"}
                 </label>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setSequenceMode("click")}
-                    className={`py-2 px-3 rounded-xl border text-center transition cursor-pointer ${
-                      sequenceMode === "click"
-                        ? "bg-blue-600/20 border-blue-500/50 text-white font-medium"
-                        : "bg-[#090b0f] border-white/10 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {isKo ? "클릭 / 스페이스 진행" : "On Click / Space"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSequenceMode("auto")}
-                    className={`py-2 px-3 rounded-xl border text-center transition cursor-pointer ${
-                      sequenceMode === "auto"
-                        ? "bg-blue-600/20 border-blue-500/50 text-white font-medium"
-                        : "bg-[#090b0f] border-white/10 text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {isKo ? "진입 시 자동 연속 재생" : "Auto-Play Sequence"}
-                  </button>
-                </div>
+                <SegmentedControl
+                  size="md"
+                  fullWidth
+                  value={sequenceMode}
+                  onChange={setSequenceMode}
+                  options={[
+                    { value: "click", label: isKo ? "클릭 / 스페이스 진행" : "On Click / Space" },
+                    { value: "auto", label: isKo ? "진입 시 자동 연속 재생" : "Auto-Play Sequence" },
+                  ]}
+                />
               </div>
             </div>
 
             {/* Right Live Preview Canvas */}
             <div className="lg:col-span-7 flex flex-col space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">
+                <span className="font-medium text-[var(--text-secondary)]">
                   {isKo ? "시퀀스 미리보기" : "Sequence Preview"}
                 </span>
                 <div className="flex items-center space-x-2">
-                  <button
+                  <Button
                     type="button"
+                    variant="subtle"
+                    size="xs"
                     onClick={() => setPreviewStep((prev) => Math.max(0, prev - 1))}
                     disabled={previewStep <= 0}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/10 disabled:opacity-30 text-[11px] text-slate-300 font-mono transition cursor-pointer"
+                    className="font-mono"
                   >
                     {isKo ? "- 단계" : "- Step"}
-                  </button>
-                  <span className="text-[11px] font-mono text-slate-200 px-1 tabular-nums">
+                  </Button>
+                  <span className="text-[11px] font-mono text-[var(--text-primary)] px-1 tabular-nums">
                     {previewStep} / {totalItems}
                   </span>
-                  <button
+                  <Button
                     type="button"
+                    variant="subtle"
+                    size="xs"
                     onClick={() => setPreviewStep((prev) => Math.min(totalItems, prev + 1))}
                     disabled={previewStep >= totalItems}
-                    className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/10 disabled:opacity-30 text-[11px] text-slate-300 font-mono transition cursor-pointer"
+                    className="font-mono"
                   >
                     {isKo ? "+ 단계" : "+ Step"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     type="button"
+                    variant="subtle"
+                    size="sm"
                     onClick={playSequencePreview}
                     disabled={isPlayingPreview}
-                    className="px-3 py-1 bg-white/[0.08] hover:bg-white/[0.14] border border-white/[0.1] disabled:opacity-50 text-white rounded-lg text-xs font-medium flex items-center space-x-1 transition cursor-pointer whitespace-nowrap"
+                    icon={<Play className="w-3.5 h-3.5" />}
                   >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>{isKo ? "재생" : "Play"}</span>
-                  </button>
+                    {isKo ? "재생" : "Play"}
+                  </Button>
                 </div>
               </div>
 
-              <div className="w-full aspect-video rounded-xl border border-white/10 overflow-hidden bg-black relative">
+              <div className="w-full aspect-video rounded-xl border border-[var(--border-strong)] overflow-hidden bg-black relative">
                 <SlideCanvas
                   slide={{
                     ...activeSlide,
@@ -379,43 +355,24 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                   buildInStep={previewStep}
                 />
               </div>
-
-              <p className="text-[11px] text-slate-400 leading-relaxed">
-                {isKo
-                  ? "발표 모드에서 스페이스바 또는 오른쪽 방향키를 누를 때마다 각 요소가 순차적으로 나타납니다."
-                  : "Press Space or Right Arrow in presentation mode to reveal each element step by step."}
-              </p>
             </div>
           </div>
-        </div>
+      </ModalBody>
 
-        {/* Footer */}
-        <div className="px-6 py-3.5 border-t border-white/[0.08] bg-[#121620] flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={handleApplyToAllSlides}
-            className="px-3.5 py-2 bg-white/[0.06] hover:bg-white/10 border border-white/[0.08] text-slate-200 rounded-xl text-xs font-medium transition cursor-pointer whitespace-nowrap"
-          >
+      <ModalFooter
+        left={
+          <Button type="button" variant="secondary" size="md" onClick={handleApplyToAllSlides}>
             {isKo ? "전체 슬라이드에 적용" : "Apply to All Slides"}
-          </button>
-          <div className="flex items-center space-x-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-slate-300 hover:bg-white/10 rounded-xl text-xs font-medium transition cursor-pointer"
-            >
-              {isKo ? "취소" : "Cancel"}
-            </button>
-            <button
-              type="button"
-              onClick={handleSaveActiveSlide}
-              className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap"
-            >
-              {isKo ? "저장" : "Save"}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+          </Button>
+        }
+      >
+        <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+          {isKo ? "취소" : "Cancel"}
+        </Button>
+        <Button type="button" variant="primary" size="lg" onClick={handleSaveActiveSlide}>
+          {isKo ? "저장" : "Save"}
+        </Button>
+      </ModalFooter>
+    </ModalShell>
   );
 };

@@ -15,6 +15,10 @@ import {
 } from "lucide-react";
 import { useModalContext } from "../context/ModalContext";
 import { useSlideContext } from "../context/SlideContext";
+import { Button, IconButton } from "./ui/Button";
+import { Input, Select } from "./ui/FormControls";
+import { PopoverSurface } from "./ui/PopoverSurface";
+import { Z_LAYERS } from "../utils/zLayers";
 
 export interface PolishElementCallbackParams {
   selectedText: string;
@@ -236,7 +240,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
 
   return createPortal(
     <div
-      className="fixed z-30 animate-in fade-in zoom-in-95 duration-150 select-none pointer-events-auto"
+      className={`fixed ${Z_LAYERS.floating} animate-in fade-in zoom-in-95 duration-150 select-none pointer-events-auto`}
       style={{
         top: `${position.top}px`,
         left: `${position.left}px`,
@@ -250,42 +254,45 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       {/* 1. COMPACT INLINE AI POLISH INPUT BAR */}
       {isAiPolishOpen ? (
         <div
-          className="bg-[#121620]/95 backdrop-blur-xl border border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-xl p-3 text-slate-200 text-xs w-[360px] sm:w-[420px] transition-all duration-150"
+          className="bg-[var(--bg-surface)]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-[0_20px_50px_rgba(24,23,21,0.16)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.7)] rounded-xl p-3 text-[var(--text-primary)] text-xs w-[360px] sm:w-[420px] transition-all duration-150"
           onMouseDown={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center space-x-2">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-              <span className="font-semibold text-slate-100 text-xs tracking-tight">
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+              <span className="font-sans font-semibold text-[var(--text-primary)] text-sm tracking-tight">
                 {isKo ? "AI 다듬기" : "AI Polish"}
               </span>
-              <span className="text-[11px] font-mono text-slate-400">
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 · {getFieldBadgeLabel()}
               </span>
             </div>
 
-            <button
+            <IconButton
+              type="button"
+              size="xs"
               onClick={handleCloseAiPolish}
-              className="p-1 rounded-md text-slate-400 hover:text-slate-100 hover:bg-white/10 transition cursor-pointer"
               title={isKo ? "닫기 (Esc)" : "Close (Esc)"}
+              aria-label={isKo ? "닫기" : "Close"}
             >
               <X className="w-3.5 h-3.5" />
-            </button>
+            </IconButton>
           </div>
 
           {/* Selected Quote Preview */}
           {targetInfo?.selectedText && (
-            <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-[#090b0f] border border-white/[0.06] text-[11px] text-slate-300 italic truncate">
+            <div className="mb-2 px-2.5 py-1.5 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] italic truncate">
               "{targetInfo.selectedText}"
             </div>
           )}
 
           {/* Compact Inline Input */}
           <div className="relative flex items-center mb-2">
-            <input
+            <Input
               ref={inputRef}
               type="text"
+              surface="canvas"
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               onKeyDown={(e) => {
@@ -300,26 +307,26 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                   : "Instructions (e.g. Make concise, executive tone, emphasize KPIs)..."
               }
               disabled={isPolishing}
-              className="w-full bg-[#090b0f] border border-white/[0.1] focus:border-blue-500 rounded-lg pl-3 pr-20 py-2 text-xs text-slate-100 placeholder:text-slate-500 outline-none transition"
+              className="pr-20"
             />
-            <button
+            <Button
+              type="button"
+              variant="primary"
+              size="xs"
               onClick={() => handleSubmitPolish()}
               disabled={isPolishing}
-              className="absolute right-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-md text-[11px] flex items-center space-x-1 transition shadow-sm disabled:opacity-50 cursor-pointer"
+              className="absolute right-1"
               title={isKo ? "Enter 키로 다듬기 실행" : "Press Enter to polish"}
-            >
-              {isPolishing ? (
-                <>
+              icon={
+                isPolishing ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
-                  <span>{isKo ? "정제 중..." : "Polishing..."}</span>
-                </>
-              ) : (
-                <>
+                ) : (
                   <Send className="w-3 h-3" />
-                  <span>{isKo ? "적용" : "Apply"}</span>
-                </>
-              )}
-            </button>
+                )
+              }
+            >
+              {isPolishing ? (isKo ? "정제 중..." : "Polishing...") : isKo ? "적용" : "Apply"}
+            </Button>
           </div>
 
           {/* Quick Preset Chips */}
@@ -342,7 +349,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 key={preset.label}
                 onClick={() => handleApplyPreset(preset.inst)}
                 disabled={isPolishing}
-                className="px-2 py-0.5 rounded text-[10px] bg-white/[0.04] hover:bg-white/[0.1] text-slate-300 hover:text-white border border-white/[0.08] transition cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10px] bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)] transition cursor-pointer whitespace-nowrap"
               >
                 {preset.label}
               </button>
@@ -350,98 +357,120 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           </div>
 
           {/* Tone Selector & Footer info */}
-          <div className="flex items-center justify-between pt-1.5 border-t border-white/[0.08] text-[10px] text-slate-400">
+          <div className="flex items-center justify-between pt-1.5 border-t border-[var(--border-hairline)] text-[10px] text-[var(--text-muted)]">
             <div className="flex items-center space-x-1">
-              <span className="text-slate-500">{isKo ? "어조:" : "Tone:"}</span>
-              <select
+              <span className="text-[var(--text-muted)]">{isKo ? "어조:" : "Tone:"}</span>
+              <Select
+                uiSize="xs"
+                surface="canvas"
                 value={selectedTone}
                 onChange={(e) => setSelectedTone(e.target.value)}
                 disabled={isPolishing}
-                className="bg-[#090b0f] border border-white/[0.1] rounded px-1.5 py-0.5 text-slate-200 text-[10px] outline-none cursor-pointer focus:border-blue-500"
               >
                 <option value="quiet-luxury">{isKo ? "조용한 럭셔리 및 외교" : "Quiet Luxury"}</option>
                 <option value="consulting">{isKo ? "전략 컨설팅" : "McKinsey Consulting"}</option>
                 <option value="startup-pitch">{isKo ? "스타트업 피치" : "Startup Pitch"}</option>
                 <option value="academic">{isKo ? "학술 및 외교" : "Academic & Diploma"}</option>
-              </select>
+              </Select>
             </div>
 
-            <span className="text-slate-500">
+            <span className="text-[var(--text-muted)]">
               {isKo ? "Enter 적용 · Esc 닫기" : "Enter apply · Esc close"}
             </span>
           </div>
         </div>
       ) : (
         /* 2. STANDARD FLOATING FORMATTING TOOLBAR */
-        <div className="flex items-center space-x-1 bg-[#121620]/95 backdrop-blur-md border border-white/[0.1] shadow-2xl rounded-lg px-2 py-1 text-slate-200 text-xs">
+        <div className="flex items-center space-x-1 bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-strong)] shadow-xl dark:shadow-2xl rounded-xl px-2 py-1 text-[var(--text-primary)] text-xs">
           {/* AI POLISH BUTTON */}
-          <button
+          <Button
+            type="button"
+            variant="accent"
+            size="xs"
             onClick={handleOpenAiPolish}
-            className="flex items-center space-x-1.5 px-2.5 py-1 whitespace-nowrap bg-white/[0.06] hover:bg-white/[0.12] text-slate-100 hover:text-white border border-white/[0.1] rounded-md transition font-medium cursor-pointer"
-            title={isKo ? "AI 다듬기 (선택 텍스트 고도화)" : "AI Polish selected text"}
+            className="border-transparent"
+            icon={<Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />}
+            tooltip={isKo ? "선택 텍스트 AI 다듬기" : "AI Polish selected text"}
           >
-            <Sparkles className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.6} />
-            <span className="font-medium text-[11px] tracking-tight">
-              {isKo ? "AI 다듬기" : "AI Polish"}
-            </span>
-          </button>
+            {isKo ? "AI 다듬기" : "AI Polish"}
+          </Button>
 
-          <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5" />
 
           {/* Bold & Italic */}
-          <button
+          <IconButton
+            type="button"
+            size="sm"
             onClick={onBold}
-            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer"
-            title={isKo ? "굵게" : "Bold"}
+            tooltip={isKo ? "굵게" : "Bold"}
+            shortcut="⌘B"
+            aria-label={isKo ? "굵게" : "Bold"}
           >
             <Bold className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-          <button
+          </IconButton>
+          <IconButton
+            type="button"
+            size="sm"
             onClick={onItalic}
-            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer"
-            title={isKo ? "기울임" : "Italic"}
+            tooltip={isKo ? "기울임" : "Italic"}
+            shortcut="⌘I"
+            aria-label={isKo ? "기울임" : "Italic"}
           >
             <Italic className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
+          </IconButton>
 
-          <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5" />
 
           {/* Alignments */}
-          <button
+          <IconButton
+            type="button"
+            size="sm"
             onClick={() => onAlign("left")}
-            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer"
-            title={isKo ? "좌측 정렬" : "Align Left"}
+            tooltip={isKo ? "좌측 정렬" : "Align Left"}
+            aria-label={isKo ? "좌측 정렬" : "Align Left"}
           >
             <AlignLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-          <button
+          </IconButton>
+          <IconButton
+            type="button"
+            size="sm"
             onClick={() => onAlign("center")}
-            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer"
-            title={isKo ? "가운데 정렬" : "Align Center"}
+            tooltip={isKo ? "가운데 정렬" : "Align Center"}
+            aria-label={isKo ? "가운데 정렬" : "Align Center"}
           >
             <AlignCenter className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
-          <button
+          </IconButton>
+          <IconButton
+            type="button"
+            size="sm"
             onClick={() => onAlign("right")}
-            className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer"
-            title={isKo ? "우측 정렬" : "Align Right"}
+            tooltip={isKo ? "우측 정렬" : "Align Right"}
+            aria-label={isKo ? "우측 정렬" : "Align Right"}
           >
             <AlignRight className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </button>
+          </IconButton>
 
-          <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5" />
 
           {/* Color Picker */}
           <div className="relative flex items-center">
-            <button
+            <IconButton
+              type="button"
+              size="sm"
+              active={showColorPicker}
+              hasDropdown
               onClick={() => setShowColorPicker(!showColorPicker)}
-              className="p-1.5 hover:bg-white/10 text-slate-300 hover:text-white rounded transition cursor-pointer flex items-center space-x-1"
-              title={isKo ? "텍스트 색상" : "Text Color"}
+              tooltip={isKo ? "텍스트 색상" : "Text Color"}
+              aria-label={isKo ? "텍스트 색상" : "Text Color"}
+              aria-expanded={showColorPicker}
             >
-              <Palette className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
-            </button>
+              <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </IconButton>
             {showColorPicker && (
-              <div className="absolute top-full left-0 mt-2 bg-[#121620] border border-white/[0.1] p-1.5 rounded-md shadow-xl flex space-x-1 z-50">
+              <PopoverSurface
+                padding="none"
+                className="absolute top-full left-0 mt-2 p-1.5 rounded-lg flex space-x-1"
+              >
                 {colors.map((c) => (
                   <button
                     key={c}
@@ -449,26 +478,29 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                       onColorChange(c);
                       setShowColorPicker(false);
                     }}
-                    className="w-5 h-5 rounded-sm border border-white/20 hover:scale-110 transition cursor-pointer"
+                    className="w-5 h-5 rounded-sm border border-[var(--border-strong)] hover:scale-110 transition cursor-pointer"
                     style={{ backgroundColor: c }}
                   />
                 ))}
-              </div>
+              </PopoverSurface>
             )}
           </div>
 
           {/* Translate Button */}
           {onTranslate && (
             <>
-              <div className="w-px h-4 bg-white/[0.1] mx-0.5" />
-              <button
+              <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5" />
+              <Button
+                type="button"
+                variant="subtle"
+                size="xs"
                 onClick={onTranslate}
-                className="flex items-center space-x-1 px-2.5 py-1 whitespace-nowrap bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 border border-white/[0.1] rounded transition font-medium cursor-pointer"
-                title={isKo ? "선택 텍스트 번역" : "Translate"}
+                className="border-[var(--border-hairline)]"
+                icon={<Languages className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                tooltip={isKo ? "선택 텍스트 번역" : "Translate selection"}
               >
-                <Languages className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>{isKo ? "번역" : "Translate"}</span>
-              </button>
+                {isKo ? "번역" : "Translate"}
+              </Button>
             </>
           )}
         </div>
