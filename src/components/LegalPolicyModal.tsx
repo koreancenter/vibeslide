@@ -109,7 +109,7 @@ export const LegalPolicyModal: React.FC = () => {
           {activeKey === "licenses" && (
             <div className="space-y-6 pt-4 border-t border-[var(--border-hairline)]">
               {/* Own App License Block */}
-              <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-xl p-5 space-y-3">
+              <div className="bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg p-5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -122,7 +122,7 @@ export const LegalPolicyModal: React.FC = () => {
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
                   {isKo ? APP_LICENSE_INFO.summaryKo : APP_LICENSE_INFO.summaryEn}
                 </p>
-                <pre className="bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded-lg p-4 text-[11px] font-mono text-[var(--text-secondary)] overflow-x-auto leading-relaxed whitespace-pre-wrap">
+                <pre className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg p-4 text-[11px] font-mono text-[var(--text-secondary)] overflow-x-auto leading-relaxed whitespace-pre-wrap">
                   {APP_LICENSE_INFO.fullText}
                 </pre>
               </div>
@@ -140,7 +140,7 @@ export const LegalPolicyModal: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="border border-[var(--border-hairline)] rounded-xl overflow-hidden bg-[var(--bg-surface)]">
+                <div className="border border-[var(--border-hairline)] rounded-lg overflow-hidden bg-[var(--bg-surface)]">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>

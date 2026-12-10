@@ -23,28 +23,28 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyles =
-    "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0";
+    "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none whitespace-nowrap shrink-0";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white font-semibold shadow-xs",
+      "bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white font-medium",
     secondary:
-      "bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-[var(--text-primary)]",
+      "bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-[var(--text-primary)]",
     subtle:
-      "bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-[var(--text-primary)]",
+      "bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)]",
     accent:
-      "bg-[var(--accent-tint)] hover:bg-[var(--accent-solid)] text-[var(--accent-ink)] hover:text-white border border-[var(--accent-solid)]/30",
-    danger: "bg-rose-600 hover:bg-rose-500 text-white font-semibold",
+      "bg-[var(--accent-tint)] hover:bg-[var(--accent-solid)] text-[var(--accent-ink)] hover:text-white border border-transparent",
+    danger: "bg-[#dc2626] hover:bg-[#b91c1c] text-white font-medium",
     ghost:
       "bg-transparent hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
   };
 
   const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {
-    xs: "px-2 py-1 text-[11px]",
-    sm: "px-2.5 py-1.5 text-[11px]",
-    md: "px-3.5 py-2 text-xs",
-    lg: "px-4 py-2 text-xs",
-    full: "w-full py-2 px-4 text-xs",
+    xs: "px-2.5 py-1 text-[11px]",
+    sm: "px-3 py-1.5 text-[11px]",
+    md: "px-4 py-2 text-xs",
+    lg: "px-4 py-2.5 text-xs",
+    full: "w-full py-2.5 px-4 text-xs",
   };
 
   const combinedClassName = `${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`;
@@ -99,7 +99,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
 
   const sizes: Record<NonNullable<IconButtonProps["size"]>, string> = {
     xs: "w-6 h-6 rounded-md",
-    sm: "w-7 h-7 rounded-lg",
+    sm: "w-7 h-7 rounded-md",
     md: "w-8 h-8 rounded-lg",
   };
 
@@ -108,16 +108,16 @@ export const IconButton: React.FC<IconButtonProps> = ({
       ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
       : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]",
     subtle: active
-      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] border border-[var(--accent-solid)]/35"
+      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] border border-[var(--accent-solid)]/30"
       : "bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
     secondary: active
-      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] border border-[var(--accent-solid)]/40"
-      : "bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] border border-[var(--accent-solid)]/35"
+      : "bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
     accent: active
       ? "bg-[var(--accent-solid)] text-white"
       : "bg-[var(--accent-tint)] hover:bg-[var(--accent-solid)] text-[var(--accent-ink)] hover:text-white",
     danger:
-      "text-[var(--text-muted)] hover:bg-rose-500/10 hover:text-rose-600 dark:hover:text-rose-400",
+      "text-[var(--text-muted)] hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-600 dark:hover:text-red-400",
   };
 
   const buttonEl = (

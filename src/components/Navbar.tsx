@@ -200,7 +200,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   };
 
   const navLinkClass = (active: boolean) =>
-    `px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+    `px-2 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
       active
         ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
@@ -209,7 +209,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
   return (
     <header
       ref={menuBarRef}
-      className={`h-12 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-6 px-4 text-xs select-none relative ${Z_LAYERS.popover} text-[var(--text-secondary)] transition-colors duration-150`}
+      className={`h-11 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-4 px-4 text-xs select-none relative ${Z_LAYERS.popover} text-[var(--text-secondary)] transition-colors duration-150`}
     >
       <input
         type="file"
@@ -219,8 +219,8 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
         className="hidden"
       />
 
-      {/* Zone 1: Script Drawer Toggle + Single-Line Brand Wordmark */}
-      <div className="flex items-center gap-3 min-w-0 shrink-0">
+      {/* Zone 1: Left Workspace Identity & Primary Menus */}
+      <div className="flex items-center gap-2 min-w-0">
         <IconButton
           id="nav-btn-toggle-left-panel"
           type="button"
@@ -237,13 +237,14 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           <PanelLeft className="w-4 h-4" strokeWidth={1.5} />
         </IconButton>
 
-        <span className="font-sans font-semibold text-sm text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0">
+        <span className="font-sans font-semibold text-[13px] text-[var(--text-primary)] tracking-tight whitespace-nowrap shrink-0">
           {isKo ? "AI 슬라이드 빌더" : "AI Slide Builder"}
         </span>
-      </div>
 
-      {/* Zone 2: Clean Unboxed Text Navigation Menus + Quiet Save Status */}
-      <nav className="hidden lg:flex items-center gap-1 min-w-0">
+        <div className="hidden lg:block w-px h-4 bg-[var(--border-hairline)] mx-1.5 shrink-0" />
+
+        {/* Unboxed Text Navigation Menus */}
+        <nav className="hidden lg:flex items-center gap-0.5 min-w-0">
         {/* File Menu */}
         <div className="relative">
           <button
@@ -502,10 +503,15 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           )}
         </div>
 
+        </nav>
+      </div>
+
+      {/* Zone 2: Grouped Deck Actions, Secondary Preferences & Sole Primary CTA */}
+      <div className="flex items-center gap-1.5 shrink-0">
         {/* Quiet Unboxed Save Status */}
         <div
           id="nav-status-save"
-          className="hidden xl:flex items-center gap-1.5 pl-3 ml-2 border-l border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] select-none shrink-0 whitespace-nowrap"
+          className="hidden xl:flex items-center gap-1.5 mr-1 text-[11px] text-[var(--text-muted)] select-none shrink-0 whitespace-nowrap"
           title={
             saveStatus === "saving"
               ? isKo ? "저장 중..." : "Saving..."
@@ -531,16 +537,13 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           )}
           {saveStatus === "error" && (
             <>
-              <RefreshCw className="w-3 h-3 text-rose-600 dark:text-rose-400" />
-              <span className="text-rose-600 dark:text-rose-400">{isKo ? "오류" : "Error"}</span>
+              <RefreshCw className="w-3 h-3 text-red-600 dark:text-red-400" />
+              <span className="text-red-600 dark:text-red-400">{isKo ? "오류" : "Error"}</span>
             </>
           )}
         </div>
-      </nav>
 
-      {/* Zone 3: Focused Right Utilities & Sole Dominant Primary CTA */}
-      <div className="flex items-center gap-1.5 shrink-0">
-        {/* Conditional RAG Diff Alert */}
+        {/* Conditional RAG Diff Alert (only visible when diffs exist) */}
         {slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
           <Tooltip
             label={
@@ -554,7 +557,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               id="nav-btn-rag-diff-pill"
               type="button"
               onClick={() => modalCtx.openModal("ragDiffReview")}
-              className="flex items-center gap-1 h-7 px-2 rounded-lg text-[var(--accent-ink)] bg-[var(--accent-tint)] hover:opacity-90 transition cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
+              className="flex items-center gap-1 h-7 px-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--accent-ink)] hover:bg-[var(--hover-surface)] transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
               aria-label={isKo ? "RAG 수치 차이 검토" : "Review RAG numeric diffs"}
             >
               <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
@@ -563,14 +566,150 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           </Tooltip>
         )}
 
-        {/* Language Dropdown (Icon-Only Trigger with Dropdown Cue) */}
+        {/* Slide Theme Dropdown */}
+        <div className="relative flex items-center">
+          <Tooltip
+            label={
+              isKo
+                ? `슬라이드 테마 · ${displayedDotTheme.name}`
+                : `Slide Theme · ${displayedDotTheme.name}`
+            }
+            side="bottom"
+          >
+            <button
+              id="nav-btn-theme-settings"
+              type="button"
+              onClick={() => {
+                setOpenMenu(null);
+                if (isThemeDropdownOpen) {
+                  slideCtx.setPreviewTheme(null);
+                  modalCtx.closeModal("themeSettings");
+                } else {
+                  modalCtx.openModal("themeSettings");
+                }
+              }}
+              className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                isThemeDropdownOpen
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+              aria-label={isKo ? "테마 설정" : "Theme Settings"}
+              aria-expanded={isThemeDropdownOpen}
+            >
+              <span
+                className="w-2.5 h-2.5 rounded-full border border-[var(--border-strong)] shrink-0"
+                style={{ backgroundColor: displayedDotTheme.accentColor }}
+              />
+              <span className="hidden sm:inline">{isKo ? "테마" : "Themes"}</span>
+              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
+
+          {isThemeDropdownOpen && (
+            <ThemeDropdown
+              onClose={() => {
+                slideCtx.setPreviewTheme(null);
+                modalCtx.closeModal("themeSettings");
+              }}
+            />
+          )}
+        </div>
+
+        {/* Share Dropdown */}
+        <div className="relative flex items-center">
+          <Tooltip
+            label={
+              isKo
+                ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화"
+                : "Share, Live Collab, Web Publish & Drive Sync"
+            }
+            side="bottom"
+          >
+            <button
+              id="nav-btn-share-menu"
+              type="button"
+              onClick={() => handleMenuClick("share")}
+              className={`h-7 px-2 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                openMenu === "share"
+                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+              }`}
+              aria-label={isKo ? "공유 메뉴" : "Share Menu"}
+              aria-expanded={openMenu === "share"}
+            >
+              {(collab.isConnected || driveSyncConfig?.isConnected) && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
+              )}
+              <Share2 className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+              <span className="hidden sm:inline">{isKo ? "공유" : "Share"}</span>
+              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
+            </button>
+          </Tooltip>
+
+          {openMenu === "share" && (
+            <PopoverSurface className="absolute top-full right-0 mt-1.5 w-64">
+              <PopoverMenuItem
+                id="nav-btn-collab"
+                onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
+                icon={<Users className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                trailing={
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        collab.isConnected ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border-strong)]"
+                      }`}
+                    />
+                    <span>{collab.users.length + 1}</span>
+                  </span>
+                }
+              >
+                {isKo ? "실시간 협업..." : "Live Collaboration..."}
+              </PopoverMenuItem>
+
+              <PopoverMenuItem
+                id="nav-btn-publish"
+                onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
+                icon={<Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+              >
+                {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
+              </PopoverMenuItem>
+
+              <PopoverMenuItem
+                onClick={() => closeAndRun(onShare)}
+                icon={<Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+              >
+                {isKo ? "공유 링크 복사" : "Copy Share Link"}
+              </PopoverMenuItem>
+
+              <PopoverDivider />
+
+              <PopoverMenuItem
+                id="nav-btn-drivesync"
+                onClick={() => closeAndRun(onOpenDriveSync)}
+                icon={<Cloud className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
+                trailing={
+                  driveSyncConfig?.isConnected ? (
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
+                      {isKo ? "연결됨" : "On"}
+                    </span>
+                  ) : undefined
+                }
+              >
+                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
+              </PopoverMenuItem>
+            </PopoverSurface>
+          )}
+        </div>
+
+        <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5 shrink-0" />
+
+        {/* Secondary Icon Utilities: Language, Appearance, Account */}
         <div className="relative flex items-center">
           <IconButton
             type="button"
             id="nav-btn-lang-toggle"
             size="sm"
             active={openMenu === "lang"}
-            hasDropdown
             onClick={() => handleMenuClick("lang")}
             tooltip={
               isKo
@@ -675,55 +814,6 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           )}
         </div>
 
-        {/* Slide Theme Dropdown */}
-        <div className="relative flex items-center">
-          <Tooltip
-            label={
-              isKo
-                ? `슬라이드 테마 · ${displayedDotTheme.name}`
-                : `Slide Theme · ${displayedDotTheme.name}`
-            }
-            side="bottom"
-          >
-            <button
-              id="nav-btn-theme-settings"
-              type="button"
-              onClick={() => {
-                setOpenMenu(null);
-                if (isThemeDropdownOpen) {
-                  slideCtx.setPreviewTheme(null);
-                  modalCtx.closeModal("themeSettings");
-                } else {
-                  modalCtx.openModal("themeSettings");
-                }
-              }}
-              className={`flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                isThemeDropdownOpen
-                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
-              }`}
-              aria-label={isKo ? "테마 설정" : "Theme Settings"}
-              aria-expanded={isThemeDropdownOpen}
-            >
-              <span
-                className="w-2.5 h-2.5 rounded-full border border-[var(--border-strong)] shrink-0"
-                style={{ backgroundColor: displayedDotTheme.accentColor }}
-              />
-              <span className="hidden sm:inline">{isKo ? "테마" : "Themes"}</span>
-              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
-            </button>
-          </Tooltip>
-
-          {isThemeDropdownOpen && (
-            <ThemeDropdown
-              onClose={() => {
-                slideCtx.setPreviewTheme(null);
-                modalCtx.closeModal("themeSettings");
-              }}
-            />
-          )}
-        </div>
-
         {/* Adaptive UI Light/Dark Studio Toggle */}
         <IconButton
           id="nav-btn-ui-theme-toggle"
@@ -733,11 +823,11 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           tooltip={
             isDark
               ? isKo
-                ? "에디토리얼 페이퍼 (라이트)"
-                : "Editorial Paper (Light)"
+                ? "라이트 모드"
+                : "Light Mode"
               : isKo
-              ? "다크 스튜디오 모드"
-              : "Dark Studio Mode"
+              ? "다크 모드"
+              : "Dark Mode"
           }
           tooltipSide="bottom"
           aria-label={isKo ? "화면 테마 전환" : "Toggle UI Theme"}
@@ -751,37 +841,25 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
 
         {/* Consolidated Account Menu */}
         <div className="relative flex items-center">
-          {auth.isAuthenticated ? (
-            <IconButton
-              id="nav-btn-my-account"
-              type="button"
-              size="sm"
-              active={openMenu === "account"}
-              hasDropdown
-              onClick={() => handleMenuClick("account")}
-              tooltip={`${isKo ? "내 계정" : "My Account"} · ${auth.user?.displayName || ""}`}
-              tooltipSide="bottom"
-              aria-label={isKo ? "내 계정" : "My Account"}
-              aria-expanded={openMenu === "account"}
-            >
-              <User className="w-4 h-4" strokeWidth={1.5} />
-            </IconButton>
-          ) : (
-            <button
-              id="nav-btn-account-menu"
-              type="button"
-              onClick={() => handleMenuClick("account")}
-              className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                openMenu === "account"
-                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
-              }`}
-              aria-label={isKo ? "계정" : "Account"}
-            >
-              <User className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
-              <span className="hidden md:inline">{isKo ? "로그인" : "Sign In"}</span>
-            </button>
-          )}
+          <IconButton
+            id={auth.isAuthenticated ? "nav-btn-my-account" : "nav-btn-account-menu"}
+            type="button"
+            size="sm"
+            active={openMenu === "account"}
+            onClick={() => handleMenuClick("account")}
+            tooltip={
+              auth.isAuthenticated
+                ? `${isKo ? "내 계정" : "My Account"} · ${auth.user?.displayName || ""}`
+                : isKo
+                ? "로그인 / 계정"
+                : "Sign In / Account"
+            }
+            tooltipSide="bottom"
+            aria-label={auth.isAuthenticated ? (isKo ? "내 계정" : "My Account") : (isKo ? "계정" : "Account")}
+            aria-expanded={openMenu === "account"}
+          >
+            <User className="w-4 h-4" strokeWidth={1.5} />
+          </IconButton>
 
           {openMenu === "account" && (
             <PopoverSurface className="absolute top-full right-0 mt-1.5 w-56">
@@ -852,105 +930,14 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
           )}
         </div>
 
-        {/* Share Dropdown */}
-        <div className="relative flex items-center">
-          <Tooltip
-            label={
-              isKo
-                ? "공유, 실시간 협업, 웹 게시 및 Drive 동기화"
-                : "Share, Live Collab, Web Publish & Drive Sync"
-            }
-            side="bottom"
-          >
-            <button
-              id="nav-btn-share-menu"
-              type="button"
-              onClick={() => handleMenuClick("share")}
-              className={`h-7 px-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                openMenu === "share"
-                  ? "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
-              }`}
-              aria-label={isKo ? "공유 메뉴" : "Share Menu"}
-              aria-expanded={openMenu === "share"}
-            >
-              {(collab.isConnected || driveSyncConfig?.isConnected) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" />
-              )}
-              <Share2 className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
-              <span className="hidden sm:inline">{isKo ? "공유" : "Share"}</span>
-              {collab.users.length > 0 && (
-                <span className="text-[10px] font-mono tabular-nums text-[var(--accent-ink)]">
-                  {collab.users.length + 1}
-                </span>
-              )}
-              <ChevronDown className="w-3 h-3 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
-            </button>
-          </Tooltip>
-
-          {openMenu === "share" && (
-            <PopoverSurface className="absolute top-full right-0 mt-1.5 w-64">
-              <PopoverMenuItem
-                id="nav-btn-collab"
-                onClick={() => closeAndRun(() => modalCtx.openModal("collab"))}
-                icon={<Users className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-                trailing={
-                  <span className="flex items-center gap-1.5 text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        collab.isConnected ? "bg-emerald-600 dark:bg-emerald-400" : "bg-[var(--border-strong)]"
-                      }`}
-                    />
-                    <span>{collab.users.length + 1}</span>
-                  </span>
-                }
-              >
-                {isKo ? "실시간 협업..." : "Live Collaboration..."}
-              </PopoverMenuItem>
-
-              <PopoverMenuItem
-                id="nav-btn-publish"
-                onClick={() => closeAndRun(() => modalCtx.openModal("webPublish"))}
-                icon={<Globe className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-              >
-                {isKo ? "웹 게시 및 임베드..." : "Publish to Web & Embed..."}
-              </PopoverMenuItem>
-
-              <PopoverMenuItem
-                onClick={() => closeAndRun(onShare)}
-                icon={<Link2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-              >
-                {isKo ? "공유 링크 복사" : "Copy Share Link"}
-              </PopoverMenuItem>
-
-              <PopoverDivider />
-
-              <PopoverMenuItem
-                id="nav-btn-drivesync"
-                onClick={() => closeAndRun(onOpenDriveSync)}
-                icon={<Cloud className="w-3.5 h-3.5 text-[var(--text-muted)]" />}
-                trailing={
-                  driveSyncConfig?.isConnected ? (
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">
-                      {isKo ? "연결됨" : "On"}
-                    </span>
-                  ) : undefined
-                }
-              >
-                {isKo ? "Google Drive 동기화..." : "Google Drive Sync..."}
-              </PopoverMenuItem>
-            </PopoverSurface>
-          )}
-        </div>
-
-        <div className="w-px h-4 bg-[var(--border-hairline)] mx-1 shrink-0" />
+        <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5 shrink-0" />
 
         {/* Sole Dominant Primary CTA */}
         <Button
           id="nav-btn-start-presentation"
           type="button"
           variant="primary"
-          size="md"
+          size="sm"
           onClick={onStartPresentation}
           className="h-7 px-3 py-0"
           icon={<Play className="w-3 h-3 fill-current" />}

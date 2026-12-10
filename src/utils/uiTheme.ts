@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from "react";
 export type UiThemeMode = "light" | "dark" | "system";
 export type ResolvedUiTheme = "light" | "dark";
 
-const STORAGE_KEY = "ai_slide_ui_theme_v1";
+const STORAGE_KEY = "ai_slide_ui_theme_v2";
 const THEME_CHANGE_EVENT = "ai-slide-ui-theme-change";
 
 export function getStoredUiTheme(): UiThemeMode {
@@ -16,7 +16,7 @@ export function getStoredUiTheme(): UiThemeMode {
   } catch {
     // Ignore storage error
   }
-  return "light"; // Editorial Paper Light default
+  return "light"; // Crisp Light default
 }
 
 export function resolveUiTheme(mode: UiThemeMode): ResolvedUiTheme {

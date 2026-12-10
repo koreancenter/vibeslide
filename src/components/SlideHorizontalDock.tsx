@@ -4,7 +4,6 @@ import {
   Plus,
   Trash2,
   Copy,
-  GripVertical,
   ChevronDown,
   ChevronUp,
   BookmarkPlus,
@@ -387,37 +386,6 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
         <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
       </IconButton>
 
-      {!compactMode && (
-        <>
-          <IconButton
-            type="button"
-            size="sm"
-            onClick={() => onDuplicateSlide(activeSlideIndex)}
-            tooltip={isKo ? "현재 슬라이드 복제" : "Duplicate Slide"}
-            shortcut="⌘D"
-            aria-label={isKo ? "현재 슬라이드 복제" : "Duplicate Active Slide"}
-          >
-            <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </IconButton>
-
-          <IconButton
-            type="button"
-            size="sm"
-            variant="danger"
-            onClick={() => {
-              if (slides.length > 1) {
-                onDeleteSlide(activeSlideIndex);
-              }
-            }}
-            disabled={slides.length <= 1}
-            tooltip={isKo ? "현재 슬라이드 삭제" : "Delete Slide"}
-            aria-label={isKo ? "현재 슬라이드 삭제" : "Delete Active Slide"}
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-          </IconButton>
-        </>
-      )}
-
       <div className="w-px h-3.5 bg-[var(--border-hairline)] mx-0.5" />
 
       <IconButton
@@ -483,7 +451,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
     >
       {/* Minimal Single-Row Header */}
       <div className="flex items-center justify-between pb-1.5">
-        <div className="flex items-baseline gap-2.5">
+        <div className="flex items-baseline gap-2">
           <span className="font-sans font-semibold text-xs text-[var(--text-primary)]">
             {isKo ? "슬라이드" : "Slides"}
           </span>
@@ -584,17 +552,17 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                       const clampedY = Math.max(12, Math.min(e.clientY - menuH, window.innerHeight - menuH - 12));
                       setContextMenu({ slideIndex: idx, x: clampedX, y: clampedY });
                     }}
-                    className={`group relative w-36 h-[4.5rem] rounded-lg border transition-colors duration-150 cursor-grab active:cursor-grabbing flex flex-col justify-between p-2 shrink-0 ${
+                    className={`group relative w-36 h-12 rounded-md border transition-colors duration-150 cursor-grab active:cursor-grabbing flex flex-col justify-between px-2.5 py-1.5 shrink-0 ${
                       isBeingDragged ? "opacity-30 border-dashed border-[var(--border-strong)]" : ""
                     } ${
                       isDragOver && !isBeingDragged
-                        ? "border-[var(--accent-ink)] bg-[var(--accent-tint)]"
+                        ? "border-[var(--accent-solid)] bg-[var(--accent-tint)]"
                         : isActive
-                        ? "bg-[var(--bg-canvas)] border-[var(--accent-ink)] text-[var(--text-primary)]"
-                        : "bg-[var(--bg-canvas)]/60 border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
+                        ? "bg-[var(--bg-surface)] border-[var(--border-strong)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                     }`}
                   >
-                    {/* Card Top Row: Unboxed Editorial Index, Wireframe, Hover Actions */}
+                    {/* Card Top Row: Index, Wireframe, Minimal Hover Actions */}
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center gap-1.5">
                         <span
@@ -604,7 +572,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                         >
                           {String(idx + 1).padStart(2, "0")}
                         </span>
-                        <div className="opacity-70 scale-90 origin-left">
+                        <div className="opacity-65 scale-90 origin-left">
                           {renderLayoutMiniWireframe(s.layout, false)}
                         </div>
                       </div>
@@ -615,18 +583,10 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                       >
                         <button
                           type="button"
-                          onClick={() => setSaveTemplateTargetIndex(idx)}
-                          className="p-0.5 rounded hover:bg-[var(--hover-surface)] text-[var(--text-muted)] hover:text-[var(--accent-ink)] transition cursor-pointer"
-                          title={isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
-                          aria-label={isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
-                        >
-                          <BookmarkPlus className="w-2.5 h-2.5" />
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => onDuplicateSlide(idx)}
                           className="p-0.5 rounded hover:bg-[var(--hover-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
                           title={isKo ? "복제" : "Duplicate"}
+                          aria-label={isKo ? "슬라이드 복제" : "Duplicate slide"}
                         >
                           <Copy className="w-2.5 h-2.5" />
                         </button>
@@ -634,15 +594,13 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                           <button
                             type="button"
                             onClick={() => onDeleteSlide(idx)}
-                            className="p-0.5 rounded hover:bg-rose-500/10 text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-400 transition cursor-pointer"
+                            className="p-0.5 rounded hover:bg-red-50 dark:hover:bg-red-500/10 text-[var(--text-muted)] hover:text-red-600 dark:hover:text-red-400 transition cursor-pointer"
                             title={isKo ? "삭제" : "Delete"}
+                            aria-label={isKo ? "슬라이드 삭제" : "Delete slide"}
                           >
                             <Trash2 className="w-2.5 h-2.5" />
                           </button>
                         )}
-                        <div className="text-[var(--text-muted)] p-0.5 opacity-60">
-                          <GripVertical className="w-2.5 h-2.5" />
-                        </div>
                       </div>
                     </div>
 
@@ -658,9 +616,9 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                       </div>
                     </div>
 
-                    {/* Subtle Active Bottom Accent Bar */}
+                    {/* Subtle Active Bottom Accent Indicator */}
                     {isActive && (
-                      <div className="absolute bottom-0 left-2.5 right-2.5 h-[2px] bg-[var(--accent-solid)] rounded-t-sm" />
+                      <div className="absolute bottom-0 left-2 right-2 h-[2px] bg-[var(--accent-solid)] rounded-t-sm" />
                     )}
                   </motion.div>
                 );
@@ -672,7 +630,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
           <button
             type="button"
             onClick={onAddSlide}
-            className="w-16 h-[4.5rem] rounded-lg border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-ink)] bg-transparent hover:bg-[var(--hover-surface)] flex flex-col items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer shrink-0 gap-1"
+            className="w-16 h-12 rounded-md border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-ink)] bg-transparent hover:bg-[var(--hover-surface)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer shrink-0 gap-1"
             title={isKo ? "새 슬라이드 추가" : "Add New Slide"}
           >
             <Plus className="w-3.5 h-3.5" />

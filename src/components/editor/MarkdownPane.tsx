@@ -365,7 +365,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
         {/* Line Numbers Gutter */}
         <div
           ref={lineGutterRef}
-          className="w-10 shrink-0 bg-transparent border-r border-[var(--border-hairline)] py-3.5 text-right select-none text-[10px] text-[var(--text-muted)] font-mono overflow-hidden h-full"
+          className="w-10 shrink-0 bg-[var(--bg-canvas)] border-r border-[var(--border-hairline)] py-3.5 text-right select-none text-[10px] text-[var(--text-muted)] font-mono overflow-hidden h-full"
         >
           {lines.map((_, idx) => {
             const num = idx + 1;

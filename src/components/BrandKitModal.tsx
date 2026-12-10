@@ -384,7 +384,7 @@ export const BrandKitModal: React.FC = () => {
                   return (
                     <div
                       key={item.key}
-                      className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-2"
+                      className="p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-2"
                     >
                       <span className="text-[11px] font-medium text-[var(--text-muted)] block">
                         {item.label}
@@ -404,7 +404,7 @@ export const BrandKitModal: React.FC = () => {
                         />
                         <Input
                           uiSize="sm"
-                          surface="canvas"
+                          surface="surface"
                           mono
                           type="text"
                           value={val}
@@ -429,7 +429,7 @@ export const BrandKitModal: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
+                <div className="p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-1.5">
                   <label
                     htmlFor="brand-heading-font"
                     className="text-[11px] font-medium text-[var(--text-muted)] block"
@@ -438,7 +438,7 @@ export const BrandKitModal: React.FC = () => {
                   </label>
                   <Select
                     id="brand-heading-font"
-                    surface="canvas"
+                    surface="surface"
                     value={draft.headingFont}
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, headingFont: e.target.value }))
@@ -453,7 +453,7 @@ export const BrandKitModal: React.FC = () => {
                   </Select>
                 </div>
 
-                <div className="p-3 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-1.5">
+                <div className="p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-1.5">
                   <label
                     htmlFor="brand-body-font"
                     className="text-[11px] font-medium text-[var(--text-muted)] block"
@@ -462,7 +462,7 @@ export const BrandKitModal: React.FC = () => {
                   </label>
                   <Select
                     id="brand-body-font"
-                    surface="canvas"
+                    surface="surface"
                     value={draft.bodyFont}
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, bodyFont: e.target.value }))
@@ -486,7 +486,7 @@ export const BrandKitModal: React.FC = () => {
                 <span>{isKo ? "브랜드 로고 및 워터마크 위치" : "Brand Logo & Watermark Position"}</span>
               </div>
 
-              <div className="p-4 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] space-y-4">
+              <div className="p-4 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] space-y-4">
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -496,7 +496,7 @@ export const BrandKitModal: React.FC = () => {
                 />
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                  <div className="w-24 h-12 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center overflow-hidden shrink-0 px-2">
+                  <div className="w-24 h-12 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] flex items-center justify-center overflow-hidden shrink-0 px-2">
                     {draft.logoUrl ? (
                       <img
                         src={draft.logoUrl}
@@ -514,7 +514,7 @@ export const BrandKitModal: React.FC = () => {
                   <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <Input
                       type="url"
-                      surface="canvas"
+                      surface="surface"
                       value={draft.logoUrl || ""}
                       onChange={(e) =>
                         setDraft((prev) => ({ ...prev, logoUrl: e.target.value }))
@@ -541,7 +541,6 @@ export const BrandKitModal: React.FC = () => {
                         variant="danger"
                         size="md"
                         onClick={() => setDraft((prev) => ({ ...prev, logoUrl: "" }))}
-                        className="p-2 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-700 dark:text-rose-300"
                         title={isKo ? "로고 제거" : "Remove logo"}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -753,7 +752,6 @@ export const BrandKitModal: React.FC = () => {
             disabled={isSaving}
             onClick={handleApplyToDeck}
             icon={<Check className="w-3.5 h-3.5" />}
-            className="shadow-sm"
           >
             {isKo ? "덱 전체에 적용" : "Apply Brand Kit to Deck"}
           </Button>

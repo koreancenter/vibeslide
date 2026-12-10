@@ -107,10 +107,10 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                       type="button"
                       key={doc.id}
                       onClick={() => handleTestPreset(doc)}
-                      className={`p-3.5 rounded-xl border text-left cursor-pointer transition ${
+                      className={`p-3.5 rounded-lg border text-left cursor-pointer transition ${
                         selectedDocId === doc.id
                           ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                          : "bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
+                          : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       <div className="text-xs font-medium text-[var(--text-primary)] line-clamp-1 mb-1">
@@ -222,7 +222,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                               <div className="text-[11px] text-[var(--text-muted)] mb-1">
                                 {isKo ? "현재 값" : "Current"}
                               </div>
-                              <div className="text-xs font-mono text-[var(--text-muted)] line-through bg-[var(--bg-surface)] px-3 py-2 rounded-lg border border-[var(--border-hairline)] break-all">
+                              <div className="text-xs font-mono text-[var(--text-muted)] line-through bg-[var(--bg-canvas)] px-3 py-2 rounded-lg border border-[var(--border-hairline)] break-all">
                                 {suggestion.oldValue || (isKo ? "비어 있음" : "Empty")}
                               </div>
                             </div>

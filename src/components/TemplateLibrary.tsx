@@ -59,7 +59,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
 
   if (customTemplates.length === 0) {
     return (
-      <div className="py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border-strong)] rounded-xl bg-[var(--bg-subtle)]">
+      <div className="py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border-strong)] rounded-lg bg-[var(--bg-canvas)]">
         <BookmarkPlus className="w-8 h-8 text-[var(--accent-ink)] mb-3" />
         <h4 className="text-sm font-semibold text-[var(--text-primary)]">
           {isKo ? "저장된 개인 슬라이드 템플릿이 없습니다" : "No Custom Templates Saved Yet"}
@@ -119,7 +119,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
             return (
               <div
                 key={tpl.id}
-                className="rounded-xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)]/45 p-3.5 flex flex-col justify-between gap-3 transition"
+                className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] p-3.5 flex flex-col justify-between gap-3 transition"
               >
                 {/* Visual Preview Header */}
                 <div className="flex items-start justify-between gap-2.5">
@@ -185,7 +185,6 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                     variant="danger"
                     size="sm"
                     onClick={() => deleteCustomTemplate(tpl.id)}
-                    className="rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-rose-500/35"
                     title={isKo ? "템플릿 삭제" : "Delete Template"}
                     aria-label={isKo ? `템플릿 삭제: ${tpl.name}` : `Delete template ${tpl.name}`}
                   >
@@ -274,7 +273,7 @@ export const SaveSlideTemplateModal: React.FC = () => {
       />
 
       <ModalBody className="space-y-4">
-        <div className="flex items-center gap-3 p-3 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)]">
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)]">
           <div className="text-[var(--text-secondary)] shrink-0">
             {renderLayoutMiniWireframe(targetSlide.layout, true)}
           </div>

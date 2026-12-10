@@ -10,6 +10,8 @@ import {
 import { TemplateLibrary } from "./TemplateLibrary";
 import { ModalHeader } from "./ui/ModalHeader";
 import { ModalBody, ModalShell } from "./ui/ModalShell";
+import { Button } from "./ui/Button";
+import { SegmentedControl } from "./ui/FormControls";
 
 export const AddSlideModal: React.FC = () => {
   const modalCtx = useModalContext();
@@ -45,39 +47,37 @@ export const AddSlideModal: React.FC = () => {
           closeAriaLabel={isKo ? "새 슬라이드 추가 창 닫기" : "Close Add Slide Modal"}
           onClose={() => modalCtx.closeModal("addSlide")}
           actions={
-            <div className="flex items-center gap-1 p-1 bg-[var(--bg-subtle)] border border-[var(--border-hairline)] rounded-lg">
-              <button
-                type="button"
-                id="tab-add-slide-layouts"
-                onClick={() => setActiveTab("layouts")}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "layouts"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                <span>{isKo ? "표준 레이아웃" : "Standard Layouts"}</span>
-              </button>
-
-              <button
-                type="button"
-                id="tab-add-slide-templates"
-                onClick={() => setActiveTab("templates")}
-                className={`px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0 ${
-                  activeTab === "templates"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <Bookmark className="w-3.5 h-3.5" />
-                <span>
-                  {isKo
-                    ? `내 템플릿 (${customTemplates.length})`
-                    : `My Templates (${customTemplates.length})`}
-                </span>
-              </button>
-            </div>
+            <SegmentedControl
+              size="sm"
+              value={activeTab}
+              onChange={setActiveTab}
+              options={[
+                {
+                  id: "tab-add-slide-layouts",
+                  value: "layouts",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>{isKo ? "표준 레이아웃" : "Standard Layouts"}</span>
+                    </span>
+                  ),
+                },
+                {
+                  id: "tab-add-slide-templates",
+                  value: "templates",
+                  label: (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Bookmark className="w-3.5 h-3.5" />
+                      <span>
+                        {isKo
+                          ? `내 템플릿 (${customTemplates.length})`
+                          : `My Templates (${customTemplates.length})`}
+                      </span>
+                    </span>
+                  ),
+                },
+              ]}
+            />
           }
         />
 
@@ -86,14 +86,15 @@ export const AddSlideModal: React.FC = () => {
           {activeTab === "layouts" ? (
             <div className="space-y-4">
               <div className="flex items-center justify-end">
-                <button
+                <Button
                   type="button"
+                  variant="subtle"
+                  size="sm"
                   onClick={() => handleInsertLayout("cards-3")}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition"
+                  icon={<Plus className="w-3.5 h-3.5" />}
                 >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>{isKo ? "빠른 빈 슬라이드" : "Quick Blank Slide"}</span>
-                </button>
+                  {isKo ? "빠른 빈 슬라이드" : "Quick Blank Slide"}
+                </Button>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -102,7 +103,7 @@ export const AddSlideModal: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => handleInsertLayout(opt.id)}
-                    className="text-left p-3.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition cursor-pointer flex flex-col gap-3 group"
+                    className="text-left p-3.5 rounded-lg bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition cursor-pointer flex flex-col gap-3 group"
                   >
                     <div className="w-full py-2.5 flex items-center justify-center text-[var(--text-secondary)] group-hover:text-[var(--accent-ink)] transition">
                       {renderLayoutMiniWireframe(opt.id, true)}

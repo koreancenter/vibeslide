@@ -3,26 +3,26 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Editorial Paper Light (Default) */
+/* Crisp Neutral Light (Default) */
 :root {
   color-scheme: light;
-  --bg-canvas: #F7F5F0;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #EFECE6;
-  --bg-elevated: #FFFFFF;
-  --text-primary: #181715;
-  --text-secondary: #4A463F;
-  --text-muted: #6E6A63;
-  --border-hairline: rgba(24, 23, 21, 0.09);
-  --border-strong: rgba(24, 23, 21, 0.16);
-  --hover-surface: rgba(24, 23, 21, 0.045);
-  --accent-ink: #1E3A8A;
-  --accent-solid: #1E3A8A;
-  --accent-solid-hover: #172E6E;
-  --accent-tint: rgba(30, 58, 138, 0.08);
-  --focus-ring: rgba(30, 58, 138, 0.45);
-  --scroll-thumb: rgba(24, 23, 21, 0.16);
-  --scroll-thumb-hover: rgba(24, 23, 21, 0.34);
+  --bg-canvas: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f5f5f5;
+  --bg-elevated: #ffffff;
+  --text-primary: #111827;
+  --text-secondary: #52525b;
+  --text-muted: #6b7280;
+  --border-hairline: #e5e7eb;
+  --border-strong: #d4d4d8;
+  --hover-surface: #f4f4f5;
+  --accent-ink: #0051c3;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #1d4ed8;
+  --accent-tint: rgba(37, 99, 235, 0.08);
+  --focus-ring: rgba(37, 99, 235, 0.35);
+  --scroll-thumb: rgba(17, 24, 39, 0.14);
+  --scroll-thumb-hover: rgba(17, 24, 39, 0.28);
 
   /* Legacy variable aliases for backward compatibility */
   --color-surface-base: var(--bg-canvas);
@@ -36,26 +36,26 @@
   --color-accent-secondary: var(--accent-ink);
 }
 
-/* Monochrome Dark Studio */
+/* Neutral Dark (Optional Toggle) */
 .dark {
   color-scheme: dark;
-  --bg-canvas: #0D0E11;
-  --bg-surface: #15171C;
-  --bg-subtle: #1C1F26;
-  --bg-elevated: #1A1D24;
-  --text-primary: #F2F0EB;
-  --text-secondary: #C4C0B8;
-  --text-muted: #8F8B83;
-  --border-hairline: rgba(242, 240, 235, 0.09);
-  --border-strong: rgba(242, 240, 235, 0.17);
-  --hover-surface: rgba(242, 240, 235, 0.06);
-  --accent-ink: #60A5FA;
-  --accent-solid: #2563EB;
-  --accent-solid-hover: #3B82F6;
-  --accent-tint: rgba(59, 130, 246, 0.14);
-  --focus-ring: rgba(96, 165, 250, 0.55);
-  --scroll-thumb: rgba(242, 240, 235, 0.18);
-  --scroll-thumb-hover: rgba(242, 240, 235, 0.36);
+  --bg-canvas: #09090b;
+  --bg-surface: #18181b;
+  --bg-subtle: #27272a;
+  --bg-elevated: #18181b;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --hover-surface: rgba(255, 255, 255, 0.06);
+  --accent-ink: #60a5fa;
+  --accent-solid: #2563eb;
+  --accent-solid-hover: #3b82f6;
+  --accent-tint: rgba(37, 99, 235, 0.14);
+  --focus-ring: rgba(96, 165, 250, 0.45);
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.32);
 }
 
 /* Global Typography Foundation (No !important lock-in so editorial serif & brand kit fonts coexist) */
@@ -157,17 +157,17 @@ svg.lucide, svg {
     background-clip: padding-box;
   }
 
-  /* Quiet Archival Stage Backdrop (replaces noisy blueprint dots) */
+  /* Flat Crisp Stage Backdrop */
   .bg-canvas-grid,
   .bg-editorial-stage {
     background-color: var(--bg-canvas);
-    background-image: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.45) 0%, transparent 72%);
+    background-image: none;
   }
 
   .dark .bg-canvas-grid,
   .dark .bg-editorial-stage {
     background-color: var(--bg-canvas);
-    background-image: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.025) 0%, transparent 72%);
+    background-image: none;
   }
 }
 

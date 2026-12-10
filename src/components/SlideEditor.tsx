@@ -64,9 +64,9 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
       style={{ width: width !== undefined ? `${width}px` : "380px" }}
     >
       {/* Script Drawer Header */}
-      <div className="flex items-center justify-between px-4 h-11 border-b border-[var(--border-hairline)] shrink-0 select-none">
+      <div className="flex items-center justify-between px-4 h-10 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] shrink-0 select-none">
         <div className="flex items-baseline gap-2 min-w-0">
-          <span className="font-sans text-sm font-semibold text-[var(--text-primary)] tracking-tight truncate">
+          <span className="font-sans text-xs font-semibold text-[var(--text-primary)] tracking-tight truncate">
             {isKo ? "원고 스크립트" : "Script"}
           </span>
           <span

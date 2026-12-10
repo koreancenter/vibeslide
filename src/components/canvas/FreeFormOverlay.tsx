@@ -864,7 +864,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="relative flex items-center gap-0.5 bg-[var(--bg-elevated)]/95 backdrop-blur-xl border border-[var(--border-strong)] shadow-[0_14px_36px_rgba(24,23,21,0.16)] dark:shadow-[0_14px_36px_rgba(0,0,0,0.65)] rounded-lg px-1.5 py-1 text-[var(--text-primary)] text-xs">
+            <div className="relative flex items-center gap-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_16px_-4px_rgba(17,24,39,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg px-2 py-1 text-[var(--text-primary)] text-xs">
               {/* Layering Controls */}
               <IconButton
                 type="button"

@@ -77,7 +77,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     "relative w-full",
     WIDTH_MAP[size],
     HEIGHT_MAP[height],
-    "bg-[var(--bg-elevated)] border border-[var(--border-strong)] rounded-2xl shadow-2xl overflow-hidden flex flex-col text-[var(--text-primary)] font-sans antialiased",
+    "bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-xl shadow-[0_12px_32px_-8px_rgba(17,24,39,0.12)] dark:shadow-[0_20px_48px_-8px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col text-[var(--text-primary)] font-sans antialiased",
     dialogClassName,
   ]
     .filter(Boolean)
@@ -91,7 +91,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} bg-black/50 dark:bg-black/75 backdrop-blur-sm flex items-start justify-center pt-[6vh] sm:pt-[7vh] p-4 overflow-y-auto animate-fadeIn ${overlayClassName}`.trim()}
+      className={`fixed inset-0 ${zIndexClass} bg-zinc-950/25 dark:bg-black/60 backdrop-blur-[2px] flex items-start justify-center pt-[6vh] sm:pt-[7vh] p-4 overflow-y-auto animate-fadeIn ${overlayClassName}`.trim()}
       onClick={handleBackdropClick}
     >
       {asForm ? (
@@ -135,7 +135,7 @@ export const ModalBody: React.FC<ModalBodyProps> = ({
   return (
     <div
       className={`flex-1 min-h-0 overflow-y-auto custom-scrollbar text-xs ${
-        padded ? "p-6" : ""
+        padded ? "p-6 sm:p-7" : ""
       } ${className}`.trim()}
     >
       {children}
@@ -159,12 +159,12 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
   const resolvedAlign = align ?? (left ? "between" : "end");
   return (
     <div
-      className={`px-6 py-3.5 bg-[var(--bg-subtle)] border-t border-[var(--border-hairline)] flex flex-wrap items-center ${
+      className={`px-6 py-4 bg-[var(--bg-subtle)] border-t border-[var(--border-hairline)] flex flex-wrap items-center ${
         resolvedAlign === "between" ? "justify-between" : "justify-end"
-      } gap-2.5 shrink-0 text-xs ${className}`.trim()}
+      } gap-3 shrink-0 text-xs ${className}`.trim()}
     >
-      {left ? <div className="flex items-center gap-2 min-w-0">{left}</div> : null}
-      {children ? <div className="flex items-center gap-2">{children}</div> : null}
+      {left ? <div className="flex items-center gap-2.5 min-w-0">{left}</div> : null}
+      {children ? <div className="flex items-center gap-2.5">{children}</div> : null}
     </div>
   );
 };

@@ -35,9 +35,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const baseInputClass = [
       "w-full",
       SURFACE_BG[surface],
-      "border border-[var(--border-strong)] focus:border-[var(--accent-solid)]",
+      "border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15",
       "rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
-      "outline-none transition-colors disabled:opacity-50",
+      "outline-none transition-[border-color,box-shadow,background-color] disabled:opacity-50",
       mono ? "font-mono" : "font-sans",
       sizeClass,
       leftPad,
@@ -81,7 +81,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={`w-full ${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-colors leading-relaxed disabled:opacity-50 ${
+        className={`w-full ${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 rounded-lg px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[border-color,box-shadow,background-color] leading-relaxed disabled:opacity-50 ${
           mono ? "font-mono" : "font-sans"
         } ${className}`.trim()}
         {...props}
@@ -108,7 +108,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <select
         ref={ref}
-        className={`${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] text-[var(--text-primary)] outline-none transition-colors cursor-pointer disabled:opacity-50 ${sizeClasses[uiSize]} ${className}`.trim()}
+        className={`${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 text-[var(--text-primary)] outline-none transition-[border-color,box-shadow,background-color] cursor-pointer disabled:opacity-50 ${sizeClasses[uiSize]} ${className}`.trim()}
         {...props}
       >
         {children}
@@ -149,17 +149,21 @@ export const Switch: React.FC<SwitchProps> = ({
       title={title}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 ${className}`.trim()}
+      className={`inline-flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap shrink-0 focus:outline-none group ${className}`.trim()}
     >
       {label !== undefined && <span>{label}</span>}
       <span
-        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-          checked ? "bg-[var(--accent-solid)]" : "bg-[var(--border-strong)]"
+        className={`relative inline-flex h-5 w-9 items-center rounded-full border transition-colors group-focus-visible:ring-2 group-focus-visible:ring-[var(--accent-solid)]/25 ${
+          checked
+            ? "bg-[var(--accent-solid)] border-[var(--accent-solid)]"
+            : "bg-[var(--bg-subtle)] border-[var(--border-strong)]"
         }`}
       >
         <span
-          className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
-            checked ? "translate-x-4" : "translate-x-1"
+          className={`inline-block h-3.5 w-3.5 transform rounded-full border transition-transform ${
+            checked
+              ? "translate-x-4 bg-white border-transparent"
+              : "translate-x-0.5 bg-white border-[var(--border-strong)]"
           }`}
         />
       </span>
@@ -218,8 +222,8 @@ export function SegmentedControl<T extends string>({
               itemSizes[size]
             } font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed ${
               active
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)]"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
             }`}
           >
             {opt.label}
@@ -265,7 +269,7 @@ export function TabBar<T extends string>({
               id={tab.id}
               type="button"
               onClick={() => onChange(tab.value)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                 active
                   ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] font-semibold"
                   : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
@@ -282,7 +286,7 @@ export function TabBar<T extends string>({
 
   return (
     <div
-      className={`px-6 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center gap-4 overflow-x-auto shrink-0 ${className}`.trim()}
+      className={`px-6 bg-[var(--bg-surface)] border-b border-[var(--border-hairline)] flex items-center gap-5 overflow-x-auto shrink-0 ${className}`.trim()}
     >
       {tabs.map((tab) => {
         const active = value === tab.value;

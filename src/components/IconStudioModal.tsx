@@ -271,7 +271,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
                     type="button"
                     id={`btn-icon-${entry.id}`}
                     onClick={() => handleInsertIcon(entry)}
-                    className="group flex flex-col items-center justify-center gap-2 py-3.5 px-2.5 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)]/45 transition cursor-pointer"
+                    className="group flex flex-col items-center justify-center gap-2 py-3.5 px-2.5 rounded-lg bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition cursor-pointer"
                     title={entry.label}
                   >
                     <IconComp

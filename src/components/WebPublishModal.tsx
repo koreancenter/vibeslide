@@ -155,7 +155,6 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
         <TabBar
           value={activeTab}
           onChange={setActiveTab}
-          className="bg-[var(--bg-subtle)]"
           tabs={[
             {
               value: "url",
@@ -277,7 +276,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                       href={publishedDeck.shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] rounded-lg transition cursor-pointer flex items-center justify-center"
+                      className="p-2 bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-lg transition cursor-pointer flex items-center justify-center"
                       title={isKo ? "새 탭에서 열기" : "Open in new tab"}
                     >
                       <ExternalLink className="w-4 h-4" />
@@ -291,7 +290,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                   <div className="text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "라이브 미리보기" : "Live Preview"}
                   </div>
-                  <div className="w-full aspect-video rounded-xl border border-[var(--border-strong)] overflow-hidden bg-black">
+                  <div className="w-full aspect-video rounded-lg border border-[var(--border-strong)] overflow-hidden bg-black">
                     <iframe
                       src={publishedDeck.embedUrl}
                       className="w-full h-full border-0"

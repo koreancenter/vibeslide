@@ -161,10 +161,10 @@ export const ConstitutionModal: React.FC = () => {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => !isExtracting && fileInputRef.current?.click()}
-              className={`rounded-xl border border-dashed px-4 py-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
+              className={`rounded-lg border border-dashed px-4 py-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
                 isDragging
                   ? "border-[var(--accent-solid)] bg-[var(--accent-tint)]"
-                  : "border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-solid)]"
+                  : "border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-solid)]"
               }`}
             >
               <div className="flex items-center space-x-3 min-w-0">
@@ -211,7 +211,7 @@ export const ConstitutionModal: React.FC = () => {
             )}
 
             {extractError && (
-              <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{extractError}</p>
+              <p className="mt-2 text-xs text-red-600 dark:text-red-400">{extractError}</p>
             )}
           </div>
 

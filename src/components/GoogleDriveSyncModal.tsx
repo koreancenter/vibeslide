@@ -331,7 +331,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                 variant="subtle"
                 size="sm"
                 onClick={handleDisconnect}
-                className="hover:bg-rose-500/15 hover:text-rose-700 dark:hover:text-rose-200"
+                className="hover:bg-red-50 dark:hover:bg-red-500/10 hover:text-red-700 dark:hover:text-red-300"
               >
                 {isKo ? "연결 해제" : "Disconnect"}
               </Button>
@@ -351,15 +351,15 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
 
         {/* Error Alert */}
         {authError && (
-          <div className="px-6 py-2.5 bg-rose-500/10 border-b border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs flex items-center justify-between shrink-0">
+          <div className="px-6 py-2.5 bg-red-50 dark:bg-red-500/10 border-b border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center justify-between shrink-0">
             <div className="flex items-center space-x-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
               <span>{authError}</span>
             </div>
             <button
               type="button"
               onClick={() => setAuthError(null)}
-              className="text-rose-700 dark:text-rose-300 hover:underline cursor-pointer whitespace-nowrap"
+              className="text-red-700 dark:text-red-300 hover:underline cursor-pointer whitespace-nowrap"
             >
               {isKo ? "닫기" : "Dismiss"}
             </button>
@@ -374,7 +374,6 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
             if (next === "preview") handleLoadPreview();
             if (next === "logs") setSyncLogs(loadDriveSyncLogs());
           }}
-          className="bg-[var(--bg-canvas)]"
           tabs={[
             {
               value: "browse",
@@ -627,7 +626,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                       className={`py-2 rounded-lg text-xs font-medium border transition cursor-pointer tabular-nums ${
                         syncConfig.intervalSeconds === sec
                           ? "bg-[var(--accent-tint)] text-[var(--accent-ink)] border-[var(--accent-solid)]"
-                          : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] border-[var(--border-hairline)]"
+                          : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] border-[var(--border-hairline)]"
                       }`}
                     >
                       {isKo ? `${sec}초` : `${sec}s`}
@@ -656,10 +655,10 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                       onUpdateSyncConfig(updated);
                       saveDriveSyncConfig(updated);
                     }}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                       syncConfig.syncMode === "auto-apply"
                         ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                        : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                     }`}
                   >
                     <div className="font-medium text-xs text-[var(--text-primary)]">
@@ -679,10 +678,10 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                       onUpdateSyncConfig(updated);
                       saveDriveSyncConfig(updated);
                     }}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                       syncConfig.syncMode === "prompt"
                         ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                        : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                     }`}
                   >
                     <div className="font-medium text-xs text-[var(--text-primary)]">
@@ -726,7 +725,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                   <span>{isKo ? "최신 내용을 불러오는 중입니다..." : "Loading latest content..."}</span>
                 </div>
               ) : (
-                <pre className="p-4 bg-[var(--bg-surface)] rounded-xl border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-secondary)] overflow-x-auto max-h-[340px] whitespace-pre-wrap leading-relaxed">
+                <pre className="p-4 bg-[var(--bg-canvas)] rounded-lg border border-[var(--border-hairline)] text-xs font-mono text-[var(--text-secondary)] overflow-x-auto max-h-[340px] whitespace-pre-wrap leading-relaxed">
                   {previewContent ||
                     (isKo
                       ? "연동된 파일의 원본 내용이 여기에 표시됩니다."
@@ -746,7 +745,7 @@ export const GoogleDriveSyncModal: React.FC<GoogleDriveSyncModalProps> = ({
                     localStorage.removeItem("kind_2026_drive_sync_logs");
                     setSyncLogs([]);
                   }}
-                  className="text-[var(--text-muted)] hover:text-rose-600 dark:hover:text-rose-300 transition cursor-pointer"
+                  className="text-[var(--text-muted)] hover:text-red-600 dark:hover:text-red-400 transition cursor-pointer"
                 >
                   {isKo ? "기록 비우기" : "Clear Logs"}
                 </button>

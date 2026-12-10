@@ -350,12 +350,12 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
           <div
             ref={viewportContainerRef}
             id="viewport-container"
-            className="flex-1 overflow-auto flex flex-col items-center justify-center px-4 pt-5 pb-16 sm:px-10 sm:pt-7 sm:pb-16 relative bg-editorial-stage"
+            className="flex-1 overflow-auto flex flex-col items-center justify-center p-5 sm:p-10 relative bg-editorial-stage"
           >
             {/* Live Theme Preview Banner */}
             {previewTheme && (
               <div className={`absolute top-3 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floating} pointer-events-none animate-fadeIn`}>
-                <div className="px-3 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-md flex items-center space-x-2 text-xs text-[var(--text-primary)]">
+                <div className="px-3 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_12px_-4px_rgba(17,24,39,0.08)] flex items-center space-x-2 text-xs text-[var(--text-primary)]">
                   <span
                     className="w-2.5 h-2.5 rounded-sm border border-[var(--border-strong)]"
                     style={{ backgroundColor: previewTheme.accentColor }}
@@ -372,7 +372,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
 
             {/* 16:9 Slide Stage Frame */}
             <div
-              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative rounded-xl overflow-hidden shadow-[0_20px_50px_-14px_rgba(24,23,21,0.18)] dark:shadow-[0_24px_64px_-12px_rgba(0,0,0,0.8)] ring-1 ring-[var(--border-hairline)] flex items-center justify-center bg-black antialiased"
+              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative rounded-xl overflow-hidden shadow-[0_8px_30px_-8px_rgba(17,24,39,0.08)] dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.65)] ring-1 ring-[var(--border-hairline)] flex items-center justify-center bg-[var(--bg-surface)] antialiased"
               style={{
                 transform: `scale(${canvasZoom / 100})`,
                 transformOrigin: "center center",
@@ -470,9 +470,9 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-32 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
+          className={`fixed bottom-28 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-4 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl text-xs font-medium text-[var(--text-primary)] flex items-center space-x-3">
+          <div className="px-4 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_6px_20px_-4px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] text-xs font-medium text-[var(--text-primary)] flex items-center space-x-3">
             <div className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent-ink)] border-t-transparent animate-spin shrink-0" />
             <span className="whitespace-nowrap">{slideCtx.pptxExportProgress.message}</span>
             <span className="text-[11px] font-mono tabular-nums text-[var(--accent-ink)] shrink-0">
@@ -484,9 +484,9 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
         <div
           role="status"
           aria-live="polite"
-          className={`fixed bottom-32 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
+          className={`fixed bottom-28 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-3.5 py-1.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-lg text-xs font-medium text-[var(--text-primary)] flex items-center space-x-2">
+          <div className="px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_16px_-4px_rgba(17,24,39,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] text-xs font-medium text-[var(--text-primary)] flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         </div>
@@ -494,8 +494,8 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
 
       {/* Floating Pending Drive Update Banner */}
       {pendingDriveUpdate && (
-        <div className={`fixed top-14 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-lg w-full px-4`}>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl rounded-xl p-3.5 flex items-center justify-between text-xs backdrop-blur-md">
+        <div className={`fixed top-12 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-lg w-full px-4`}>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg p-3.5 flex items-center justify-between text-xs">
             <div className="min-w-0">
               <div className="font-semibold text-[var(--text-primary)]">
                 {isKo ? "Google Drive 동기화 알림" : "Google Drive Update"}
@@ -550,8 +550,8 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
 
       {/* Floating Intranet RAG Auto-Pilot Diff & Recommendation Banner */}
       {slideCtx.showRagBanner && slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
-        <div className={`fixed top-14 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-2xl w-full px-4 select-none`}>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-xl rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs backdrop-blur-md">
+        <div className={`fixed top-12 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-2xl w-full px-4 select-none`}>
+          <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
             <div className="flex items-center space-x-3 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[var(--accent-tint)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
                 <Sparkles className="w-4 h-4" />

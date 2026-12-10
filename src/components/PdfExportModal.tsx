@@ -170,7 +170,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
       {/* Body */}
       <ModalBody className="space-y-5">
           {errorMsg && (
-            <div className="text-rose-600 dark:text-rose-400 flex items-center space-x-2">
+            <div className="px-3.5 py-2.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs flex items-center space-x-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{errorMsg}</span>
             </div>
@@ -201,10 +201,10 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 type="button"
                 onClick={() => setFormat("16:9")}
                 disabled={isExporting}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "16:9"
                     ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                    : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                    : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 <div className="font-medium text-[var(--text-primary)]">
@@ -217,10 +217,10 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 type="button"
                 onClick={() => setFormat("a4-landscape")}
                 disabled={isExporting}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "a4-landscape"
                     ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                    : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                    : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 <div className="font-medium text-[var(--text-primary)]">
@@ -233,10 +233,10 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 type="button"
                 onClick={() => setFormat("letter-landscape")}
                 disabled={isExporting}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "letter-landscape"
                     ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                    : "bg-[var(--bg-surface)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
+                    : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 <div className="font-medium text-[var(--text-primary)]">

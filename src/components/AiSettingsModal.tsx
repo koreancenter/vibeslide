@@ -213,10 +213,10 @@ export const AiSettingsModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleProviderChange("gemini-cloud")}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                       config.provider === "gemini-cloud"
-                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)]/50 text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
+                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -236,10 +236,10 @@ export const AiSettingsModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleProviderChange("local-ollama")}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                       config.provider === "local-ollama"
-                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)]/50 text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
+                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -259,10 +259,10 @@ export const AiSettingsModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleProviderChange("offline-rule")}
-                    className={`p-3 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                       config.provider === "offline-rule"
-                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)]/50 text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
+                        ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)]"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1.5">
@@ -307,10 +307,10 @@ export const AiSettingsModal: React.FC = () => {
                               key={name}
                               type="button"
                               onClick={() => setConfig({ ...config, modelName: name })}
-                              className={`px-2 py-1 rounded-md text-[11px] font-mono border transition cursor-pointer ${
+                                className={`px-2 py-1 rounded-md text-[11px] font-mono border transition cursor-pointer ${
                                 config.modelName === name
-                                  ? "bg-[var(--accent-tint)] border-[var(--accent-solid)]/50 text-[var(--accent-ink)]"
-                                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                                  ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--accent-ink)]"
+                                  : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                               }`}
                             >
                               {name}
@@ -348,7 +348,7 @@ export const AiSettingsModal: React.FC = () => {
                       {testResult && (
                         <div
                           className={`text-xs flex items-center gap-1.5 ${
-                            testResult.ok ? "text-[var(--accent-ink)]" : "text-rose-600 dark:text-rose-400"
+                            testResult.ok ? "text-[var(--accent-ink)]" : "text-red-600 dark:text-red-400"
                           }`}
                         >
                           {testResult.ok ? (
@@ -374,8 +374,8 @@ export const AiSettingsModal: React.FC = () => {
                             onClick={() => setConfig({ ...config, modelName: m.modelName })}
                             className={`px-2.5 py-1 rounded-md text-[11px] border transition cursor-pointer ${
                               config.modelName === m.modelName
-                                ? "bg-[var(--accent-tint)] border-[var(--accent-solid)]/50 text-[var(--accent-ink)]"
-                                : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                                ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--accent-ink)]"
+                                : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                             }`}
                           >
                             {m.label}
@@ -482,10 +482,10 @@ export const AiSettingsModal: React.FC = () => {
                     if (f) handleConstitutionFile(f);
                   }}
                   onClick={() => !isExtractingFile && constitutionFileRef.current?.click()}
-                  className={`rounded-xl border border-dashed px-4 py-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
+                  className={`rounded-lg border border-dashed px-4 py-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
                     isDraggingFile
                       ? "border-[var(--accent-solid)] bg-[var(--accent-tint)]"
-                      : "border-[var(--border-strong)] bg-[var(--bg-surface)] hover:border-[var(--accent-solid)]"
+                      : "border-[var(--border-strong)] bg-[var(--bg-canvas)] hover:border-[var(--accent-solid)]"
                   }`}
                 >
                   <div className="flex items-center space-x-3 min-w-0">

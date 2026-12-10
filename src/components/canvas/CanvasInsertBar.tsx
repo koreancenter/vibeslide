@@ -5,7 +5,6 @@ import {
   Image as ImageIcon,
   Upload,
   Link as LinkIcon,
-  Layers,
   X,
   Sparkles,
   GitCommitHorizontal,
@@ -273,10 +272,10 @@ export const CanvasInsertBar: React.FC = () => {
     }`;
 
   return (
-    <div className={`relative h-0 ${Z_LAYERS.floating} flex justify-center pointer-events-none select-none`}>
+    <div className={`shrink-0 py-2 px-3 ${Z_LAYERS.floating} flex justify-center bg-[var(--bg-canvas)] select-none`}>
       <div
         ref={barRef}
-        className="pointer-events-auto absolute bottom-3 max-w-[calc(100vw-24px)] bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-strong)] rounded-xl shadow-[0_12px_36px_-10px_rgba(24,23,21,0.16)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.65)] px-1.5 py-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"
+        className="max-w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg shadow-[0_2px_8px_-2px_rgba(17,24,39,0.05)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)] px-2 py-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"
       >
         <input
           ref={fileInputRef}
@@ -644,16 +643,16 @@ export const CanvasInsertBar: React.FC = () => {
               setOpenMenu(null);
               toggleModal("aiPromptBar");
             }}
-            className={`group flex items-center gap-1.5 h-8 px-2.5 rounded-lg transition cursor-pointer whitespace-nowrap shrink-0 text-[11px] font-medium ${
+            className={`group flex items-center gap-1.5 h-8 px-2.5 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 text-[11px] font-medium ${
               isAiPromptOpen
-                ? "bg-[var(--accent-solid)] text-white"
-                : "bg-[var(--accent-tint)] hover:opacity-90 text-[var(--accent-ink)]"
+                ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--text-primary)]"
             }`}
             aria-label={isKo ? "AI 프롬프트 창 열기/닫기" : "Toggle Floating AI Prompt Window"}
           >
             <Wand2 className="w-3.5 h-3.5" strokeWidth={1.5} />
             <span>AI</span>
-            <kbd className={`text-[10px] font-mono ${isAiPromptOpen ? "text-white/80" : "opacity-75"}`}>⌘K</kbd>
+            <kbd className="text-[10px] font-mono text-[var(--text-muted)]">⌘K</kbd>
           </button>
         </Tooltip>
 
@@ -695,8 +694,8 @@ export const CanvasInsertBar: React.FC = () => {
           </div>
         )}
 
-        {/* Quiet Icon-Standardized Metadata (Rules / Object Count / Deselect) */}
-        {(constitution?.enabled || existingElements.length > 0 || selectedOverlayId) && (
+        {/* Context-Sensitive Controls: Active Rules or Deselect */}
+        {(constitution?.enabled || selectedOverlayId) && (
           <div className="hidden md:flex items-center gap-1 pl-1.5 ml-0.5 border-l border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] whitespace-nowrap shrink-0">
             {constitution?.enabled && (
               <IconButton
@@ -716,21 +715,6 @@ export const CanvasInsertBar: React.FC = () => {
               >
                 <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
               </IconButton>
-            )}
-            {existingElements.length > 0 && (
-              <Tooltip
-                label={
-                  isKo
-                    ? `캔버스 개체 ${existingElements.length}개`
-                    : `${existingElements.length} canvas objects`
-                }
-                side="top"
-              >
-                <span className="inline-flex items-center gap-1 px-1.5 h-7 font-mono tabular-nums text-[11px] text-[var(--text-muted)]">
-                  <Layers className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  <span>{existingElements.length}</span>
-                </span>
-              </Tooltip>
             )}
             {selectedOverlayId && (
               <IconButton

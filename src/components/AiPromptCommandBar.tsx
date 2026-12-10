@@ -1227,11 +1227,11 @@ export const AiPromptCommandBar: React.FC = () => {
       className={`fixed ${Z_LAYERS.floatingWindow} pointer-events-auto w-[400px] sm:w-[440px] max-w-[calc(100vw-16px)]`}
     >
       <div
-        className={`bg-[var(--bg-surface)]/95 backdrop-blur-2xl border transition-shadow duration-150 ${
+        className={`bg-[var(--bg-surface)] border transition-[border-color,box-shadow] duration-150 ${
           isDraggingWindow
-            ? "border-[var(--accent-solid)]/70 shadow-[0_24px_60px_-12px_rgba(24,23,21,0.28)] dark:shadow-[0_28px_70px_-12px_rgba(0,0,0,0.9)]"
-            : "border-[var(--border-strong)] shadow-[0_18px_48px_-12px_rgba(24,23,21,0.18)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.8)]"
-        } rounded-2xl w-full overflow-visible flex flex-col text-[var(--text-primary)] font-sans relative`}
+            ? "border-[var(--border-strong)] shadow-[0_12px_28px_-6px_rgba(17,24,39,0.12)] dark:shadow-[0_20px_48px_-10px_rgba(0,0,0,0.75)]"
+            : "border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.08)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.6)]"
+        } rounded-xl w-full overflow-visible flex flex-col text-[var(--text-primary)] font-sans relative`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -1245,7 +1245,7 @@ export const AiPromptCommandBar: React.FC = () => {
         />
 
         {isDraggingOver && (
-          <div className="absolute inset-0 z-30 bg-[var(--bg-surface)]/95 border-2 border-dashed border-[var(--accent-solid)] rounded-2xl flex flex-col items-center justify-center text-[var(--text-primary)] pointer-events-none p-4">
+          <div className="absolute inset-0 z-30 bg-[var(--bg-surface)]/95 border-2 border-dashed border-[var(--accent-solid)] rounded-xl flex flex-col items-center justify-center text-[var(--text-primary)] pointer-events-none p-4">
             <UploadCloud className="w-6 h-6 text-[var(--accent-ink)] mb-1.5" strokeWidth={1.5} />
             <p className="text-xs font-medium text-[var(--text-primary)]">
               {isKo ? "이미지를 여기에 드롭하세요" : "Drop an image here"}
@@ -1256,7 +1256,7 @@ export const AiPromptCommandBar: React.FC = () => {
         {/* Slim Draggable Micro-Header */}
         <div
           onPointerDown={handleWindowDragStart}
-          className="px-3.5 py-2 border-b border-[var(--border-hairline)] rounded-t-2xl flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none"
+          className="px-3.5 py-2 border-b border-[var(--border-hairline)] rounded-t-xl flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing select-none"
         >
           <div className="flex items-center gap-2 min-w-0">
             <GripHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)]/70 shrink-0" strokeWidth={1.5} />
@@ -1395,12 +1395,12 @@ export const AiPromptCommandBar: React.FC = () => {
 
         {/* Whisper-Thin Contextual Target / Progress Strip (Only rendered when active) */}
         {isProcessing ? (
-          <div className="px-3.5 py-1.5 bg-[var(--accent-tint)]/75 border-b border-[var(--border-hairline)] flex items-center gap-2 text-[11.5px] font-medium text-[var(--accent-ink)]">
+          <div className="px-3.5 py-1.5 bg-[var(--accent-tint)] border-b border-[var(--border-hairline)] flex items-center gap-2 text-[11.5px] font-medium text-[var(--accent-ink)]">
             <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)] shrink-0" />
             <span className="truncate">{progressStep}</span>
           </div>
         ) : recognizedTarget ? (
-          <div className="px-3.5 py-1.5 bg-[var(--bg-subtle)]/70 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11.5px]">
+          <div className="px-3.5 py-1.5 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 text-[11.5px]">
             <div className="flex items-center gap-1.5 min-w-0">
               {recognizedTarget.kind === "overlay-element" &&
               recognizedTarget.element.type === "image" &&
@@ -1484,7 +1484,7 @@ export const AiPromptCommandBar: React.FC = () => {
           </div>
 
           {/* Unified Compact Bottom Bar: Scope Segments (Left) + Icon Utilities & Send (Right) */}
-          <div className="px-2.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-subtle)]/40 rounded-b-2xl flex items-center justify-between gap-2">
+          <div className="px-2.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] rounded-b-xl flex items-center justify-between gap-2">
             {/* Compact Scope Segmented Tabs */}
             <div className="flex items-center gap-0.5 min-w-0">
               {recognizedTarget && (
@@ -1626,7 +1626,7 @@ export const AiPromptCommandBar: React.FC = () => {
                 <button
                   type="submit"
                   disabled={(!promptInput.trim() && !attachedImage) || isProcessing}
-                  className="w-7 h-7 rounded-lg bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white transition disabled:opacity-35 cursor-pointer flex items-center justify-center shrink-0 shadow-xs"
+                  className="w-7 h-7 rounded-lg bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white transition disabled:opacity-35 cursor-pointer flex items-center justify-center shrink-0"
                   aria-label={isKo ? "프롬프트 실행" : "Run prompt"}
                 >
                   {isProcessing ? (

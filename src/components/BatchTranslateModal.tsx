@@ -91,10 +91,10 @@ export const BatchTranslateModal: React.FC<BatchTranslateModalProps> = ({
                     type="button"
                     onClick={() => setTargetLang("id")}
                     disabled={isTranslating}
-                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3.5 rounded-lg border text-left transition cursor-pointer ${
                       targetLang === "id"
                         ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                     }`}
                   >
                     <div className="text-xs font-semibold mb-1 flex items-center justify-between">
@@ -110,10 +110,10 @@ export const BatchTranslateModal: React.FC<BatchTranslateModalProps> = ({
                     type="button"
                     onClick={() => setTargetLang("ko")}
                     disabled={isTranslating}
-                    className={`p-3.5 rounded-xl border text-left transition cursor-pointer ${
+                    className={`p-3.5 rounded-lg border text-left transition cursor-pointer ${
                       targetLang === "ko"
                         ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
-                        : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
+                        : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                     }`}
                   >
                     <div className="text-xs font-semibold mb-1 flex items-center justify-between">

@@ -27,7 +27,7 @@ export const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfacePro
     return (
       <div
         ref={ref}
-        className={`${bgClass} border border-[var(--border-strong)] rounded-xl shadow-[0_18px_45px_-12px_rgba(24,23,21,0.2)] dark:shadow-[0_24px_56px_rgba(0,0,0,0.72)] ${zIndexClass} text-xs text-[var(--text-primary)] font-sans animate-fadeIn ${padClass} ${className}`.trim()}
+        className={`${bgClass} border border-[var(--border-hairline)] rounded-lg shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${zIndexClass} text-xs text-[var(--text-primary)] font-sans animate-fadeIn ${padClass} ${className}`.trim()}
         {...props}
       >
         {children}
@@ -56,20 +56,20 @@ export const PopoverMenuItem: React.FC<PopoverMenuItemProps> = ({
 }) => {
   const toneClass =
     tone === "danger"
-      ? "hover:bg-rose-500/10 text-rose-600 dark:text-rose-400"
+      ? "hover:bg-red-50 dark:hover:bg-red-500/10 text-red-600 dark:text-red-400"
       : tone === "accent"
       ? "hover:bg-[var(--hover-surface)] text-[var(--accent-ink)] font-medium"
       : active
-      ? "bg-[var(--accent-tint)] text-[var(--text-primary)]"
+      ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] font-medium"
       : "hover:bg-[var(--hover-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
 
   return (
     <button
       type="button"
-      className={`w-full text-left px-3.5 py-1.5 flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer disabled:opacity-35 disabled:hover:bg-transparent ${toneClass} ${className}`.trim()}
+      className={`w-full text-left px-3.5 py-2 flex items-center justify-between gap-2.5 text-xs transition-colors cursor-pointer disabled:opacity-35 disabled:hover:bg-transparent ${toneClass} ${className}`.trim()}
       {...props}
     >
-      <span className="flex items-center gap-2 min-w-0">
+      <span className="flex items-center gap-2.5 min-w-0">
         {icon && <span className="shrink-0 flex items-center">{icon}</span>}
         <span className="truncate">{children}</span>
       </span>

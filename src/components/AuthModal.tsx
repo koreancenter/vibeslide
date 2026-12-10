@@ -287,7 +287,7 @@ export const AuthModal: React.FC = () => {
           {displayError && (
             <div
               role="alert"
-              className="px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-rose-700 dark:text-rose-200 text-xs leading-relaxed"
+              className="px-3.5 py-2.5 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 text-red-700 dark:text-red-300 text-xs leading-relaxed"
             >
               {displayError}
             </div>
@@ -495,7 +495,7 @@ export const AuthModal: React.FC = () => {
               {/* Account Summary Header */}
               <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-sm font-bold text-[var(--text-primary)] shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-sm font-bold text-[var(--text-primary)] shrink-0">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -517,7 +517,7 @@ export const AuthModal: React.FC = () => {
                   size="sm"
                   onClick={handleLogoutClick}
                   icon={<LogOut className="w-3.5 h-3.5" />}
-                  className="hover:bg-rose-500/10 hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-200"
+                  className="hover:bg-red-50 dark:hover:bg-red-500/10 hover:border-red-200 dark:hover:border-red-500/35 hover:text-red-600 dark:hover:text-red-300"
                 >
                   {isKo ? "로그아웃" : "Sign Out"}
                 </Button>
@@ -604,7 +604,7 @@ export const AuthModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowDeleteConfirm((v) => !v)}
-                    className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="text-xs text-red-600 dark:text-red-400 hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{isKo ? "로컬 계정 삭제" : "Delete Account"}</span>
@@ -628,9 +628,9 @@ export const AuthModal: React.FC = () => {
               {showDeleteConfirm && (
                 <form
                   onSubmit={handleDeleteAccount}
-                  className="pt-4 border-t border-rose-500/30 space-y-2.5"
+                  className="pt-4 border-t border-red-200 dark:border-red-500/30 space-y-2.5"
                 >
-                  <div className="text-xs font-medium text-rose-600 dark:text-rose-300">
+                  <div className="text-xs font-medium text-red-600 dark:text-red-400">
                     {isKo
                       ? "계정을 영구 삭제하려면 현재 비밀번호를 입력해 주세요."
                       : "Enter your current password to permanently delete this account."}
@@ -641,7 +641,7 @@ export const AuthModal: React.FC = () => {
                       uiSize="sm"
                       required
                       wrapperClassName="flex-1"
-                      className="flex-1 border-rose-500/40 focus:border-rose-400"
+                      className="flex-1 border-red-300 dark:border-red-500/40 focus:border-red-500"
                       value={deletePassword}
                       onChange={(e) => setDeletePassword(e.target.value)}
                       placeholder={isKo ? "현재 비밀번호 확인" : "Current password"}
