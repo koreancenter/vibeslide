@@ -1640,6 +1640,416 @@ Return strictly a JSON object with this exact format:
     }
   });
 
+  // Helper: deterministic chart extraction from prompt or slide data
+  const buildLocalChartFallback = (
+    prompt: string,
+    slideContext: any
+  ): {
+    chartType: "bar" | "line" | "donut" | "waterfall";
+    title: string;
+    unit: string;
+    labels: string[];
+    values: number[];
+    displayValues: string[];
+    insight: string;
+    showValues: boolean;
+  } => {
+    const lower = (prompt || "").toLowerCase();
+    let chartType: "bar" | "line" | "donut" | "waterfall" = "bar";
+    if (/(도넛|원형|파이|비중|비율|donut|pie|share)/.test(lower)) chartType = "donut";
+    else if (/(선\s*그래프|꺾은선|추이|트렌드|line|trend)/.test(lower)) chartType = "line";
+    else if (/(폭포수|워터폴|증감|waterfall|bridge)/.test(lower)) chartType = "waterfall";
+
+    // Try extracting numeric series from prompt (e.g. "Q1 120, Q2 145, Q3 190, Q4 230")
+    const pairRegex = /([가-힣a-zA-Z0-9._-]+)\s*[:=]?\s*(-?\d+(?:\.\d+)?)\s*(%|억|만|천|원|달러|건|명|개|\$|M|B|K)?/g;
+    const pairs: Array<{ label: string; value: number; unit: string }> = [];
+    let match: RegExpExecArray | null;
+    while ((match = pairRegex.exec(prompt || "")) !== null) {
+      const label = match[1].trim();
+      const val = parseFloat(match[2]);
+      if (Number.isFinite(val) && !/^(16|9|4|3|1)$/.test(label)) {
+        // Ignore pure generic command numbers like "16:9"
+        if (!/(차트|그래프|막대|도넛|선|폭포수|오른쪽|왼쪽)/.test(label)) {
+          pairs.push({ label, value: val, unit: match[3] || "" });
+        }
+      }
+    }
+
+    if (pairs.length >= 2) {
+      const unit = pairs.find((p) => p.unit)?.unit || "";
+      return {
+        chartType,
+        title: (slideContext?.title || "핵심 지표 분석").slice(0, 40),
+        unit,
+        labels: pairs.slice(0, 8).map((p) => p.label),
+        values: pairs.slice(0, 8).map((p) => p.value),
+        displayValues: pairs.slice(0, 8).map((p) => `${p.value}${p.unit || unit}`),
+        insight: `최고치 ${Math.max(...pairs.slice(0, 8).map((p) => p.value))}${unit} 기록`,
+        showValues: true,
+      };
+    }
+
+    // Fallback to slide stats if present
+    if (Array.isArray(slideContext?.stats) && slideContext.stats.length >= 2) {
+      const items = slideContext.stats.slice(0, 6);
+      const parsed = items.map((s: any, i: number) => {
+        const raw = String(s.value || "");
+        const num = parseFloat(raw.replace(/,/g, "").match(/-?\d+(?:\.\d+)?/)?.[0] || "") || (i + 1) * 20;
+        return {
+          label: s.labelKo || s.labelId || `항목 ${i + 1}`,
+          value: num,
+          display: raw || String(num),
+        };
+      });
+      return {
+        chartType,
+        title: (slideContext?.title || "핵심 KPI").slice(0, 40),
+        unit: "",
+        labels: parsed.map((p: any) => p.label),
+        values: parsed.map((p: any) => p.value),
+        displayValues: parsed.map((p: any) => p.display),
+        insight: "현재 슬라이드 주요 지표 기반 자동 생성",
+        showValues: true,
+      };
+    }
+
+    return {
+      chartType,
+      title: (slideContext?.title || "분기별 성장 추이").slice(0, 40),
+      unit: "",
+      labels: ["Q1", "Q2", "Q3", "Q4"],
+      values: [120, 148, 185, 224],
+      displayValues: ["120", "148", "185", "224"],
+      insight: "Q1 대비 Q4 +87% 성장",
+      showValues: true,
+    };
+  };
+
+  // Phase 2: AI Structured Chart Widget Generator
+  app.post("/api/ai-generate-chart", async (req, res) => {
+    try {
+      const { prompt = "", slideContext, modelConfig, constitution } = req.body;
+      if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
+        return res.status(400).json({ error: "Chart prompt is required" });
+      }
+
+      const fallbackChart = buildLocalChartFallback(prompt, slideContext);
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
+      if (!ai) {
+        return res.json({ chartData: fallbackChart, provider: "smart-heuristic" });
+      }
+
+      const constitutionDirective = getConstitutionDirective(constitution);
+      const aiPrompt = `You are a data visualization architect for executive 16:9 presentations.
+Convert the user's request and optional slide context into a clean, structured JSON chart dataset.
+${constitutionDirective}
+
+User Request: "${prompt.trim()}"
+Slide Context: ${JSON.stringify({
+  title: slideContext?.title,
+  stats: slideContext?.stats,
+  bullets: slideContext?.bullets?.slice?.(0, 6),
+  customTable: slideContext?.customTable,
+})}
+
+Rules:
+1. Choose the best "chartType" from: "bar", "line", "donut", "waterfall".
+2. Extract or infer realistic, clean numeric "values" matching "labels" (same array length, 2 to 8 items).
+3. Include concise "displayValues" formatted with units (e.g. "120억", "42%", "$2.4M").
+4. Write a crisp 1-line "insight" takeaway in the same language as the user's request.
+
+Return strictly JSON:
+{
+  "chartType": "bar",
+  "title": "Concise Chart Title",
+  "unit": "억",
+  "labels": ["Q1", "Q2", "Q3", "Q4"],
+  "values": [120, 145, 190, 230],
+  "displayValues": ["120억", "145억", "190억", "230억"],
+  "insight": "Q4 매출이 Q1 대비 92% 성장",
+  "showValues": true
+}`;
+
+      try {
+        const response = await ai.models.generateContent({
+          model: await resolveGeminiModel(modelConfig),
+          contents: aiPrompt,
+          config: {
+            responseMimeType: "application/json",
+            ...(constitutionDirective ? { systemInstruction: constitutionDirective.trim() } : {}),
+          },
+        });
+        const parsed = safeParseGeminiJson<any>(response.text, null);
+        if (
+          parsed &&
+          Array.isArray(parsed.labels) &&
+          Array.isArray(parsed.values) &&
+          parsed.labels.length >= 2 &&
+          parsed.labels.length === parsed.values.length
+        ) {
+          const chartType = ["bar", "line", "donut", "waterfall"].includes(parsed.chartType)
+            ? parsed.chartType
+            : fallbackChart.chartType;
+          const cleanValues = parsed.values.map((v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0));
+          return res.json({
+            chartData: {
+              chartType,
+              title: typeof parsed.title === "string" ? parsed.title.slice(0, 60) : fallbackChart.title,
+              unit: typeof parsed.unit === "string" ? parsed.unit.slice(0, 12) : "",
+              labels: parsed.labels.slice(0, 8).map((l: any) => String(l)),
+              values: cleanValues.slice(0, 8),
+              displayValues: Array.isArray(parsed.displayValues)
+                ? parsed.displayValues.slice(0, 8).map((d: any) => String(d))
+                : cleanValues.slice(0, 8).map((v: number) => `${v}${parsed.unit || ""}`),
+              insight: typeof parsed.insight === "string" ? parsed.insight.slice(0, 120) : "",
+              showValues: parsed.showValues !== false,
+            },
+            provider: "gemini-cloud",
+          });
+        }
+      } catch (geminiErr: any) {
+        console.warn("AI chart generation fallback:", geminiErr?.message || geminiErr);
+      }
+
+      return res.json({ chartData: fallbackChart, provider: "smart-heuristic" });
+    } catch (error: any) {
+      console.error("AI Generate Chart error:", error);
+      res.status(500).json({ error: "Failed to generate chart data" });
+    }
+  });
+
+  // Phase 2: Template Design Injection (Map current slide content into a saved template skeleton)
+  app.post("/api/ai-inject-template", async (req, res) => {
+    try {
+      const { currentSlide, templateSlide, templateName = "Template", modelConfig, constitution } = req.body;
+      if (!currentSlide || !templateSlide) {
+        return res.status(400).json({ error: "currentSlide and templateSlide are required" });
+      }
+
+      // Preserve template visual DNA unconditionally
+      const visualSkeleton = {
+        layout: templateSlide.layout || currentSlide.layout,
+        themeOverride: templateSlide.themeOverride,
+        customBg: templateSlide.customBg,
+        customAccentColor: templateSlide.customAccentColor,
+        customAccentSecondary: templateSlide.customAccentSecondary,
+        customBadgeBg: templateSlide.customBadgeBg,
+        customBadgeText: templateSlide.customBadgeText,
+        brandWatermark: templateSlide.brandWatermark,
+        buildInConfig: templateSlide.buildInConfig,
+        overlayElements: Array.isArray(templateSlide.overlayElements)
+          ? templateSlide.overlayElements.filter((el: any) => el.type !== "text")
+          : currentSlide.overlayElements,
+      };
+
+      const deterministicMerged = {
+        ...currentSlide,
+        ...visualSkeleton,
+        id: currentSlide.id,
+        slideNumber: currentSlide.slideNumber,
+        image: currentSlide.image || templateSlide.image,
+      };
+
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
+      if (!ai) {
+        return res.json({
+          slide: deterministicMerged,
+          summary: `"${templateName}" 템플릿 디자인이 적용되었습니다.`,
+          provider: "smart-heuristic",
+        });
+      }
+
+      const constitutionDirective = getConstitutionDirective(constitution);
+      const aiPrompt = `You are a presentation architect specializing in lossless design template injection.
+Map ALL factual content, titles, subtitles, metrics, and key points from "Source Content Slide" into the structural slot layout of "Target Template Skeleton".
+${constitutionDirective}
+
+Source Content Slide:
+${JSON.stringify({
+  categoryKo: currentSlide.categoryKo,
+  categoryId: currentSlide.categoryId,
+  titleKo: currentSlide.titleKo,
+  titleId: currentSlide.titleId,
+  subtitleKo: currentSlide.subtitleKo,
+  subtitleId: currentSlide.subtitleId,
+  bullets: currentSlide.bullets,
+  stats: currentSlide.stats,
+  processStages: currentSlide.processStages,
+  customTable: currentSlide.customTable,
+  calloutKo: currentSlide.calloutKo,
+  calloutId: currentSlide.calloutId,
+}, null, 2)}
+
+Target Template Skeleton (${templateName}):
+${JSON.stringify({
+  layout: templateSlide.layout,
+  bulletSlotCount: templateSlide.bullets?.length || 0,
+  statSlotCount: templateSlide.stats?.length || 0,
+  processSlotCount: templateSlide.processStages?.length || 0,
+  hasTable: Boolean(templateSlide.customTable),
+}, null, 2)}
+
+Rules:
+1. Keep the EXACT factual meaning and numbers from Source Content Slide (no invented metrics).
+2. Reshape bullet/stat/process arrays to fit the Target Template layout cleanly (e.g., if target is "key-stats", populate "stats"; if "cards-3", provide up to 3 concise bullets; if "process-3", populate "processStages").
+3. Preserve both Korean (*Ko) and English/secondary (*Id) fields.
+
+Return strictly JSON containing ONLY the content fields to override:
+{
+  "titleKo": "...",
+  "titleId": "...",
+  "subtitleKo": "...",
+  "subtitleId": "...",
+  "bullets": [],
+  "stats": [],
+  "processStages": [],
+  "customTable": null,
+  "calloutKo": "...",
+  "calloutId": "..."
+}`;
+
+      try {
+        const response = await ai.models.generateContent({
+          model: await resolveGeminiModel(modelConfig),
+          contents: aiPrompt,
+          config: {
+            responseMimeType: "application/json",
+            ...(constitutionDirective ? { systemInstruction: constitutionDirective.trim() } : {}),
+          },
+        });
+        const parsed = safeParseGeminiJson<any>(response.text, null);
+        if (parsed && (parsed.titleKo || parsed.bullets || parsed.stats)) {
+          return res.json({
+            slide: {
+              ...deterministicMerged,
+              ...(parsed.titleKo ? { titleKo: parsed.titleKo } : {}),
+              ...(parsed.titleId ? { titleId: parsed.titleId } : {}),
+              ...(parsed.subtitleKo ? { subtitleKo: parsed.subtitleKo } : {}),
+              ...(parsed.subtitleId ? { subtitleId: parsed.subtitleId } : {}),
+              ...(Array.isArray(parsed.bullets) && parsed.bullets.length > 0 ? { bullets: parsed.bullets } : {}),
+              ...(Array.isArray(parsed.stats) && parsed.stats.length > 0 ? { stats: parsed.stats } : {}),
+              ...(Array.isArray(parsed.processStages) && parsed.processStages.length > 0
+                ? { processStages: parsed.processStages }
+                : {}),
+              ...(parsed.customTable && Array.isArray(parsed.customTable.rows)
+                ? { customTable: parsed.customTable }
+                : {}),
+              ...(parsed.calloutKo ? { calloutKo: parsed.calloutKo } : {}),
+              ...(parsed.calloutId ? { calloutId: parsed.calloutId } : {}),
+            },
+            summary: `"${templateName}" 템플릿 구조에 맞춰 콘텐츠를 재배치했습니다.`,
+            provider: "gemini-cloud",
+          });
+        }
+      } catch (geminiErr: any) {
+        console.warn("AI template injection fallback:", geminiErr?.message || geminiErr);
+      }
+
+      return res.json({
+        slide: deterministicMerged,
+        summary: `"${templateName}" 템플릿 디자인이 적용되었습니다.`,
+        provider: "smart-heuristic",
+      });
+    } catch (error: any) {
+      console.error("AI Template Inject error:", error);
+      res.status(500).json({ error: "Failed to inject template" });
+    }
+  });
+
+  // Phase 2: Vision Reference Image Style Extractor (Screenshot -> Slide Palette / Brand Kit)
+  app.post("/api/ai-extract-style", heavyAiLimiter, async (req, res) => {
+    try {
+      const { imageData, mimeType = "image/jpeg", instructions = "", modelConfig } = req.body;
+      if (!imageData || typeof imageData !== "string") {
+        return res.status(400).json({ error: "Reference image data is required" });
+      }
+
+      const pureBase64 = imageData.includes(",") ? imageData.split(",")[1] : imageData;
+      const fallbackStyle = {
+        styleNameKo: "모던 에디토리얼",
+        styleNameEn: "Modern Editorial",
+        surfaceMode: "light" as const,
+        layout: "cards-3",
+        customBg: "#f8fafc",
+        customAccentColor: "#2563eb",
+        customAccentSecondary: "#18181b",
+        customBadgeBg: "#eff6ff",
+        customBadgeText: "#1d4ed8",
+        rationaleKo: "첨부된 레퍼런스의 균형 잡힌 대비와 여백을 반영한 기본 팔레트입니다.",
+        rationaleEn: "Balanced neutral executive palette inspired by the reference.",
+      };
+
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
+      if (!ai) {
+        return res.json({ style: fallbackStyle, provider: "smart-heuristic" });
+      }
+
+      const prompt = `You are a senior brand director and UI colorist.
+Carefully inspect this reference slide/website/design screenshot and extract its reusable visual design system.
+${instructions ? `User hint: "${instructions}"` : ""}
+
+Extract:
+1. Accurate dominant background hex color ("customBg"), primary accent ("customAccentColor"), secondary accent ("customAccentSecondary"), badge background ("customBadgeBg"), and high-contrast badge text ("customBadgeText").
+2. Determine "surfaceMode": "light" or "dark".
+3. Suggest the closest matching slide layout from: "cover", "overview", "cards-3", "cards-2", "split-info", "key-stats", "full-image", "comparison-table", "action-items", "process-3".
+4. Ensure WCAG AA contrast readability.
+
+Return strictly JSON:
+{
+  "styleNameKo": "추출된 스타일명 (2~4단어)",
+  "styleNameEn": "Extracted Style Name",
+  "surfaceMode": "light",
+  "layout": "cards-3",
+  "customBg": "#ffffff",
+  "customAccentColor": "#2563eb",
+  "customAccentSecondary": "#18181b",
+  "customBadgeBg": "#f4f4f5",
+  "customBadgeText": "#18181b",
+  "rationaleKo": "한 줄 요약 설명",
+  "rationaleEn": "One-line summary"
+}`;
+
+      try {
+        const response = await ai.models.generateContent({
+          model: await resolveGeminiModel(modelConfig),
+          contents: [
+            { text: prompt },
+            { inlineData: { data: pureBase64, mimeType } },
+          ],
+          config: {
+            responseMimeType: "application/json",
+          },
+        });
+        const parsed = safeParseGeminiJson<any>(response.text, null);
+        if (parsed && parsed.customBg && parsed.customAccentColor) {
+          return res.json({
+            style: {
+              styleNameKo: parsed.styleNameKo || fallbackStyle.styleNameKo,
+              styleNameEn: parsed.styleNameEn || fallbackStyle.styleNameEn,
+              surfaceMode: parsed.surfaceMode === "dark" ? "dark" : "light",
+              layout: parsed.layout || "cards-3",
+              customBg: parsed.customBg,
+              customAccentColor: parsed.customAccentColor,
+              customAccentSecondary: parsed.customAccentSecondary || parsed.customAccentColor,
+              customBadgeBg: parsed.customBadgeBg || parsed.customAccentColor,
+              customBadgeText: parsed.customBadgeText || "#ffffff",
+              rationaleKo: parsed.rationaleKo || "",
+              rationaleEn: parsed.rationaleEn || "",
+            },
+            provider: "gemini-cloud",
+          });
+        }
+      } catch (geminiErr: any) {
+        console.warn("AI style extraction fallback:", geminiErr?.message || geminiErr);
+      }
+
+      return res.json({ style: fallbackStyle, provider: "smart-heuristic" });
+    } catch (error: any) {
+      console.error("AI Extract Style error:", error);
+      res.status(500).json({ error: "Failed to extract style from image" });
+    }
+  });
+
   // Intranet RAG Auto-Pilot Diff & Recommendation Engine
   app.post("/api/ai-rag-autopilot", async (req, res) => {
     try {

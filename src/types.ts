@@ -123,7 +123,22 @@ export interface SlideImage {
   animation?: ElementAnimationConfig;
 }
 
-export type CanvasElementType = "text" | "image" | "shape" | "icon" | "connector";
+export type CanvasElementType = "text" | "image" | "shape" | "icon" | "connector" | "chart";
+
+export type CanvasChartType = "bar" | "line" | "donut" | "waterfall";
+
+export interface CanvasChartData {
+  chartType: CanvasChartType;
+  title?: string;
+  unit?: string;
+  labels: string[];
+  values: number[];
+  displayValues?: string[];
+  insight?: string;
+  accentColor?: string;
+  accentSecondary?: string;
+  showValues?: boolean;
+}
 
 export type CanvasShapeVariant =
   | "rectangle"
@@ -187,6 +202,7 @@ export interface CanvasElement {
   content: string;
   style: CanvasElementStyle;
   connector?: CanvasConnectorData;
+  chartData?: CanvasChartData;
   animation?: ElementAnimationConfig;
 }
 

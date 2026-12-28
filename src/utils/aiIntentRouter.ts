@@ -7,6 +7,19 @@ export type CommandIntent =
       cleanedPrompt: string;
     }
   | {
+      kind: "insert-chart";
+      instructions: string;
+    }
+  | {
+      kind: "inject-template";
+      templateHint: string;
+      instructions: string;
+    }
+  | {
+      kind: "extract-style";
+      instructions: string;
+    }
+  | {
       kind: "redesign-style";
       applyToAll: boolean;
       instructions: string;
@@ -16,18 +29,76 @@ export type CommandIntent =
     };
 
 /**
- * Classifies natural-language commands inside AiPromptCommandBar so image generation
- * and style/redesign requests route cleanly to their dedicated endpoints.
+ * Classifies natural-language commands inside AiPromptCommandBar so image generation,
+ * chart widget insertion, template injection, style extraction, and redesign requests
+ * route cleanly to their dedicated endpoints.
  */
 export function detectAiCommandIntent(
   rawInstruction: string,
-  hasSelectedOverlay = false
+  hasSelectedOverlay = false,
+  hasAttachedImage = false
 ): CommandIntent {
   const text = (rawInstruction || "").trim();
   if (!text) return { kind: "slide-default" };
   const lower = text.toLowerCase();
 
-  // 1. Image generation / visual insertion intent
+  // 0. Reference image style extraction (when an image is attached)
+  if (
+    hasAttachedImage &&
+    /(스타일\s*(추출|따라|맞춰|복제|적용)|디자인\s*(추출|따라|맞춰|복제)|레퍼런스|색상\s*(추출|따라)|이\s*이미지\s*(스타일|톤|느낌)|extract\s+style|match\s+(this\s+)?style|reference\s+style)/i.test(
+      lower
+    )
+  ) {
+    return {
+      kind: "extract-style",
+      instructions: text,
+    };
+  }
+
+  // 1. Saved template design injection
+  const isTemplateInject =
+    /^(템플릿|template)\s*[:：]/i.test(text) ||
+    /(템플릿\s*(주입|적용|씌워|입혀|기반|리디자인|변환)|디자인\s*템플릿\s*(적용|주입)|inject\s+template|apply\s+template)/i.test(
+      lower
+    );
+  if (isTemplateInject) {
+    const templateHint = text
+      .replace(/^(템플릿|template)\s*[:：]\s*/i, "")
+      .replace(
+        /(템플릿|디자인\s*템플릿)(을|를|으로|로)?\s*(주입|적용|씌워|입혀|변환|리디자인)\s*(해\s*줘|줘|해|주세요)?/gi,
+        ""
+      )
+      .trim();
+    return {
+      kind: "inject-template",
+      templateHint,
+      instructions: text,
+    };
+  }
+
+  // 2. Overlay chart widget creation & insertion
+  const isExplicitChartPrefix = /^(차트|그래프|chart|graph)\s*[:：]/i.test(text);
+  const chartNounRe =
+    /(차트|그래프|막대\s*차트|막대\s*그래프|선\s*그래프|꺾은선|도넛\s*차트|원형\s*차트|파이\s*차트|폭포수\s*차트|워터폴|chart|graph|bar\s*chart|line\s*chart|donut\s*chart|waterfall)/i;
+  const chartVerbRe =
+    /(삽입|추가|넣어|그려|생성|만들어|배치|insert|add|create|generate|plot|draw|build)/i;
+  const wantsFullSlideMorph =
+    /(슬라이드\s*(전체|자체)|레이아웃을?\s*(바꿔|변경|전환)|전체\s*슬라이드를?\s*차트로|convert\s+slide)/i.test(
+      lower
+    );
+
+  if (
+    !wantsFullSlideMorph &&
+    (isExplicitChartPrefix || (chartNounRe.test(lower) && chartVerbRe.test(lower)))
+  ) {
+    const cleaned = text.replace(/^(차트|그래프|chart|graph)\s*[:：]\s*/i, "").trim();
+    return {
+      kind: "insert-chart",
+      instructions: cleaned || text,
+    };
+  }
+
+  // 3. Image generation / visual insertion intent
   const imageVerbRe =
     /(생성|만들어|그려|삽입|추가|넣어|바꿔|교체|변경|추천|찾아|generate|create|draw|insert|add|make|replace|find)/i;
   const imageNounRe =
@@ -85,7 +156,7 @@ export function detectAiCommandIntent(
     };
   }
 
-  // 2. Slide / Deck style redesign intent
+  // 4. Slide / Deck style redesign intent
   const styleStrongRe =
     /(리디자인|스타일\s*(변경|바꿔|추천|재설계|전환|적용)|테마\s*(변경|바꿔|추천|전환|적용)|색상\s*(변경|바꿔|팔레트|추천|조합)|분위기\s*(변경|바꿔|전환)|디자인\s*(변경|바꿔|리뉴얼|개선|추천)|redesign|restyle|change\s+(the\s+)?(style|theme|color|palette)|color\s+palette|new\s+look)/i;
 
@@ -94,7 +165,7 @@ export function detectAiCommandIntent(
 
   // Exclude content-only chart/table conversion commands so slideMorpher still handles them
   const isLayoutMorphOnly =
-    /(막대\s*그래프|선\s*그래프|도넛\s*차트|폭포수\s*차트|비교표|대조표|표로\s*변환|수치\s*카드)/.test(lower);
+    /(비교표|대조표|표로\s*변환|수치\s*카드)/.test(lower);
 
   if (!isLayoutMorphOnly && (styleStrongRe.test(lower) || toneOnlyRe.test(lower))) {
     const applyToAll = /(전체\s*슬라이드|전체\s*덱|모든\s*슬라이드|all\s+slides|entire\s+deck|whole\s+deck)/i.test(lower);

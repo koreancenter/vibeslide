@@ -22,6 +22,9 @@ import {
   Settings2,
   RefreshCw,
   Palette,
+  BarChart3,
+  LayoutTemplate,
+  BookmarkPlus,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
@@ -32,6 +35,10 @@ import {
   aiOverlayElementAssist,
   generateImageWithAi,
   fetchAiRedesign,
+  generateChartWithAi,
+  injectTemplateWithAi,
+  extractStyleFromImage,
+  ExtractedStyleResult,
   RedesignVariant,
   AttachedImagePayload,
   DiscoveredAiModel,
@@ -45,7 +52,9 @@ import { isLightBackground } from "../utils/luminosity";
 import {
   AiModelConfig,
   AiTonePreset,
+  BrandKit,
   CanvasElement,
+  PersonalSlideTemplate,
   SelectedCanvasText,
   SlideData,
   SlideLayout,
@@ -191,6 +200,87 @@ export const AiPromptCommandBar: React.FC = () => {
   const [redesignApplyAll, setRedesignApplyAll] = useState<boolean>(false);
   const [appliedVariantId, setAppliedVariantId] = useState<string | null>(null);
   const triedRedesignLayoutsRef = useRef<string[]>([]);
+
+  // Phase 2: Saved template injection picker & Vision reference style extraction state
+  const [templatePickerOpen, setTemplatePickerOpen] = useState<boolean>(false);
+  const [extractedStyle, setExtractedStyle] = useState<ExtractedStyleResult | null>(null);
+  const [extractedAppliedMode, setExtractedAppliedMode] = useState<"slide" | "deck" | null>(null);
+
+  const handleInjectTemplate = useCallback(
+    async (template: PersonalSlideTemplate) => {
+      const activeSlide = slideCtx.activeSlide;
+      if (!activeSlide || isProcessing) return;
+      setTemplatePickerOpen(false);
+      setIsProcessing(true);
+      setProgressStep(
+        isKo
+          ? `"${template.name}" 템플릿 디자인을 주입하는 중...`
+          : `Injecting "${template.name}" template...`
+      );
+      try {
+        const res = await injectTemplateWithAi({
+          currentSlide: activeSlide,
+          templateSlide: template.slide,
+          templateName: template.name,
+          modelConfig: aiConfig,
+          constitution: slideCtx.constitution,
+        });
+        slideCtx.handleUpdateSlide(
+          res.slide,
+          true,
+          `AI ${isKo ? "템플릿 주입" : "Template Inject"}: ${template.name}`
+        );
+        setHasUnrevertedAiEdit(true);
+        slideCtx.triggerToast(
+          res.summary ||
+            (isKo
+              ? `"${template.name}" 템플릿 디자인이 적용되었습니다.`
+              : `Applied "${template.name}" template design.`)
+        );
+      } catch (err: any) {
+        const msg = err?.message || (isKo ? "템플릿 주입 중 오류가 발생했습니다." : "Template injection failed.");
+        slideCtx.triggerToast(msg);
+      } finally {
+        setIsProcessing(false);
+        setProgressStep("");
+      }
+    },
+    [aiConfig, isKo, isProcessing, slideCtx]
+  );
+
+  const handleExtractStyleFromAttachment = useCallback(async () => {
+    if (!attachedImage || isProcessing) return;
+    setIsProcessing(true);
+    setProgressStep(
+      isKo
+        ? "첨부 이미지에서 디자인 스타일을 추출하는 중..."
+        : "Extracting design style from reference image..."
+    );
+    try {
+      const res = await extractStyleFromImage({
+        imageData: attachedImage.base64,
+        mimeType: attachedImage.mimeType,
+        instructions: promptInput.trim(),
+        modelConfig: aiConfig,
+      });
+      setExtractedStyle(res.style);
+      setExtractedAppliedMode(null);
+      setRedesignVariants(null);
+      setTemplatePickerOpen(false);
+      slideCtx.triggerToast(
+        isKo
+          ? `"${res.style.styleNameKo}" 스타일이 추출되었습니다.`
+          : `Extracted "${res.style.styleNameEn}" style.`
+      );
+    } catch (err: any) {
+      const msg =
+        err?.message || (isKo ? "스타일 추출에 실패했습니다." : "Failed to extract style from image.");
+      slideCtx.triggerToast(msg);
+    } finally {
+      setIsProcessing(false);
+      setProgressStep("");
+    }
+  }, [aiConfig, attachedImage, isKo, isProcessing, promptInput, slideCtx]);
 
   const focusInputSoon = useCallback(() => {
     requestAnimationFrame(() => {
@@ -891,15 +981,154 @@ export const AiPromptCommandBar: React.FC = () => {
     });
 
     try {
-      // Phase 1 Intent Routing: Check for Image Generation or Style Redesign commands
+      // Phase 1 & 2 Intent Routing: Images, Charts, Templates, Vision Style Extraction, Redesign
       const shouldCheckIntent =
         scope !== "next-slide" &&
         !(scope === "selected-target" && effectiveTarget?.kind === "text-range");
       const intent = shouldCheckIntent
-        ? detectAiCommandIntent(instruction, effectiveTarget?.kind === "overlay-element")
+        ? detectAiCommandIntent(
+            instruction,
+            effectiveTarget?.kind === "overlay-element",
+            Boolean(attachedPayload)
+          )
         : { kind: "slide-default" as const };
 
-      if (intent.kind === "generate-image") {
+      if (intent.kind === "extract-style" && attachedPayload) {
+        setProgressStep(
+          isKo
+            ? "첨부 이미지에서 디자인 스타일을 추출하는 중..."
+            : "Extracting design style from reference image..."
+        );
+        const res = await extractStyleFromImage({
+          imageData: attachedPayload.data,
+          mimeType: attachedPayload.mimeType,
+          instructions: intent.instructions,
+          modelConfig: aiConfig,
+        });
+        setExtractedStyle(res.style);
+        setExtractedAppliedMode(null);
+        setRedesignVariants(null);
+        setTemplatePickerOpen(false);
+        slideCtx.triggerToast(
+          isKo
+            ? `"${res.style.styleNameKo}" 스타일이 추출되었습니다.`
+            : `Extracted "${res.style.styleNameEn}" style.`
+        );
+      } else if (intent.kind === "inject-template") {
+        const templates = slideCtx.customTemplates || [];
+        if (templates.length === 0) {
+          setTemplatePickerOpen(true);
+          slideCtx.triggerToast(
+            isKo
+              ? "저장된 템플릿이 없습니다. 슬라이드 썸네일을 우클릭해 템플릿으로 저장하세요."
+              : "No saved templates yet. Right-click a slide thumbnail to save one."
+          );
+        } else {
+          const hint = intent.templateHint.toLowerCase();
+          const matched = hint
+            ? templates.find(
+                (t) =>
+                  t.name.toLowerCase().includes(hint) ||
+                  (t.category || "").toLowerCase().includes(hint)
+              )
+            : templates.length === 1
+            ? templates[0]
+            : undefined;
+          if (matched) {
+            setProgressStep(
+              isKo
+                ? `"${matched.name}" 템플릿 디자인을 주입하는 중...`
+                : `Injecting "${matched.name}" template...`
+            );
+            const res = await injectTemplateWithAi({
+              currentSlide: activeSlideSnapshot,
+              templateSlide: matched.slide,
+              templateName: matched.name,
+              modelConfig: aiConfig,
+              constitution: slideCtx.constitution,
+            });
+            slideCtx.handleUpdateSlide(
+              res.slide,
+              true,
+              `AI ${isKo ? "템플릿 주입" : "Template Inject"}: ${matched.name}`
+            );
+            setHasUnrevertedAiEdit(true);
+            slideCtx.triggerToast(
+              res.summary ||
+                (isKo
+                  ? `"${matched.name}" 템플릿 디자인이 적용되었습니다.`
+                  : `Applied "${matched.name}" template design.`)
+            );
+          } else {
+            setTemplatePickerOpen(true);
+            slideCtx.triggerToast(
+              isKo
+                ? "적용할 템플릿을 선택하세요."
+                : "Choose a saved template to inject."
+            );
+          }
+        }
+      } else if (intent.kind === "insert-chart") {
+        setProgressStep(
+          isKo ? "프롬프트 기반 차트 위젯을 생성하는 중..." : "Generating chart widget..."
+        );
+        const res = await generateChartWithAi({
+          prompt: intent.instructions,
+          slideContext: {
+            title: isKo ? activeSlideSnapshot.titleKo : activeSlideSnapshot.titleId,
+            stats: activeSlideSnapshot.stats,
+            bullets: activeSlideSnapshot.bullets,
+            customTable: activeSlideSnapshot.customTable,
+          },
+          modelConfig: aiConfig,
+          constitution: slideCtx.constitution,
+        });
+        const existingOverlays = activeSlideSnapshot.overlayElements || [];
+        const maxZ = existingOverlays.reduce((m, el) => Math.max(m, el.zIndex || 0), 0);
+        const themeBg =
+          activeSlideSnapshot.customBg || slideCtx.displayedTheme.canvasBg || "#ffffff";
+        const lightCanvas = isLightBackground(themeBg);
+        const newChartEl: CanvasElement = {
+          id: `ov_chart_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          type: "chart",
+          x: 52,
+          y: 24,
+          width: 42,
+          height: 50,
+          rotation: 0,
+          zIndex: maxZ + 1,
+          content: res.chartData.title || "Chart",
+          chartData: {
+            ...res.chartData,
+            accentColor:
+              activeSlideSnapshot.customAccentColor || slideCtx.displayedTheme.accentColor,
+            accentSecondary:
+              activeSlideSnapshot.customAccentSecondary || slideCtx.displayedTheme.accentSecondary,
+          },
+          style: {
+            backgroundColor: lightCanvas ? "rgba(255,255,255,0.92)" : "rgba(24,24,27,0.78)",
+            borderColor: lightCanvas ? "rgba(24,24,27,0.12)" : "rgba(255,255,255,0.14)",
+            borderWidth: 1,
+            borderRadius: 12,
+            opacity: 1,
+          },
+        };
+        slideCtx.handleUpdateSlide(
+          {
+            ...activeSlideSnapshot,
+            overlayElements: [...existingOverlays, newChartEl],
+          },
+          true,
+          `AI ${isKo ? "차트 삽입" : "Chart"}: ${res.chartData.title || res.chartData.chartType}`
+        );
+        slideCtx.setSelectedOverlayId(newChartEl.id);
+        setHasUnrevertedAiEdit(true);
+        slideCtx.triggerToast(
+          isKo
+            ? `"${res.chartData.title || "차트"}" 위젯을 삽입했습니다.`
+            : `Inserted "${res.chartData.title || "chart"}" widget.`
+        );
+      } else if (intent.kind === "generate-image") {
         setProgressStep(
           isKo ? "프롬프트 기반 이미지를 생성하는 중..." : "Generating image from prompt..."
         );
@@ -1738,6 +1967,207 @@ export const AiPromptCommandBar: React.FC = () => {
           </div>
         )}
 
+        {/* Phase 2: Saved Template Design Injection Picker Strip */}
+        {templatePickerOpen && !isProcessing && (
+          <div className="px-3 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
+                <LayoutTemplate className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                <span>{isKo ? "템플릿 디자인 주입" : "Inject Saved Template"}</span>
+              </div>
+              <IconButton
+                type="button"
+                size="xs"
+                onClick={() => setTemplatePickerOpen(false)}
+                tooltip={isKo ? "닫기" : "Close"}
+                aria-label={isKo ? "닫기" : "Close"}
+              >
+                <X className="w-3 h-3" strokeWidth={1.5} />
+              </IconButton>
+            </div>
+
+            {slideCtx.customTemplates.length === 0 ? (
+              <div className="px-2.5 py-2 rounded-lg border border-dashed border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)]">
+                {isKo
+                  ? "아직 저장된 개인 템플릿이 없습니다. 하단 슬라이드 썸네일을 우클릭해 템플릿으로 저장한 뒤 바로 주입할 수 있습니다."
+                  : "No saved templates yet. Right-click any slide thumbnail to save a reusable design template."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 max-h-[140px] overflow-y-auto pr-0.5">
+                {slideCtx.customTemplates.map((tpl) => {
+                  const bg = tpl.slide.customBg || "#f8fafc";
+                  const accent = tpl.slide.customAccentColor || "#2563eb";
+                  const badge = tpl.slide.customBadgeBg || accent;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => void handleInjectTemplate(tpl)}
+                      className="text-left p-2 rounded-lg border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)] transition-colors cursor-pointer"
+                    >
+                      <div
+                        className="w-full h-8 rounded-md border border-black/10 dark:border-white/10 p-1.5 flex flex-col justify-between mb-1.5"
+                        style={{ backgroundColor: bg }}
+                      >
+                        <span className="w-5 h-1 rounded-sm" style={{ backgroundColor: badge }} />
+                        <span className="w-full h-1 rounded-sm opacity-80" style={{ backgroundColor: accent }} />
+                      </div>
+                      <div className="text-[11px] font-medium text-[var(--text-primary)] truncate">
+                        {tpl.name}
+                      </div>
+                      <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                        {tpl.slide.layout}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Phase 2: Vision Reference Style Extraction Preview Strip */}
+        {extractedStyle && !isProcessing && (
+          <div className="px-3 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center -space-x-1 shrink-0">
+                  {[
+                    extractedStyle.customBg,
+                    extractedStyle.customAccentColor,
+                    extractedStyle.customAccentSecondary,
+                    extractedStyle.customBadgeBg,
+                  ].map((hex, i) => (
+                    <span
+                      key={i}
+                      className="w-3.5 h-3.5 rounded-full border border-black/15 dark:border-white/20"
+                      style={{ backgroundColor: hex }}
+                    />
+                  ))}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11.5px] font-semibold text-[var(--text-primary)] truncate">
+                    {isKo ? extractedStyle.styleNameKo : extractedStyle.styleNameEn}
+                  </div>
+                </div>
+              </div>
+              <IconButton
+                type="button"
+                size="xs"
+                onClick={() => setExtractedStyle(null)}
+                tooltip={isKo ? "닫기" : "Dismiss"}
+                aria-label={isKo ? "닫기" : "Dismiss"}
+              >
+                <X className="w-3 h-3" strokeWidth={1.5} />
+              </IconButton>
+            </div>
+
+            {(extractedStyle.rationaleKo || extractedStyle.rationaleEn) && (
+              <p className="text-[11px] text-[var(--text-muted)] leading-snug">
+                {isKo ? extractedStyle.rationaleKo : extractedStyle.rationaleEn}
+              </p>
+            )}
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  const activeSlide = slideCtx.activeSlide;
+                  if (!activeSlide) return;
+                  slideCtx.handleUpdateSlide(
+                    {
+                      ...activeSlide,
+                      layout: (extractedStyle.layout as SlideLayout) || activeSlide.layout,
+                      customBg: extractedStyle.customBg,
+                      customAccentColor: extractedStyle.customAccentColor,
+                      customAccentSecondary: extractedStyle.customAccentSecondary,
+                      customBadgeBg: extractedStyle.customBadgeBg,
+                      customBadgeText: extractedStyle.customBadgeText,
+                    },
+                    true,
+                    `AI ${isKo ? "레퍼런스 스타일 적용" : "Ref Style"}: ${extractedStyle.styleNameKo}`
+                  );
+                  setExtractedAppliedMode("slide");
+                  setHasUnrevertedAiEdit(true);
+                  slideCtx.triggerToast(
+                    isKo ? "현재 슬라이드에 추출 스타일을 적용했습니다." : "Applied extracted style to slide."
+                  );
+                }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  extractedAppliedMode === "slide"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                {isKo ? "현재 슬라이드" : "This Slide"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const updatedAll = slideCtx.slides.map((s) => ({
+                    ...s,
+                    customBg: extractedStyle.customBg,
+                    customAccentColor: extractedStyle.customAccentColor,
+                    customAccentSecondary: extractedStyle.customAccentSecondary,
+                    customBadgeBg: extractedStyle.customBadgeBg,
+                    customBadgeText: extractedStyle.customBadgeText,
+                  }));
+                  slideCtx.setSlidesWithHistory(
+                    updatedAll,
+                    `AI ${isKo ? "전체 레퍼런스 스타일 적용" : "Deck Ref Style"}: ${extractedStyle.styleNameKo}`,
+                    slideCtx.activeSlideIndex,
+                    true
+                  );
+                  setExtractedAppliedMode("deck");
+                  setHasUnrevertedAiEdit(true);
+                  slideCtx.triggerToast(
+                    isKo ? "전체 슬라이드에 추출 스타일을 적용했습니다." : "Applied extracted style to deck."
+                  );
+                }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                  extractedAppliedMode === "deck"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                }`}
+              >
+                {isKo ? "전체 덱 적용" : "Whole Deck"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const now = Date.now();
+                  const kit: BrandKit = {
+                    id: `bk_ai_${now}`,
+                    name: isKo ? extractedStyle.styleNameKo : extractedStyle.styleNameEn,
+                    primaryColor: extractedStyle.customBg,
+                    secondaryColor: extractedStyle.customAccentSecondary,
+                    accentColor: extractedStyle.customAccentColor,
+                    headingFont: slideCtx.displayedTheme.headingFont || "Pretendard",
+                    bodyFont: slideCtx.displayedTheme.bodyFont || "Pretendard",
+                    logoPosition: "top-right",
+                    surfaceMode: extractedStyle.surfaceMode,
+                    createdAt: now,
+                    updatedAt: now,
+                  };
+                  void slideCtx.saveBrandKit(kit).then(() => {
+                    slideCtx.triggerToast(
+                      isKo
+                        ? `"${kit.name}" 브랜드 키트로 저장되었습니다.`
+                        : `Saved "${kit.name}" to Brand Kits.`
+                    );
+                  });
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-hairline)] bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+              >
+                <BookmarkPlus className="w-3 h-3" strokeWidth={1.5} />
+                <span>{isKo ? "브랜드 키트 저장" : "Save Brand Kit"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Seamless Flush Prompt Composer (Zero nested bordered boxes) */}
         <form onSubmit={handleExecutePrompt} className="flex flex-col">
           <div className="px-3.5 pt-3 pb-2.5">
@@ -1768,15 +2198,25 @@ export const AiPromptCommandBar: React.FC = () => {
                   </span>
                 </div>
 
-                <IconButton
-                  type="button"
-                  size="xs"
-                  onClick={() => setAttachedImage(null)}
-                  tooltip={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
-                  aria-label={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
-                >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
-                </IconButton>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    disabled={isProcessing}
+                    onClick={() => void handleExtractStyleFromAttachment()}
+                    className="px-2 py-0.5 rounded-md text-[10.5px] font-medium border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {isKo ? "스타일 추출" : "Extract Style"}
+                  </button>
+                  <IconButton
+                    type="button"
+                    size="xs"
+                    onClick={() => setAttachedImage(null)}
+                    tooltip={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
+                    aria-label={isKo ? "첨부 이미지 삭제" : "Remove attachment"}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </IconButton>
+                </div>
               </div>
             )}
           </div>
@@ -1849,9 +2289,47 @@ export const AiPromptCommandBar: React.FC = () => {
               <IconButton
                 type="button"
                 size="xs"
+                onClick={() => {
+                  setPromptInput((prev) =>
+                    prev.trim().startsWith("차트:") || prev.trim().toLowerCase().startsWith("chart:")
+                      ? prev
+                      : isKo
+                      ? "차트: "
+                      : "Chart: "
+                  );
+                  focusInputSoon();
+                }}
+                disabled={isProcessing}
+                tooltip={isKo ? "프롬프트 차트 위젯 삽입" : "Insert chart widget"}
+                aria-label={isKo ? "프롬프트 차트 위젯 삽입" : "Insert chart widget"}
+              >
+                <BarChart3 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+
+              <IconButton
+                type="button"
+                size="xs"
+                active={templatePickerOpen}
+                onClick={() => {
+                  setTemplatePickerOpen((prev) => !prev);
+                  setRedesignVariants(null);
+                  setExtractedStyle(null);
+                }}
+                disabled={isProcessing}
+                tooltip={isKo ? "저장된 템플릿 디자인 주입" : "Inject saved template"}
+                aria-label={isKo ? "저장된 템플릿 디자인 주입" : "Inject saved template"}
+              >
+                <LayoutTemplate className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+
+              <IconButton
+                type="button"
+                size="xs"
                 active={Boolean(redesignVariants?.length)}
                 onClick={() => {
                   if (isProcessing || !slideCtx.activeSlide) return;
+                  setTemplatePickerOpen(false);
+                  setExtractedStyle(null);
                   void runInstruction({
                     instruction: isKo ? "스타일 리디자인 3종 추천" : "Suggest 3 style redesigns",
                     scope: "current-slide",

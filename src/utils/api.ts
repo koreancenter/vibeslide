@@ -501,3 +501,111 @@ export async function extractConstitutionFromFile(
   return await res.json();
 }
 
+export interface GenerateChartParams {
+  prompt: string;
+  slideContext?: {
+    title?: string;
+    stats?: any[];
+    bullets?: any[];
+    customTable?: any;
+  };
+  modelConfig?: any;
+  constitution?: DesignConstitution;
+}
+
+export interface GenerateChartResponse {
+  chartData: import("../types").CanvasChartData;
+  provider?: string;
+}
+
+export async function generateChartWithAi(
+  params: GenerateChartParams
+): Promise<GenerateChartResponse> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/ai-generate-chart", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to generate chart");
+  }
+
+  return await res.json();
+}
+
+export interface InjectTemplateParams {
+  currentSlide: SlideData;
+  templateSlide: SlideData;
+  templateName?: string;
+  modelConfig?: any;
+  constitution?: DesignConstitution;
+}
+
+export interface InjectTemplateResponse {
+  slide: SlideData;
+  summary?: string;
+  provider?: string;
+}
+
+export async function injectTemplateWithAi(
+  params: InjectTemplateParams
+): Promise<InjectTemplateResponse> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/ai-inject-template", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to inject template");
+  }
+
+  return await res.json();
+}
+
+export interface ExtractedStyleResult {
+  styleNameKo: string;
+  styleNameEn: string;
+  surfaceMode: "light" | "dark";
+  layout: string;
+  customBg: string;
+  customAccentColor: string;
+  customAccentSecondary: string;
+  customBadgeBg: string;
+  customBadgeText: string;
+  rationaleKo?: string;
+  rationaleEn?: string;
+}
+
+export async function extractStyleFromImage(params: {
+  imageData: string;
+  mimeType?: string;
+  instructions?: string;
+  modelConfig?: any;
+}): Promise<{ style: ExtractedStyleResult; provider?: string }> {
+  const res = await fetch("/api/ai-extract-style", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to extract style from image");
+  }
+
+  return await res.json();
+}
+
+

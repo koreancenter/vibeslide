@@ -47,6 +47,7 @@ import {
 import { Z_LAYERS } from "../../utils/zLayers";
 import { IconButton } from "../ui/Button";
 import { PopoverSurface, PopoverSectionLabel } from "../ui/PopoverSurface";
+import { OverlayChartWidget } from "./OverlayChartWidget";
 
 export interface ConnectorDraftProp {
   active: boolean;
@@ -708,6 +709,14 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 style={{ ...surfaceStyle, ...overlayAnim.style }}
               >
                 {el.type === "image" && <OverlayImageContent element={el} />}
+
+                {el.type === "chart" && el.chartData && (
+                  <OverlayChartWidget
+                    data={el.chartData}
+                    theme={theme}
+                    backgroundColor={el.style.backgroundColor}
+                  />
+                )}
 
                 {isSvgShape && el.style.shapeVariant && (
                   <div className="absolute inset-0 pointer-events-none">
