@@ -264,7 +264,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           {/* Compact Header */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />
+              <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
               <span className="font-sans font-semibold text-[var(--text-primary)] text-xs tracking-tight">
                 {isKo ? "AI 다듬기" : "AI Polish"}
               </span>
@@ -346,7 +346,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 {(isKo
                   ? [
                       { label: "더 간결하게", inst: "핵심만 남기고 가장 간결하고 명확하게 압축하세요." },
-                      { label: "임원 보고용", inst: "격식 있는 C-레벨 임원 및 외교 브리핑 어조로 다듬으세요." },
+                      { label: "임원 보고용", inst: "격식 있는 C-레벨 임원 브리핑 어조로 다듬으세요." },
                       { label: "설득력 강화", inst: "임팩트와 청중 설득력을 극대화하여 표현하세요." },
                       { label: "실행 중심", inst: "명확한 액션 아이템과 실행 중심의 능동적 표현으로 변경하세요." },
                     ]
@@ -379,10 +379,10 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                     onChange={(e) => setSelectedTone(e.target.value)}
                     disabled={isPolishing}
                   >
-                    <option value="quiet-luxury">{isKo ? "조용한 럭셔리 및 외교" : "Quiet Luxury"}</option>
-                    <option value="consulting">{isKo ? "전략 컨설팅" : "McKinsey Consulting"}</option>
-                    <option value="startup-pitch">{isKo ? "스타트업 피치" : "Startup Pitch"}</option>
-                    <option value="academic">{isKo ? "학술 및 외교" : "Academic & Diploma"}</option>
+                    <option value="quiet-luxury">{isKo ? "절제된 미니멀" : "Refined Minimal"}</option>
+                    <option value="consulting">{isKo ? "전략 컨설팅" : "Executive Strategy"}</option>
+                    <option value="startup-pitch">{isKo ? "투자 피치" : "Investor Pitch"}</option>
+                    <option value="academic">{isKo ? "리서치·학술" : "Research & Academic"}</option>
                   </Select>
                 </div>
 
@@ -398,11 +398,11 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
             <>
               <Button
                 type="button"
-                variant="accent"
+                variant="subtle"
                 size="xs"
                 onClick={handleOpenAiPolish}
-                className="border-transparent px-2"
-                icon={<Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                className="px-2"
+                icon={<Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />}
                 tooltip={isKo ? "선택 텍스트 AI 다듬기" : "AI Polish selected text"}
               >
                 {isKo ? "다듬기" : "AI"}

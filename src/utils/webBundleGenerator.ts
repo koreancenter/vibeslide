@@ -15,7 +15,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     slides,
     theme,
     defaultLanguage = "dual",
-    title = "KIND 2026 Presentation",
+    title = "Presentation",
     enableLaser = true,
     enableNotes = true,
     enableBuildIn = true,
@@ -262,7 +262,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     <div id="viewport">
       <div id="slide-frame">
         <div class="slide-header">
-          <div class="badge" id="slide-tag">KIND 2026</div>
+          <div class="badge" id="slide-tag">Presentation</div>
           <div class="slide-number" id="slide-num">1 / 10</div>
         </div>
         <div class="slide-content">
@@ -326,7 +326,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
       if (!sl) return;
 
       document.getElementById("slide-num").textContent = (currentSlideIdx + 1) + " / " + slides.length;
-      document.getElementById("slide-tag").textContent = getText(sl.tagKo, sl.tagId) || getText(sl.categoryKo, sl.categoryId) || "KIND 2026";
+      document.getElementById("slide-tag").textContent = getText(sl.tagKo, sl.tagId) || getText(sl.categoryKo, sl.categoryId) || "Presentation";
       
       const titleEl = document.getElementById("slide-title");
       const subEl = document.getElementById("slide-subtitle");

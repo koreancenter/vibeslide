@@ -749,7 +749,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                         }}
                         className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition group cursor-pointer ${
                           isSelected
-                            ? "bg-blue-600/20 border border-blue-500/30 text-blue-200 font-semibold"
+                            ? "bg-white/[0.08] border border-white/[0.14] text-white font-semibold"
                             : "hover:bg-white/5 text-slate-300 border border-transparent"
                         }`}
                       >
@@ -757,7 +757,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                           <div
                             className={`p-1.5 rounded-lg transition ${
                               isSelected
-                                ? "bg-blue-600 text-white shadow-sm"
+                                ? "bg-white/15 text-white"
                                 : "bg-[#11141c] text-slate-400 group-hover:text-white group-hover:bg-white/5"
                             }`}
                           >
@@ -776,7 +776,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                         </div>
 
                         {isSelected && (
-                          <Check className="w-3.5 h-3.5 text-blue-400 shrink-0" strokeWidth={1.5} />
+                          <Check className="w-3.5 h-3.5 text-white shrink-0" strokeWidth={1.75} />
                         )}
                       </button>
                     );
@@ -788,7 +788,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
 
           {/* Stopwatch */}
           <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-[#11141c] border border-white/[0.08] font-mono text-xs tabular-nums text-slate-300">
-            <Clock className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.5} />
+            <Clock className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
             <span>{formatTime(secondsElapsed)}</span>
             <button
               type="button"
@@ -810,7 +810,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
               onClick={() => setBuildInEnabled(!buildInEnabled)}
               className={`hidden md:flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono tabular-nums transition cursor-pointer ${
                 buildInEnabled
-                  ? "bg-violet-600/25 border-violet-500/50 text-violet-200 ring-1 ring-violet-500/30"
+                  ? "bg-white/[0.08] border-white/[0.16] text-slate-100"
                   : "bg-[#11141c] border-white/[0.08] text-slate-400 hover:text-white"
               }`}
               title={
@@ -820,7 +820,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
               }
               aria-label={isKo ? "요소 순차 등장 전환" : "Toggle Component Build-In"}
             >
-              <ListOrdered className="w-3.5 h-3.5 text-violet-400" />
+              <ListOrdered className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
               <span>
                 {buildInEnabled
                   ? isKo
@@ -983,11 +983,11 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                 id="btn-pres-prev-slide"
                 onClick={handlePrev}
                 disabled={currentIndex === 0 && (!slideBuildInActive || buildInStep === 0)}
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white border border-slate-700 backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
+                className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-[#11141c]/80 hover:bg-[#1a1f2b] text-white border border-white/[0.12] backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
                 title={isKo ? "이전 (왼쪽 화살표 / Backspace)" : "Previous (Left Arrow / Backspace)"}
                 aria-label={isKo ? "이전" : "Previous"}
               >
-                <ChevronLeft className="w-6 h-6" />
+                <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
               </button>
 
               <button
@@ -998,11 +998,11 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
                   currentIndex === slides.length - 1 &&
                   (!slideBuildInActive || buildInStep >= totalBuildInItems)
                 }
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-slate-900/60 hover:bg-slate-800 text-white border border-slate-700 backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-[#11141c]/80 hover:bg-[#1a1f2b] text-white border border-white/[0.12] backdrop-blur disabled:opacity-0 transition z-40 cursor-pointer"
                 title={isKo ? "다음 (오른쪽 화살표 / Space / Enter)" : "Next (Right Arrow / Space / Enter)"}
                 aria-label={isKo ? "다음" : "Next"}
               >
-                <ChevronRight className="w-6 h-6" />
+                <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
               </button>
             </>
           )}
@@ -1035,8 +1035,8 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
         <div className={`absolute bottom-0 inset-x-0 bg-[#0e1118]/95 border-t border-white/[0.1] backdrop-blur p-4 ${Z_LAYERS.popover} text-slate-200 max-h-48 overflow-y-auto`}>
           <div className="max-w-4xl mx-auto flex items-start justify-between">
             <div className="space-y-1 flex-1 pr-4">
-              <div className="flex items-center space-x-2 text-xs font-semibold text-blue-400">
-                <Mic className="w-3.5 h-3.5" />
+              <div className="flex items-center space-x-2 text-xs font-semibold text-slate-200">
+                <Mic className="w-3.5 h-3.5 text-slate-400" strokeWidth={1.5} />
                 <span>
                   {isKo
                     ? `발표자 노트 (슬라이드 ${currentIndex + 1})`

@@ -77,7 +77,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
           <Button
             type="button"
             size="sm"
-            variant={activeTab === "source" ? "accent" : "subtle"}
+            variant={activeTab === "source" ? "secondary" : "subtle"}
             onClick={() => setActiveTab(activeTab === "review" ? "source" : "review")}
             icon={<FileText className="w-3.5 h-3.5" />}
           >
@@ -109,7 +109,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                       onClick={() => handleTestPreset(doc)}
                       className={`p-3.5 rounded-lg border text-left cursor-pointer transition ${
                         selectedDocId === doc.id
-                          ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                          ? "bg-[var(--bg-subtle)] border-[var(--text-primary)] text-[var(--text-primary)]"
                           : "bg-[var(--bg-canvas)] border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
                       }`}
                     >
@@ -185,7 +185,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                         ? `총 ${affectedSlideIndices.length}개 슬라이드에서 ${suggestions.length}건의 변경 제안 감지`
                         : `${suggestions.length} suggested updates across ${affectedSlideIndices.length} slides`}
                     </span>
-                    <span className="text-[var(--accent-ink)] font-mono tabular-nums">
+                    <span className="text-[var(--text-primary)] font-mono font-medium tabular-nums">
                       {isKo ? `미반영 ${unappliedCount}건` : `${unappliedCount} pending`}
                     </span>
                   </div>
@@ -211,7 +211,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                             <span className="text-xs font-medium text-[var(--text-primary)] tabular-nums">
                               {isKo ? "슬라이드" : "Slide"} {suggestion.slideIndex + 1} · {slideTitle}
                             </span>
-                            <span className="text-[11px] font-mono text-[var(--accent-ink)]">
+                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
                               {suggestion.targetField}
                             </span>
                           </div>
@@ -227,15 +227,15 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                               </div>
                             </div>
 
-                            <div className="sm:col-span-1 flex justify-center text-[var(--accent-ink)] pt-4">
-                              <ArrowRight className="w-4 h-4" />
+                            <div className="sm:col-span-1 flex justify-center text-[var(--text-muted)] pt-4">
+                              <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                             </div>
 
                             <div className="sm:col-span-5">
-                              <div className="text-[11px] text-[var(--accent-ink)] mb-1">
+                              <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium mb-1">
                                 {isKo ? "참조 문서 값" : "Reference"}
                               </div>
-                              <div className="text-xs font-mono text-[var(--accent-ink)] font-semibold bg-[var(--accent-tint)] px-3 py-2 rounded-lg border border-[var(--accent-solid)] break-all">
+                              <div className="text-xs font-mono text-emerald-800 dark:text-emerald-300 font-medium bg-emerald-50 dark:bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-200 dark:border-emerald-500/30 break-all">
                                 {suggestion.newValue}
                               </div>
                             </div>
@@ -249,15 +249,10 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                             <Button
                               type="button"
                               size="sm"
-                              variant="subtle"
+                              variant={suggestion.applied ? "ghost" : "secondary"}
                               onClick={() => onApplySinglePatch(suggestion)}
                               disabled={suggestion.applied}
                               icon={suggestion.applied ? <Check className="w-3.5 h-3.5" /> : undefined}
-                              className={
-                                !suggestion.applied
-                                  ? "hover:bg-[var(--accent-solid)] hover:border-[var(--accent-solid)] hover:text-white"
-                                  : ""
-                              }
                             >
                               {suggestion.applied
                                 ? isKo
@@ -279,14 +274,14 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
       </ModalBody>
 
       <ModalFooter>
-        <Button type="button" variant="subtle" size="lg" onClick={onClose}>
+        <Button type="button" variant="ghost" size="md" onClick={onClose}>
           {isKo ? "닫기" : "Close"}
         </Button>
         {suggestions.length > 0 && (
           <Button
             type="button"
             variant="primary"
-            size="lg"
+            size="md"
             onClick={onApplyAllPatches}
             disabled={unappliedCount === 0}
             icon={<Check className="w-3.5 h-3.5" />}

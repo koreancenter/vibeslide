@@ -174,7 +174,7 @@ export async function exportSlidesToPdf(
       }
 
       if (slidesToExport[i].slide.notesId) {
-        pdf.text("[Catatan Bahasa Indonesia]", 20, textY);
+        pdf.text("[Speaker Notes (English / Secondary)]", 20, textY);
         textY += 6;
         const splitId = pdf.splitTextToSize(slidesToExport[i].slide.notesId, pdfWidth - 40);
         pdf.text(splitId, 20, textY);

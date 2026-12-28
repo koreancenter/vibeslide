@@ -60,7 +60,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
   if (customTemplates.length === 0) {
     return (
       <div className="py-12 px-6 flex flex-col items-center justify-center text-center border border-dashed border-[var(--border-strong)] rounded-lg bg-[var(--bg-canvas)]">
-        <BookmarkPlus className="w-8 h-8 text-[var(--accent-ink)] mb-3" />
+        <BookmarkPlus className="w-8 h-8 text-[var(--text-muted)] mb-3" strokeWidth={1.5} />
         <h4 className="text-sm font-semibold text-[var(--text-primary)]">
           {isKo ? "저장된 개인 슬라이드 템플릿이 없습니다" : "No Custom Templates Saved Yet"}
         </h4>
@@ -119,7 +119,7 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
             return (
               <div
                 key={tpl.id}
-                className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] p-3.5 flex flex-col justify-between gap-3 transition"
+                className="rounded-lg bg-[var(--bg-canvas)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] p-3.5 flex flex-col justify-between gap-3 transition"
               >
                 {/* Visual Preview Header */}
                 <div className="flex items-start justify-between gap-2.5">
@@ -171,11 +171,11 @@ export const TemplateLibrary: React.FC<TemplateLibraryProps> = ({ onInserted }) 
                 <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-hairline)]">
                   <Button
                     type="button"
-                    variant="subtle"
+                    variant="secondary"
                     size="sm"
                     onClick={() => handleUseTemplate(tpl)}
                     icon={<Plus className="w-3.5 h-3.5" />}
-                    className="flex-1 hover:bg-[var(--accent-solid)] hover:text-white hover:border-transparent"
+                    className="flex-1"
                   >
                     {isKo ? "슬라이드 삽입" : "Use Template"}
                   </Button>
@@ -324,13 +324,13 @@ export const SaveSlideTemplateModal: React.FC = () => {
         <Button
           type="button"
           variant="ghost"
-          size="lg"
+          size="md"
           onClick={() => setSaveTemplateTargetIndex(null)}
           disabled={isSaving}
         >
           {isKo ? "취소" : "Cancel"}
         </Button>
-        <Button type="submit" variant="primary" size="lg" disabled={isSaving || !name.trim()}>
+        <Button type="submit" variant="primary" size="md" disabled={isSaving || !name.trim()}>
           {isKo ? "라이브러리에 저장" : "Save Template"}
         </Button>
       </ModalFooter>

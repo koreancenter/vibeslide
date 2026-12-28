@@ -49,22 +49,22 @@ const TRIGGER_OPTIONS: {
     id: "onClick",
     label: "On Click",
     labelKo: "클릭 시",
-    barClass: "bg-blue-600/85 border-blue-400 text-white",
-    badgeClass: "bg-blue-600/20 text-blue-300 border-blue-500/40",
+    barClass: "bg-blue-600/90 border-blue-500 text-white",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/35",
   },
   {
     id: "withPrevious",
     label: "With Prev",
     labelKo: "이전과 함께",
-    barClass: "bg-emerald-600/85 border-emerald-400 text-white",
-    badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+    barClass: "bg-emerald-600/90 border-emerald-500 text-white",
+    badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35",
   },
   {
     id: "afterPrevious",
     label: "After Prev",
     labelKo: "이전 다음",
-    barClass: "bg-amber-600/85 border-amber-400 text-white",
-    badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/40",
+    barClass: "bg-amber-600/90 border-amber-500 text-white",
+    badgeClass: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35",
   },
 ];
 
@@ -298,7 +298,7 @@ export const AnimationTimeline: React.FC = () => {
             onClick={() => setIsAnimationTimelineOpen(false)}
             className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-[var(--hover-surface)] text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
+            <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <Sparkles className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span className="font-sans text-xs font-semibold">
               {isKo ? "애니메이션 타임라인" : "Animation Timeline"}
@@ -344,7 +344,7 @@ export const AnimationTimeline: React.FC = () => {
             title={isKo ? "빌드인 애니메이션 사용/해제" : "Enable or disable build-in animations for this slide"}
           >
             <span className="text-[var(--text-muted)] mr-1">{isKo ? "빌드인" : "Build-In"}</span>
-            <span className={isBuildInEnabled ? "font-semibold text-[var(--accent-ink)]" : "font-semibold text-[var(--text-muted)]"}>
+            <span className={isBuildInEnabled ? "font-semibold text-emerald-700 dark:text-emerald-400" : "font-semibold text-[var(--text-muted)]"}>
               {isBuildInEnabled ? (isKo ? "켜짐" : "ON") : (isKo ? "꺼짐" : "OFF")}
             </span>
           </Button>
@@ -427,8 +427,8 @@ export const AnimationTimeline: React.FC = () => {
                         }
                         className={`px-2 py-0.5 rounded text-[10px] font-medium transition cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed ${
                           active
-                            ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
-                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                            ? "bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                            : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
                         }`}
                       >
                         {isKo ? opt.labelKo : opt.label}
@@ -614,8 +614,8 @@ export const AnimationTimeline: React.FC = () => {
                     onClick={() => handleTrackSelect(track)}
                     className={`flex items-center h-9 transition-colors cursor-pointer ${
                       isSelected
-                        ? "bg-[var(--accent-tint)]"
-                        : "hover:bg-[var(--hover-surface)]"
+                        ? "bg-[var(--hover-surface)]"
+                        : "hover:bg-[var(--bg-subtle)]"
                     } ${isDragging ? "opacity-40" : ""} ${
                       isDragTarget ? "border-t-2 border-t-[var(--accent-solid)] bg-[var(--accent-tint)]" : ""
                     }`}

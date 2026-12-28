@@ -18,7 +18,7 @@ export async function translateTextWithAi(
         text,
         sourceLang,
         targetLang,
-        context: context || "KIND 2026 Korea-Indonesia presentation",
+        context: context || "Executive business presentation",
         constitution: activeConstitution,
       }),
     });
@@ -265,18 +265,98 @@ export async function fetchAiThemeRecommendation(
   return data.analysis;
 }
 
+export interface RedesignVariant {
+  id: string;
+  nameKo: string;
+  nameEn: string;
+  descriptionKo: string;
+  descriptionEn: string;
+  layout: string;
+  customBg: string;
+  customAccentColor: string;
+  customAccentSecondary: string;
+  customBadgeBg: string;
+  customBadgeText: string;
+}
+
+export interface AiRedesignResponse {
+  layout: string;
+  customBg: string;
+  customAccentColor: string;
+  customAccentSecondary: string;
+  customBadgeBg: string;
+  customBadgeText: string;
+  variants?: RedesignVariant[];
+  provider?: string;
+}
+
 export async function fetchAiRedesign(
   slide: SlideData,
-  triedLayouts: string[]
-): Promise<any> {
+  triedLayouts: string[],
+  options?: {
+    instructions?: string;
+    variantCount?: number;
+    constitution?: DesignConstitution;
+  }
+): Promise<AiRedesignResponse> {
+  const activeConstitution = options?.constitution ?? loadDesignConstitution();
   const res = await fetch("/api/ai-redesign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slide, triedLayouts }),
+    body: JSON.stringify({
+      slide,
+      triedLayouts,
+      instructions: options?.instructions || "",
+      variantCount: options?.variantCount ?? 3,
+      constitution: activeConstitution,
+    }),
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     throw new Error(errData.error || "AI Redesign failed");
+  }
+  return await res.json();
+}
+
+export interface GenerateImageParams {
+  prompt: string;
+  aspectRatio?: "16:9" | "4:3" | "1:1";
+  style?: string;
+  slideTitle?: string;
+  category?: string;
+  insertionMode?: "background" | "layout" | "overlay";
+  themeColors?: {
+    bgColor?: string;
+    accentColor?: string;
+    isDark?: boolean;
+  };
+  constitution?: DesignConstitution;
+}
+
+export interface GenerateImageResult {
+  imageUrl: string;
+  prompt: string;
+  source: "ai-generated" | "ai-curated";
+  title?: string;
+  aspectRatio: string;
+  insertionMode?: "background" | "layout" | "overlay";
+}
+
+export async function generateImageWithAi(
+  params: GenerateImageParams
+): Promise<GenerateImageResult> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/generate-image", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error || "Image generation failed");
   }
   return await res.json();
 }

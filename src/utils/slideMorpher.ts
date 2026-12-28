@@ -297,10 +297,10 @@ export function morphSlideToLayout(
         });
       } else {
         updated.stats = [
-          { labelKo: "목표 달성률", labelId: "Tingkat Pencapaian", value: "98.5%", subKo: "2026 연간 목표치", subId: "Target Tahunan 2026" },
-          { labelKo: "협약 체결 기관", labelId: "Mitra Kerjasama", value: "16개교", subKo: "국립폴리테크닉 전수", subId: "Seluruh Politeknik Negeri" },
-          { labelKo: "파견 전문 인재", labelId: "Tenaga Ahli", value: "150명", subKo: "글로벌 매칭 완료", subId: "Pencocokan Global Selesai" },
-          { labelKo: "비자 전환 성공률", labelId: "Konversi Visa", value: "94%", subKo: "E-7 및 F-2-R 연계", subId: "Integrasi E-7 & F-2-R" },
+          { labelKo: "목표 달성률", labelId: "Target Achievement", value: "98.5%", subKo: "연간 목표 대비", subId: "vs. Annual Target" },
+          { labelKo: "협력 파트너", labelId: "Active Partners", value: "48개", subKo: "전략적 제휴 기관", subId: "Strategic Organizations" },
+          { labelKo: "핵심 프로젝트", labelId: "Core Initiatives", value: "150건", subKo: "단계별 실행 완료", subId: "Completed Milestones" },
+          { labelKo: "전환 성공률", labelId: "Conversion Rate", value: "94%", subKo: "전년 동기 대비 +6%", subId: "+6% YoY" },
         ];
       }
     }
@@ -312,21 +312,21 @@ export function morphSlideToLayout(
     if (!updated.customTable && (!updated.delegates || updated.delegates.length === 0) && (!updated.schedule || updated.schedule.length === 0)) {
       if (Array.isArray(updated.bullets) && updated.bullets.length > 0) {
         updated.customTable = {
-          headers: ["비교 항목 (항목명)", "기존 현황 (Baseline)", "KIND 2026 혁신 방안", "비고 (Keterangan)"],
+          headers: ["비교 항목", "기존 현황 (Baseline)", "개선 방안 (Target)", "비고"],
           rows: updated.bullets.map((b, i) => [
             b.titleKo || `항목 ${i + 1}`,
-            "기본 모델 / 수동 연계",
-            b.descKo || "통합 플랫폼 및 제도화",
+            "기본 운영 모델",
+            b.descKo || "통합 플랫폼 및 프로세스 고도화",
             b.tagKo || "핵심 과제",
           ]),
         };
       } else {
         updated.customTable = {
-          headers: ["구분", "추진 내용 (한국어)", "Rencana (Bahasa Indonesia)", "목표 성과"],
+          headers: ["구분", "추진 내용", "실행 계획", "목표 성과"],
           rows: [
-            ["01", "직업교육 학위 연계", "Integrasi Gelar Vokasi", "공동학위 협약"],
-            ["02", "지자체 비자 트랙", "Jalur Visa Pemda (F-2-R)", "지역 정주율 80%"],
-            ["03", "기업 맞춤형 인턴십", "Magang Khusus Industri", "취업 연계 100명"],
+            ["01", "핵심 역량 표준화", "프로세스 통합 및 자동화", "효율성 30% 향상"],
+            ["02", "파트너십 확장", "전략적 제휴 채널 다각화", "협력사 48개 확보"],
+            ["03", "성과 관리 체계", "실시간 KPI 대시보드 운영", "전환율 88% 달성"],
           ],
         };
       }

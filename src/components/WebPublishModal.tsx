@@ -211,7 +211,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
             ) : (
               <>
                 <div>
-                  <div className="text-sm font-medium text-[var(--accent-ink)] font-mono">
+                  <div className="text-sm font-medium text-emerald-700 dark:text-emerald-400 font-mono">
                     {isKo ? `배포 완료 · ${publishedDeck.id}` : `Published · ${publishedDeck.id}`}
                   </div>
                   <div className="text-[11px] text-[var(--text-muted)] mt-0.5 tabular-nums">
@@ -257,7 +257,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                   />
                   <Button
                     type="button"
-                    variant="primary"
+                    variant="secondary"
                     size="md"
                     disabled={!publishedDeck}
                     onClick={() => publishedDeck && copyToClipboard(publishedDeck.shareUrl, "shareUrl")}
@@ -276,10 +276,10 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                       href={publishedDeck.shareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="p-2 bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-strong)] text-[var(--text-primary)] rounded-lg transition cursor-pointer flex items-center justify-center"
+                      className="h-8 w-8 bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] rounded-lg transition cursor-pointer flex items-center justify-center shrink-0"
                       title={isKo ? "새 탭에서 열기" : "Open in new tab"}
                     >
-                      <ExternalLink className="w-4 h-4" />
+                      <ExternalLink className="w-3.5 h-3.5" strokeWidth={1.5} />
                     </a>
                   )}
                 </div>
@@ -290,7 +290,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                   <div className="text-xs font-medium text-[var(--text-secondary)]">
                     {isKo ? "라이브 미리보기" : "Live Preview"}
                   </div>
-                  <div className="w-full aspect-video rounded-lg border border-[var(--border-strong)] overflow-hidden bg-black">
+                  <div className="w-full aspect-video rounded-lg border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-subtle)]">
                     <iframe
                       src={publishedDeck.embedUrl}
                       className="w-full h-full border-0"
@@ -408,7 +408,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                 </li>
                 <li>
                   {isKo
-                    ? "한국어 / 인도네시아어 / 영어 / 이중 언어 전환 지원"
+                    ? "다국어 및 이중 언어 전환 지원"
                     : "Multi-language & bilingual switching"}
                 </li>
                 <li>
@@ -422,9 +422,9 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
                 <Button
                   type="button"
                   variant="primary"
-                  size="lg"
+                  size="md"
                   onClick={handleDownloadOfflineBundle}
-                  icon={<Download className="w-4 h-4" />}
+                  icon={<Download className="w-3.5 h-3.5" />}
                 >
                   {isKo ? "오프라인 HTML 파일 다운로드" : "Download Offline HTML"}
                 </Button>
@@ -434,7 +434,7 @@ export const WebPublishModal: React.FC<WebPublishModalProps> = ({ isOpen, onClos
         </ModalBody>
 
         <ModalFooter>
-          <Button type="button" variant="secondary" size="lg" onClick={onClose}>
+          <Button type="button" variant="secondary" size="md" onClick={onClose}>
             {isKo ? "닫기" : "Close"}
           </Button>
         </ModalFooter>

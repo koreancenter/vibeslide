@@ -159,12 +159,12 @@ export const ModalFooter: React.FC<ModalFooterProps> = ({
   const resolvedAlign = align ?? (left ? "between" : "end");
   return (
     <div
-      className={`px-6 py-4 bg-[var(--bg-subtle)] border-t border-[var(--border-hairline)] flex flex-wrap items-center ${
+      className={`px-6 py-3.5 bg-[var(--bg-subtle)] border-t border-[var(--border-hairline)] flex flex-wrap items-center ${
         resolvedAlign === "between" ? "justify-between" : "justify-end"
-      } gap-3 shrink-0 text-xs ${className}`.trim()}
+      } gap-2.5 shrink-0 text-xs ${className}`.trim()}
     >
-      {left ? <div className="flex items-center gap-2.5 min-w-0">{left}</div> : null}
-      {children ? <div className="flex items-center gap-2.5">{children}</div> : null}
+      {left ? <div className="flex items-center gap-2 min-w-0">{left}</div> : null}
+      {children ? <div className="flex items-center gap-2">{children}</div> : null}
     </div>
   );
 };

@@ -153,7 +153,7 @@ const OverlayImageContent: React.FC<{ element: CanvasElement }> = ({ element }) 
 
   if (hasError || !element.content) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center bg-slate-900/80 text-slate-300 p-2 text-center select-none">
+      <div className="w-full h-full flex flex-col items-center justify-center bg-zinc-900/85 text-zinc-300 p-2 text-center select-none">
         <ImageOff className="w-6 h-6 text-slate-400 mb-1" />
         <span className="text-[11px] font-medium truncate max-w-full">
           {isKo ? "이미지를 불러올 수 없습니다" : "Image unavailable"}
@@ -819,7 +819,7 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
 
                       {/* Live Angle Badge during rotation */}
                       {isManipulatingOverlay && liveRotationAngle !== null && (
-                        <div className="absolute -top-14 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-slate-900/95 border border-blue-500/40 text-white text-[10px] font-mono tabular-nums shadow-lg whitespace-nowrap">
+                        <div className="absolute -top-14 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-zinc-900/95 border border-white/15 text-white text-[10px] font-mono tabular-nums shadow-lg whitespace-nowrap">
                           {liveRotationAngle}°
                         </div>
                       )}

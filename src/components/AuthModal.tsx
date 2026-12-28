@@ -387,11 +387,12 @@ export const AuthModal: React.FC = () => {
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
+              <div className="pt-4 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
                 <Button
                   type="button"
                   variant="ghost"
-                  size="lg"
+                  size="md"
+                  className="h-8 px-3.5 py-0 text-xs"
                   onClick={() => modalCtx.closeModal("auth")}
                 >
                   {isKo ? "취소" : "Cancel"}
@@ -400,9 +401,10 @@ export const AuthModal: React.FC = () => {
                   type="submit"
                   id="btn-submit-register"
                   variant="primary"
-                  size="lg"
+                  size="md"
+                  className="h-8 px-4 py-0 text-xs"
                   disabled={isSubmitting}
-                  icon={<UserPlus className="w-3.5 h-3.5" />}
+                  icon={<UserPlus className="w-3.5 h-3.5" strokeWidth={1.5} />}
                 >
                   {isSubmitting
                     ? isKo ? "생성 중..." : "Creating..."
@@ -455,19 +457,20 @@ export const AuthModal: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-3 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
+              <div className="pt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setAuthModalMode("register")}
-                  className="text-xs text-[var(--accent-ink)] hover:underline font-medium cursor-pointer whitespace-nowrap"
+                  className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline font-medium cursor-pointer whitespace-nowrap"
                 >
-                  {isKo ? "계정이 없으신가요? 로컬 계정 만들기" : "Need an account? Create one"}
+                  {isKo ? "계정이 없으신가요? 계정 만들기" : "Need an account? Create one"}
                 </button>
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     variant="ghost"
-                    size="lg"
+                    size="md"
+                    className="h-8 px-3.5 py-0 text-xs"
                     onClick={() => modalCtx.closeModal("auth")}
                   >
                     {isKo ? "닫기" : "Close"}
@@ -476,9 +479,10 @@ export const AuthModal: React.FC = () => {
                     type="submit"
                     id="btn-submit-login"
                     variant="primary"
-                    size="lg"
+                    size="md"
+                    className="h-8 px-4 py-0 text-xs"
                     disabled={isSubmitting}
-                    icon={<LogIn className="w-3.5 h-3.5" />}
+                    icon={<LogIn className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   >
                     {isSubmitting
                       ? isKo ? "로그인 중..." : "Signing in..."
@@ -495,7 +499,7 @@ export const AuthModal: React.FC = () => {
               {/* Account Summary Header */}
               <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-strong)] flex items-center justify-center text-sm font-bold text-[var(--text-primary)] shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-sm font-semibold text-[var(--text-primary)] shrink-0">
                     {user.displayName.slice(0, 1).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -600,13 +604,13 @@ export const AuthModal: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
+                <div className="pt-4 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
                   <button
                     type="button"
                     onClick={() => setShowDeleteConfirm((v) => !v)}
                     className="text-xs text-red-600 dark:text-red-400 hover:underline flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
                     <span>{isKo ? "로컬 계정 삭제" : "Delete Account"}</span>
                   </button>
 
@@ -614,9 +618,10 @@ export const AuthModal: React.FC = () => {
                     type="submit"
                     id="btn-save-account"
                     variant="primary"
-                    size="lg"
+                    size="md"
+                    className="h-8 px-4 py-0 text-xs"
                     disabled={isSubmitting}
-                    icon={<Check className="w-3.5 h-3.5" />}
+                    icon={<Check className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   >
                     {isSubmitting
                       ? isKo ? "저장 중..." : "Saving..."

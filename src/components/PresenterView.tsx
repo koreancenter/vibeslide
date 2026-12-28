@@ -501,9 +501,9 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
       <header className="h-12 px-4 flex items-center justify-between bg-[#121620] border-b border-white/[0.08] shrink-0 gap-3">
         {/* Left: Mode badge + Current Slide Info */}
         <div className="flex items-center space-x-3 min-w-0">
-          <div className="flex items-center space-x-2 px-2.5 py-1 rounded-md bg-blue-600/15 border border-blue-500/40 shrink-0">
-            <MonitorPlay className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-xs font-semibold text-blue-200 whitespace-nowrap">
+          <div className="flex items-center space-x-2 px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.1] shrink-0">
+            <MonitorPlay className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
+            <span className="text-xs font-semibold text-slate-100 whitespace-nowrap">
               {isKo ? "발표자 도구" : "Presenter View"}
             </span>
             <span
@@ -555,12 +555,12 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
               onClick={() => sendCommand("toggle-buildin")}
               className={`hidden md:flex items-center space-x-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums transition cursor-pointer shrink-0 ${
                 buildInEnabled
-                  ? "bg-blue-600/20 border-blue-500/40 text-blue-200"
+                  ? "bg-white/[0.08] border-white/[0.16] text-slate-100"
                   : "bg-[#090b0f] border-white/[0.08] text-slate-400 hover:text-white"
               }`}
               title={isKo ? "요소 순차 등장 켜기/끄기" : "Toggle Build-In Steps"}
             >
-              <ListOrdered className="w-3.5 h-3.5 text-blue-400" />
+              <ListOrdered className="w-3.5 h-3.5 text-slate-300" strokeWidth={1.5} />
               <span className="whitespace-nowrap">
                 {buildInEnabled
                   ? isKo ? `단계 ${buildInStep}/${totalBuildInItems}` : `Step ${buildInStep}/${totalBuildInItems}`
@@ -576,7 +576,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
             <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
               {isKo ? "경과" : "Elapsed"}
             </span>
-            <span className="font-mono text-sm font-bold tabular-nums text-blue-300">
+            <span className="font-mono text-sm font-semibold tabular-nums text-slate-100">
               {formatDuration(secondsElapsed)}
             </span>
             <button
@@ -602,7 +602,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
           </div>
 
           <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-[#090b0f] border border-white/[0.08]">
-            <Clock className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={1.5} />
             <span className="font-mono text-sm font-semibold tabular-nums text-slate-100 whitespace-nowrap">
               {wallClock}
             </span>
@@ -653,7 +653,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2 min-w-0">
-                <span className="text-xs font-semibold text-blue-400 whitespace-nowrap">
+                <span className="text-xs font-semibold text-slate-200 whitespace-nowrap">
                   {isKo ? "현재 슬라이드" : "Current Slide"}
                 </span>
                 <span className="text-xs text-slate-400 truncate">{slideTitle}</span>
@@ -718,7 +718,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
                     slideIndex={currentIndex + 1}
                   />
                 </div>
-                <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded bg-black/75 border border-white/15 text-[10px] font-mono tabular-nums text-slate-200">
+                <span className="absolute bottom-3 right-3 px-2 py-0.5 rounded bg-[#090b0f]/80 border border-white/[0.12] text-[10px] font-mono tabular-nums text-slate-200">
                   {isKo ? `슬라이드 ${currentIndex + 2}` : `Slide ${currentIndex + 2}`}
                 </span>
               </div>
@@ -740,7 +740,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
           {/* Speaker Notes Toolbar */}
           <div className="px-4 py-3 border-b border-white/[0.08] bg-[#121620] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div className="flex items-center space-x-2">
-              <Mic className="w-4 h-4 text-blue-400 shrink-0" />
+              <Mic className="w-4 h-4 text-slate-400 shrink-0" strokeWidth={1.5} />
               <h2 className="text-sm font-semibold text-slate-100 whitespace-nowrap">
                 {isKo ? "발표자 노트" : "Speaker Notes"}
               </h2>
@@ -786,7 +786,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
                 onClick={() => setTeleprompterMode((prev) => !prev)}
                 className={`px-3 py-1.5 rounded-md border text-xs font-semibold flex items-center space-x-1.5 transition cursor-pointer whitespace-nowrap ${
                   teleprompterMode
-                    ? "bg-blue-600/20 border-blue-500/50 text-blue-200"
+                    ? "bg-white/[0.08] border-white/[0.16] text-white"
                     : "bg-[#090b0f] border-white/[0.08] text-slate-300 hover:text-white hover:bg-white/5"
                 }`}
                 title={isKo ? "일반 노트와 자동 스크롤 텔레프롬프터 전환" : "Switch between static notes and auto-scrolling Teleprompter"}

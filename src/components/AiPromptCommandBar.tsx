@@ -21,6 +21,7 @@ import {
   Check,
   Settings2,
   RefreshCw,
+  Palette,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
 import { useModalContext } from "../context/ModalContext";
@@ -29,6 +30,9 @@ import {
   aiGenerateNextSlide,
   polishElementWithAi,
   aiOverlayElementAssist,
+  generateImageWithAi,
+  fetchAiRedesign,
+  RedesignVariant,
   AttachedImagePayload,
   DiscoveredAiModel,
   fetchLiveGeminiModels,
@@ -36,12 +40,15 @@ import {
 } from "../utils/api";
 import { loadAiModelConfig, saveAiModelConfig, TONE_PRESETS } from "../utils/aiModelConfig";
 import { detectLayoutMorphCommand, morphSlideToLayout } from "../utils/slideMorpher";
+import { detectAiCommandIntent } from "../utils/aiIntentRouter";
+import { isLightBackground } from "../utils/luminosity";
 import {
   AiModelConfig,
   AiTonePreset,
   CanvasElement,
   SelectedCanvasText,
   SlideData,
+  SlideLayout,
 } from "../types";
 import { Z_LAYERS } from "../utils/zLayers";
 import { IconButton } from "./ui/Button";
@@ -178,6 +185,12 @@ export const AiPromptCommandBar: React.FC = () => {
   const [aiConfig, setAiConfig] = useState<AiModelConfig>(loadAiModelConfig());
   const lastSignatureRef = useRef<string>("");
   const isKo = slideCtx.language === "ko";
+
+  // Phase 1: Inline 3-variant style redesign preview state
+  const [redesignVariants, setRedesignVariants] = useState<RedesignVariant[] | null>(null);
+  const [redesignApplyAll, setRedesignApplyAll] = useState<boolean>(false);
+  const [appliedVariantId, setAppliedVariantId] = useState<string | null>(null);
+  const triedRedesignLayoutsRef = useRef<string[]>([]);
 
   const focusInputSoon = useCallback(() => {
     requestAnimationFrame(() => {
@@ -878,7 +891,162 @@ export const AiPromptCommandBar: React.FC = () => {
     });
 
     try {
-      if (scope === "next-slide") {
+      // Phase 1 Intent Routing: Check for Image Generation or Style Redesign commands
+      const shouldCheckIntent =
+        scope !== "next-slide" &&
+        !(scope === "selected-target" && effectiveTarget?.kind === "text-range");
+      const intent = shouldCheckIntent
+        ? detectAiCommandIntent(instruction, effectiveTarget?.kind === "overlay-element")
+        : { kind: "slide-default" as const };
+
+      if (intent.kind === "generate-image") {
+        setProgressStep(
+          isKo ? "프롬프트 기반 이미지를 생성하는 중..." : "Generating image from prompt..."
+        );
+        const themeBg =
+          activeSlideSnapshot.customBg || slideCtx.displayedTheme.canvasBg || "#0f172a";
+        const themeAccent =
+          activeSlideSnapshot.customAccentColor || slideCtx.displayedTheme.accentColor || "#2563eb";
+        const result = await generateImageWithAi({
+          prompt: intent.cleanedPrompt,
+          aspectRatio: intent.aspectRatio,
+          style: intent.styleHint,
+          slideTitle: isKo ? activeSlideSnapshot.titleKo : activeSlideSnapshot.titleId,
+          category: isKo ? activeSlideSnapshot.categoryKo : activeSlideSnapshot.categoryId,
+          insertionMode: intent.insertionMode,
+          themeColors: {
+            bgColor: themeBg,
+            accentColor: themeAccent,
+            isDark: !isLightBackground(themeBg),
+          },
+          constitution: slideCtx.constitution,
+        });
+
+        let updatedSlide: SlideData;
+        if (
+          intent.insertionMode === "overlay" ||
+          (effectiveTarget?.kind === "overlay-element" && effectiveTarget.element.type === "image")
+        ) {
+          const existingOverlays = activeSlideSnapshot.overlayElements || [];
+          if (
+            effectiveTarget?.kind === "overlay-element" &&
+            effectiveTarget.element.type === "image"
+          ) {
+            updatedSlide = {
+              ...activeSlideSnapshot,
+              overlayElements: existingOverlays.map((el) =>
+                el.id === effectiveTarget.element.id ? { ...el, content: result.imageUrl } : el
+              ),
+            };
+          } else {
+            const maxZ = existingOverlays.reduce((m, el) => Math.max(m, el.zIndex || 0), 0);
+            const newImgEl: CanvasElement = {
+              id: `ov_img_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+              type: "image",
+              x: 56,
+              y: 22,
+              width: intent.aspectRatio === "1:1" ? 28 : 36,
+              height: intent.aspectRatio === "1:1" ? 48 : 42,
+              rotation: 0,
+              zIndex: maxZ + 1,
+              content: result.imageUrl,
+              style: {
+                objectFit: "cover",
+                borderRadius: 12,
+                opacity: 1,
+              },
+            };
+            updatedSlide = {
+              ...activeSlideSnapshot,
+              overlayElements: [...existingOverlays, newImgEl],
+            };
+            slideCtx.setSelectedOverlayId(newImgEl.id);
+          }
+        } else {
+          const isBg = intent.insertionMode === "background";
+          const layoutSupportsImage = ["split-info", "full-image", "overview", "cover"].includes(
+            activeSlideSnapshot.layout
+          );
+          updatedSlide = {
+            ...activeSlideSnapshot,
+            layout: isBg
+              ? "full-image"
+              : layoutSupportsImage
+              ? activeSlideSnapshot.layout
+              : "split-info",
+            image: {
+              url: result.imageUrl,
+              captionKo: intent.cleanedPrompt.slice(0, 60),
+              captionId: intent.cleanedPrompt.slice(0, 60),
+              position: isBg ? "background" : "right",
+              aspect: intent.aspectRatio,
+              rounded: isBg ? "none" : "lg",
+              shadow: !isBg,
+            },
+          };
+        }
+
+        slideCtx.handleUpdateSlide(
+          updatedSlide,
+          true,
+          `AI ${isKo ? "이미지 생성" : "Image"}: ${intent.cleanedPrompt.slice(0, 20)}`
+        );
+        setRedesignVariants(null);
+        setHasUnrevertedAiEdit(true);
+        slideCtx.triggerToast(
+          result.source === "ai-generated"
+            ? isKo
+              ? "AI 이미지 생성 및 삽입 완료"
+              : "AI image generated and inserted"
+            : isKo
+            ? "추천 비주얼 이미지 삽입 완료"
+            : "Curated visual inserted"
+        );
+      } else if (intent.kind === "redesign-style") {
+        setProgressStep(
+          isKo ? "맞춤 스타일 시안 3종을 생성하는 중..." : "Generating 3 style variants..."
+        );
+        const res = await fetchAiRedesign(
+          activeSlideSnapshot,
+          triedRedesignLayoutsRef.current,
+          {
+            instructions: intent.instructions,
+            variantCount: 3,
+            constitution: slideCtx.constitution,
+          }
+        );
+        const variants: RedesignVariant[] =
+          res.variants && res.variants.length > 0
+            ? res.variants
+            : [
+                {
+                  id: `v-${Date.now()}`,
+                  nameKo: isKo ? "추천 스타일" : "Recommended",
+                  nameEn: "Recommended",
+                  descriptionKo: res.layout,
+                  descriptionEn: res.layout,
+                  layout: res.layout,
+                  customBg: res.customBg,
+                  customAccentColor: res.customAccentColor,
+                  customAccentSecondary: res.customAccentSecondary,
+                  customBadgeBg: res.customBadgeBg,
+                  customBadgeText: res.customBadgeText,
+                },
+              ];
+
+        triedRedesignLayoutsRef.current = Array.from(
+          new Set([...triedRedesignLayoutsRef.current, ...variants.map((v) => v.layout)])
+        ).slice(-6);
+
+        setRedesignVariants(variants);
+        setRedesignApplyAll(intent.applyToAll);
+        setAppliedVariantId(null);
+        slideCtx.triggerToast(
+          isKo
+            ? "스타일 시안 3종이 준비되었습니다. 클릭해 바로 적용하세요."
+            : "3 style variants ready. Click one to preview & apply."
+        );
+      } else if (scope === "next-slide") {
         setProgressStep(isKo ? "다음 슬라이드를 생성하는 중..." : "Generating next slide...");
         const newSlide = await aiGenerateNextSlide(
           activeSlideSnapshot,
@@ -1260,7 +1428,7 @@ export const AiPromptCommandBar: React.FC = () => {
         >
           <div className="flex items-center gap-2 min-w-0">
             <GripHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)]/70 shrink-0" strokeWidth={1.5} />
-            <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" strokeWidth={1.5} />
+            <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
             <span className="text-[12px] font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {isKo ? "AI 프롬프트" : "AI Prompt"}
             </span>
@@ -1281,15 +1449,15 @@ export const AiPromptCommandBar: React.FC = () => {
                       void refreshLiveModels(false, aiConfig);
                     }
                   }}
-                  className={`h-6 px-2 rounded-md text-[11px] flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap ${
+                  className={`h-7 px-2 rounded-md text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     modelMenuOpen
-                      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
+                      ? "bg-[var(--hover-surface)] text-[var(--text-primary)]"
                       : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
                   }`}
                   aria-label={isKo ? "AI 모델 선택" : "Select AI Model"}
                   aria-expanded={modelMenuOpen}
                 >
-                  <Cpu className="w-3 h-3 text-[var(--accent-ink)] shrink-0" strokeWidth={1.5} />
+                  <Cpu className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" strokeWidth={1.5} />
                   <span className="max-w-[130px] truncate font-medium">
                     {activeModelDisplayLabel}
                   </span>
@@ -1325,7 +1493,7 @@ export const AiPromptCommandBar: React.FC = () => {
 
                   {isLoadingModels && liveModels.length === 0 ? (
                     <div className="px-3.5 py-2 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)] shrink-0" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--text-secondary)] shrink-0" />
                       <span>{isKo ? "연결된 모델 조회 중..." : "Discovering live models..."}</span>
                     </div>
                   ) : liveModels.length > 0 ? (
@@ -1339,7 +1507,7 @@ export const AiPromptCommandBar: React.FC = () => {
                           onClick={() => handleLiveModelSelect(m)}
                           trailing={
                             isSelected ? (
-                              <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                              <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                             ) : undefined
                           }
                         >
@@ -1358,7 +1526,7 @@ export const AiPromptCommandBar: React.FC = () => {
                     onClick={handleOfflineRuleSelect}
                     trailing={
                       aiConfig.provider === "offline-rule" ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                        <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                       ) : undefined
                     }
                   >
@@ -1413,7 +1581,7 @@ export const AiPromptCommandBar: React.FC = () => {
               ) : (
                 renderTargetIcon(recognizedTarget)
               )}
-              <span className="font-medium text-[var(--accent-ink)] whitespace-nowrap shrink-0">
+              <span className="font-medium text-[var(--text-primary)] whitespace-nowrap shrink-0">
                 {recognizedTarget.shortLabel}
               </span>
               {recognizedTarget.preview && (
@@ -1439,6 +1607,136 @@ export const AiPromptCommandBar: React.FC = () => {
             </IconButton>
           </div>
         ) : null}
+
+        {/* Phase 1: Inline 3-Variant Style Redesign Preview Strip */}
+        {redesignVariants && redesignVariants.length > 0 && !isProcessing && (
+          <div className="px-3 py-2.5 bg-[var(--bg-canvas)] border-b border-[var(--border-hairline)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-primary)]">
+                <Palette className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                <span>{isKo ? "스타일 시안 선택" : "Style Variants"}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRedesignApplyAll((prev) => !prev)}
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-medium border transition-colors cursor-pointer ${
+                    redesignApplyAll
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--text-primary)]"
+                      : "bg-transparent text-[var(--text-muted)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {isKo ? "전체 덱 적용" : "Apply All"}
+                </button>
+                <IconButton
+                  type="button"
+                  size="xs"
+                  onClick={() => setRedesignVariants(null)}
+                  tooltip={isKo ? "시안 닫기" : "Dismiss variants"}
+                  aria-label={isKo ? "시안 닫기" : "Dismiss variants"}
+                >
+                  <X className="w-3 h-3" strokeWidth={1.5} />
+                </IconButton>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {redesignVariants.map((variant) => {
+                const isApplied = appliedVariantId === variant.id;
+                return (
+                  <button
+                    key={variant.id}
+                    type="button"
+                    onClick={() => {
+                      const activeSlide = slideCtx.activeSlide;
+                      if (!activeSlide) return;
+                      if (redesignApplyAll) {
+                        const updatedAll = slideCtx.slides.map((s) => ({
+                          ...s,
+                          customBg: variant.customBg,
+                          customAccentColor: variant.customAccentColor,
+                          customAccentSecondary: variant.customAccentSecondary,
+                          customBadgeBg: variant.customBadgeBg,
+                          customBadgeText: variant.customBadgeText,
+                        }));
+                        slideCtx.setSlidesWithHistory(
+                          updatedAll,
+                          `AI ${isKo ? "전체 스타일 변경" : "Deck Style"}: ${isKo ? variant.nameKo : variant.nameEn}`,
+                          slideCtx.activeSlideIndex,
+                          true
+                        );
+                        slideCtx.triggerToast(
+                          isKo
+                            ? `"${variant.nameKo}" 스타일을 전체 슬라이드에 적용했습니다.`
+                            : `Applied "${variant.nameEn}" across all slides.`
+                        );
+                      } else {
+                        const updatedSlide: SlideData = {
+                          ...activeSlide,
+                          layout: (variant.layout as SlideLayout) || activeSlide.layout,
+                          customBg: variant.customBg,
+                          customAccentColor: variant.customAccentColor,
+                          customAccentSecondary: variant.customAccentSecondary,
+                          customBadgeBg: variant.customBadgeBg,
+                          customBadgeText: variant.customBadgeText,
+                        };
+                        slideCtx.handleUpdateSlide(
+                          updatedSlide,
+                          true,
+                          `AI ${isKo ? "스타일 리디자인" : "Redesign"}: ${isKo ? variant.nameKo : variant.nameEn}`
+                        );
+                        slideCtx.triggerToast(
+                          isKo
+                            ? `"${variant.nameKo}" 스타일 적용 완료`
+                            : `Applied "${variant.nameEn}"`
+                        );
+                      }
+                      setAppliedVariantId(variant.id);
+                      setHasUnrevertedAiEdit(true);
+                    }}
+                    className={`text-left p-2 rounded-lg border transition-colors cursor-pointer bg-[var(--bg-surface)] ${
+                      isApplied
+                        ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]/20"
+                        : "border-[var(--border-hairline)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <div
+                      className="w-full h-9 rounded-md border border-black/10 dark:border-white/10 p-1.5 flex flex-col justify-between mb-1.5"
+                      style={{ backgroundColor: variant.customBg }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span
+                          className="w-6 h-1.5 rounded-sm"
+                          style={{ backgroundColor: variant.customBadgeBg }}
+                        />
+                        <span
+                          className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: variant.customAccentColor }}
+                        />
+                      </div>
+                      <div className="flex gap-1">
+                        <span
+                          className="flex-1 h-1 rounded-sm opacity-80"
+                          style={{ backgroundColor: variant.customAccentColor }}
+                        />
+                        <span
+                          className="w-4 h-1 rounded-sm opacity-50"
+                          style={{ backgroundColor: variant.customAccentSecondary }}
+                        />
+                      </div>
+                    </div>
+                    <div className="text-[11px] font-medium text-[var(--text-primary)] truncate">
+                      {isKo ? variant.nameKo : variant.nameEn}
+                    </div>
+                    <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
+                      {variant.layout}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Seamless Flush Prompt Composer (Zero nested bordered boxes) */}
         <form onSubmit={handleExecutePrompt} className="flex flex-col">
@@ -1486,15 +1784,15 @@ export const AiPromptCommandBar: React.FC = () => {
           {/* Unified Compact Bottom Bar: Scope Segments (Left) + Icon Utilities & Send (Right) */}
           <div className="px-2.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)] rounded-b-xl flex items-center justify-between gap-2">
             {/* Compact Scope Segmented Tabs */}
-            <div className="flex items-center gap-0.5 min-w-0">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--hover-surface)] border border-[var(--border-hairline)] min-w-0">
               {recognizedTarget && (
                 <button
                   type="button"
                   onClick={() => setTargetScope("selected-target")}
-                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap max-w-[100px] truncate ${
+                  className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap max-w-[100px] truncate ${
                     targetScope === "selected-target"
-                      ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
-                      : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
                   }`}
                 >
                   {recognizedTarget.shortLabel}
@@ -1504,10 +1802,10 @@ export const AiPromptCommandBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTargetScope("current-slide")}
-                className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap tabular-nums ${
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap tabular-nums ${
                   targetScope === "current-slide"
-                    ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
                 }`}
               >
                 {isKo ? `슬라이드 ${slideCtx.activeSlideIndex + 1}` : `Slide ${slideCtx.activeSlideIndex + 1}`}
@@ -1516,10 +1814,10 @@ export const AiPromptCommandBar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setTargetScope("next-slide")}
-                className={`px-2 py-1 rounded-md text-[11px] font-medium transition cursor-pointer whitespace-nowrap ${
+                className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   targetScope === "next-slide"
-                    ? "bg-[var(--accent-tint)] text-[var(--accent-ink)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
                 }`}
               >
                 {isKo ? "새 슬라이드" : "Next Slide"}
@@ -1528,6 +1826,46 @@ export const AiPromptCommandBar: React.FC = () => {
 
             {/* Right Icon Utility & Send Cluster */}
             <div className="flex items-center gap-1 shrink-0">
+              <IconButton
+                type="button"
+                size="xs"
+                onClick={() => {
+                  setPromptInput((prev) =>
+                    prev.trim().startsWith("이미지:") || prev.trim().toLowerCase().startsWith("image:")
+                      ? prev
+                      : isKo
+                      ? "이미지: "
+                      : "Image: "
+                  );
+                  focusInputSoon();
+                }}
+                disabled={isProcessing}
+                tooltip={isKo ? "프롬프트 이미지 생성" : "Generate image"}
+                aria-label={isKo ? "프롬프트 이미지 생성" : "Generate image"}
+              >
+                <ImageIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+
+              <IconButton
+                type="button"
+                size="xs"
+                active={Boolean(redesignVariants?.length)}
+                onClick={() => {
+                  if (isProcessing || !slideCtx.activeSlide) return;
+                  void runInstruction({
+                    instruction: isKo ? "스타일 리디자인 3종 추천" : "Suggest 3 style redesigns",
+                    scope: "current-slide",
+                    tone: selectedTone,
+                    attachedPayload: null,
+                  });
+                }}
+                disabled={isProcessing}
+                tooltip={isKo ? "AI 스타일 시안 3종" : "AI style redesign (3 variants)"}
+                aria-label={isKo ? "AI 스타일 시안 3종" : "AI style redesign (3 variants)"}
+              >
+                <Palette className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </IconButton>
+
               <IconButton
                 type="button"
                 size="xs"
@@ -1604,7 +1942,7 @@ export const AiPromptCommandBar: React.FC = () => {
                           }}
                           trailing={
                             isActive ? (
-                              <Check className="w-3.5 h-3.5 text-[var(--accent-ink)]" strokeWidth={1.5} />
+                              <Check className="w-3.5 h-3.5 text-[var(--text-primary)]" strokeWidth={1.5} />
                             ) : undefined
                           }
                         >

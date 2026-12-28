@@ -203,7 +203,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 disabled={isExporting}
                 className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "16:9"
-                    ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                    ? "bg-[var(--bg-subtle)] border-[var(--text-primary)] text-[var(--text-primary)]"
                     : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
@@ -219,7 +219,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 disabled={isExporting}
                 className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "a4-landscape"
-                    ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                    ? "bg-[var(--bg-subtle)] border-[var(--text-primary)] text-[var(--text-primary)]"
                     : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
@@ -235,7 +235,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
                 disabled={isExporting}
                 className={`p-3 rounded-lg border text-left transition cursor-pointer ${
                   format === "letter-landscape"
-                    ? "bg-[var(--accent-tint)] border-[var(--accent-solid)] text-[var(--text-primary)]"
+                    ? "bg-[var(--bg-subtle)] border-[var(--text-primary)] text-[var(--text-primary)]"
                     : "bg-[var(--bg-canvas)] hover:border-[var(--border-strong)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
@@ -253,7 +253,7 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
               <label className="font-medium text-[var(--text-secondary)]">
                 {isKo ? "내보낼 슬라이드 범위" : "Slide Range"}
               </label>
-              <span className="text-[var(--accent-ink)] font-mono tabular-nums">
+              <span className="text-[var(--text-secondary)] font-mono tabular-nums text-[11px]">
                 {isKo ? `${selectedSlides.length}장 선택됨` : `${selectedSlides.length} selected`}
               </span>
             </div>
@@ -387,20 +387,20 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = ({
               onTriggerNativePrint();
             }}
             disabled={isExporting}
-            icon={<Printer className="w-3.5 h-3.5 text-[var(--accent-ink)]" />}
+            icon={<Printer className="w-3.5 h-3.5 text-[var(--text-secondary)]" />}
           >
             {isKo ? "브라우저 인쇄" : "Browser Print"}
           </Button>
         }
       >
-        <Button type="button" variant="ghost" size="lg" onClick={onClose} disabled={isExporting}>
+        <Button type="button" variant="ghost" size="md" onClick={onClose} disabled={isExporting}>
           {isKo ? "취소" : "Cancel"}
         </Button>
 
         <Button
           type="button"
           variant="primary"
-          size="lg"
+          size="md"
           onClick={handleExportPdf}
           disabled={isExporting || selectedSlides.length === 0}
           icon={

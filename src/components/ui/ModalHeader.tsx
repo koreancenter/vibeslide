@@ -65,7 +65,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     >
       {/* Left: Clean Icon + Sans-Serif Title + Optional Question Mark Help */}
       <div className="flex items-center gap-2.5 min-w-0">
-        <Icon className="w-4 h-4 text-[var(--accent-ink)] shrink-0" />
+        <Icon className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
 
         <h2 className="text-[15px] sm:text-base font-sans font-semibold text-[var(--text-primary)] tracking-tight leading-snug truncate">
           {title}

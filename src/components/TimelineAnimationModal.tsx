@@ -222,16 +222,16 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                         key={preset.type}
                         type="button"
                         onClick={() => setAnimation(preset.type)}
-                        className={`w-full py-2.5 px-2 text-left transition flex items-center justify-between cursor-pointer rounded-lg ${
+                        className={`w-full py-2.5 px-2.5 text-left transition flex items-center justify-between cursor-pointer rounded-lg ${
                           isSelected
-                            ? "bg-[var(--accent-tint)] text-[var(--text-primary)]"
-                            : "text-[var(--text-secondary)] hover:bg-[var(--hover-surface)]"
+                            ? "bg-[var(--hover-surface)] text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                         }`}
                       >
                         <div className="flex items-center space-x-3">
                           <Icon
                             className={`w-4 h-4 shrink-0 ${
-                              isSelected ? "text-[var(--accent-ink)]" : "text-[var(--text-muted)]"
+                              isSelected ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"
                             }`}
                           />
                           <div>
@@ -243,7 +243,7 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                             </div>
                           </div>
                         </div>
-                        {isSelected && <Check className="w-4 h-4 text-[var(--accent-ink)] shrink-0" />}
+                        {isSelected && <Check className="w-4 h-4 text-[var(--text-primary)] shrink-0" />}
                       </button>
                     );
                   })}
@@ -256,7 +256,7 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                   <span className="font-medium text-[var(--text-secondary)]">
                     {isKo ? "요소 간 간격 지연시간" : "Stagger Delay"}
                   </span>
-                  <span className="font-mono text-[var(--accent-ink)] font-semibold tabular-nums">
+                  <span className="font-mono text-[var(--text-primary)] font-semibold tabular-nums">
                     {staggerDelay}{isKo ? "초" : "s"}
                   </span>
                 </div>
@@ -337,7 +337,7 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
                 </div>
               </div>
 
-              <div className="w-full aspect-video rounded-xl border border-[var(--border-strong)] overflow-hidden bg-black relative">
+              <div className="w-full aspect-video rounded-xl border border-[var(--border-hairline)] overflow-hidden bg-[var(--bg-subtle)] relative">
                 <SlideCanvas
                   slide={{
                     ...activeSlide,
@@ -366,10 +366,10 @@ export const TimelineAnimationModal: React.FC<TimelineAnimationModalProps> = ({
           </Button>
         }
       >
-        <Button type="button" variant="ghost" size="lg" onClick={onClose}>
+        <Button type="button" variant="ghost" size="md" onClick={onClose}>
           {isKo ? "취소" : "Cancel"}
         </Button>
-        <Button type="button" variant="primary" size="lg" onClick={handleSaveActiveSlide}>
+        <Button type="button" variant="primary" size="md" onClick={handleSaveActiveSlide}>
           {isKo ? "저장" : "Save"}
         </Button>
       </ModalFooter>

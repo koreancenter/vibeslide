@@ -103,13 +103,13 @@ export const AddSlideModal: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => handleInsertLayout(opt.id)}
-                    className="text-left p-3.5 rounded-lg bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition cursor-pointer flex flex-col gap-3 group"
+                    className="text-left p-3.5 rounded-lg bg-[var(--bg-canvas)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition cursor-pointer flex flex-col gap-3 group"
                   >
-                    <div className="w-full py-2.5 flex items-center justify-center text-[var(--text-secondary)] group-hover:text-[var(--accent-ink)] transition">
+                    <div className="w-full py-2.5 flex items-center justify-center text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition">
                       {renderLayoutMiniWireframe(opt.id, true)}
                     </div>
                     <div className="min-w-0 pt-2 border-t border-[var(--border-hairline)]">
-                      <div className="text-xs font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-ink)] truncate transition">
+                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate transition">
                         {isKo ? opt.labelKo : opt.label}
                       </div>
                       <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">

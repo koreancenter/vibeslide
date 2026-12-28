@@ -47,7 +47,7 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
     );
   }
 
-  // 2. Delegates Table (Politeknik Negeri Delegation)
+  // 2. Delegates / Participants Table
   if (Array.isArray(slide.delegates) && slide.delegates.length > 0) {
     return (
       <div className="w-full overflow-hidden flex flex-col justify-center" data-collision-zone="static">
@@ -62,7 +62,7 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
                   {isKo ? "번호" : "No"}
                 </th>
                 <th className="p-2.5 font-bold" style={{ color: theme.textColor }}>
-                  {isKo ? "대학명" : "University (Politeknik Negeri)"}
+                  {isKo ? "기관명" : "Organization / Institution"}
                 </th>
                 <th className="p-2.5 font-bold w-20 text-center" style={{ color: theme.textColor }}>
                   {isKo ? "인원" : "Count"}
@@ -198,7 +198,7 @@ export const TableLayout: React.FC<CommonLayoutProps> = ({
                       className="inline-block px-2 py-0.5 rounded text-[10px] font-mono"
                       style={{ backgroundColor: "rgba(255,255,255,0.08)", color: theme.accentColor }}
                     >
-                      {b.tagKo || "KIND 2026"}
+                      {b.tagKo || (isKo ? "핵심" : "Key")}
                     </span>
                   </td>
                 </tr>

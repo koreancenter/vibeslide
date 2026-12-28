@@ -139,7 +139,7 @@ export function runLocalRagDiff(
             targetField: `stats[${statIdx}].value`,
             oldValue: val,
             newValue: "120+",
-            rationale: "최신 참조 문서에서 예산 및 지원 기관 목표 수치가 100+에서 120+로 상향 조정되었습니다.",
+            rationale: "참조 문서에서 목표 파트너 지표가 100+에서 120+로 상향 조정되었습니다.",
           });
         } else if (val === "40개" && (sourceDocumentContent.includes("48개") || sourceDocumentContent.includes("48개교"))) {
           suggestions.push({
@@ -147,8 +147,8 @@ export function runLocalRagDiff(
             slideIndex: sIdx,
             targetField: `stats[${statIdx}].value`,
             oldValue: val,
-            newValue: "48개교",
-            rationale: "Ditjen Vokasi 협약 참여 대학이 40개에서 48개교로 최종 확대 확인되었습니다.",
+            newValue: "48개",
+            rationale: "최신 문서에서 참여 파트너 수가 40개에서 48개로 확대 확인되었습니다.",
           });
         } else if (val.includes("3,000") && (sourceDocumentContent.includes("3,500") || sourceDocumentContent.includes("3500"))) {
           suggestions.push({
@@ -157,7 +157,7 @@ export function runLocalRagDiff(
             targetField: `stats[${statIdx}].value`,
             oldValue: val,
             newValue: "3,500억",
-            rationale: "2026 양국 산학협력 예산 집행 한도가 3,500억원으로 증액 승인되었습니다.",
+            rationale: "연간 사업 예산 한도가 3,500억원으로 증액 승인되었습니다.",
           });
         } else if (val === "80%" && sourceDocumentContent.includes("88%")) {
           suggestions.push({
@@ -166,7 +166,7 @@ export function runLocalRagDiff(
             targetField: `stats[${statIdx}].value`,
             oldValue: val,
             newValue: "88%",
-            rationale: "F-2-R 비자 연계 취업 보장률 지표가 최신 분기 데이터(88%)로 갱신되었습니다.",
+            rationale: "목표 전환율 지표가 최신 분기 실적(88%)으로 갱신되었습니다.",
           });
         }
       });
@@ -220,37 +220,37 @@ export function runLocalRagDiff(
  */
 export const SAMPLE_INTRANET_DOCUMENTS = [
   {
-    id: "kind-q4-budget-revision",
-    title: "KIND 2026 예산 및 실행 지표 Q4 개정안 (Google Drive/Intranet)",
-    snippet: "외교부·교육부 공동 합의 의결안: 양국 직업교육 참여 기관 120+개 확대, 예산 3,500억원 확정, 비자 전환율 88% 달성 목표",
-    content: `# KIND 2026 Korea-Indonesia Bilateral Summit: Q4 Execution Directive
+    id: "q4-budget-revision",
+    title: "연간 사업 계획 및 KPI 지표 개정안",
+    snippet: "경영회의 확정안: 파트너 네트워크 120+개 확대, 예산 3,500억원 승인, 전환율 목표 88% 달성",
+    content: `# Annual Business Plan & KPI Revision
 
 ## 1. Executive Summary & Revised Metrics
-본 문서는 2026년 한-인도네시아 네트워킹 데이(KIND 2026)의 공식 정부 합의 및 Ditjen Vokasi 협약 갱신 데이터입니다.
+본 문서는 최신 경영회의 및 분기 실적 검토를 반영한 공식 업데이트 데이터입니다.
 
-- 협력 네트워크 참여 기관: 기존 100+ 목표치에서 **120+개 기관**으로 전면 확대 승인됨.
-- 인도네시아 직업고등교육(Politeknik Negeri) 협약 대학: 총 **48개교**로 최종 인가.
-- 양국 산학협력 연구개발(R&D) 및 장학 배정 총 예산: 기존 3,000억원에서 **3,500억원**으로 500억 증액 확정.
-- F-2-R 지역특화비자 및 E-7 전문취업 연계 취업률 보장 목표: 80%에서 **88%**로 상향.
-- 시범 사업 실행 로드맵: 시범 파견 타임라인은 **2026년 3분기**로 정밀화됨.
+- 파트너 네트워크 참여 기관: 기존 100+ 목표치에서 **120+개 기관**으로 확대 승인됨.
+- 공식 협력 파트너사: 총 **48개**로 최종 확정.
+- 연구개발 및 핵심 사업 총 예산: 기존 3,000억원에서 **3,500억원**으로 증액 확정.
+- 핵심 전환율 목표: 80%에서 **88%**로 상향.
+- 시범 사업 실행 로드맵: 실행 타임라인은 **2026년 3분기**로 조정됨.
 
-## 2. University Quota & Visa Allocations
-- G2U2B 모델 장학생 정원: 1차 선발 150명 확정 (기존 100명 대비 +50명 추가 승인).
-- 참여 기업 매칭 풀: 60개사 확정.
+## 2. Capacity & Program Allocations
+- 신규 파일럿 프로그램 정원: 1차 150명 확정 (기존 100명 대비 +50명 추가).
+- 참여 기업 풀: 60개사 확정.
 `,
   },
   {
-    id: "vokasi-2026-agreement",
-    title: "인도네시아 Ditjen Vokasi 2026년 파트너십 확정 통보문",
-    snippet: "인도네시아 고등직업교육국 공식 공문: 참여 국립폴리텍 48개교, 학생 교류 정원 150명, 취업 연계 목표 88%",
-    content: `# Keputusan Bersama Ditjen Vokasi & KBRI Korea 2026
+    id: "quarterly-partner-review",
+    title: "분기별 파트너십 성과 검토 요약",
+    snippet: "파트너십 운영 요약: 참여 기관 48개, 프로그램 정원 150명, 목표 전환율 88%",
+    content: `# Quarterly Partnership Performance Review
 
-Berdasarkan kesepakatan final komite bilateral KIND 2026:
-1. Target kuota kemitraan institusi dinaikkan menjadi **120+ mitra** (sebelumnya 100+).
-2. Politeknik Negeri yang berpartisipasi resmi bertambah menjadi **48 kampus**.
-3. Alokasi beasiswa dan mobilitas mahasiswa D3/D4 dinaikkan menjadi **150 penerima**.
-4. Tingkat serapan kerja lulusan berstandar visa industri F-2-R/E-7 ditargetkan **88%**.
-5. Pelaksanaan gelombang pertama dijadwalkan pada **Kuartal III 2026**.
+Summary of approved quarterly targets:
+1. Active partner network target raised to **120+ partners** (previously 100+).
+2. Confirmed strategic partner organizations expanded to **48개**.
+3. Pilot cohort capacity increased to **150명**.
+4. Conversion rate target updated to **88%**.
+5. Phase 1 rollout scheduled for **2026년 3분기**.
 `,
   },
 ];

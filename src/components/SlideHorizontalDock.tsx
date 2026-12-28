@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { renderLayoutMiniWireframe } from "./editor/wireframeHelpers";
-import { getJapaneseFallbackText } from "../utils/translationDictionary";
 import { useSlideContext } from "../context/SlideContext";
 import { IconButton } from "./ui/Button";
 import { Tooltip } from "./ui/Tooltip";
@@ -489,7 +488,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                 const displayTitle = isKo
                   ? (s.titleKo || s.titleId || `슬라이드 ${idx + 1}`)
                   : language === "ja"
-                  ? (s.titleJa || getJapaneseFallbackText(s.titleKo || s.titleId) || `スライド ${idx + 1}`)
+                  ? (s.titleJa || s.titleId || s.titleKo || `スライド ${idx + 1}`)
                   : (s.titleId || s.titleKo || `Slide ${idx + 1}`);
 
                 return (
@@ -567,7 +566,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
                       <div className="flex items-center gap-1.5">
                         <span
                           className={`text-[10px] font-mono tabular-nums leading-none ${
-                            isActive ? "text-[var(--accent-ink)] font-semibold" : "text-[var(--text-muted)]"
+                            isActive ? "text-[var(--text-primary)] font-semibold" : "text-[var(--text-muted)]"
                           }`}
                         >
                           {String(idx + 1).padStart(2, "0")}
@@ -630,7 +629,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
           <button
             type="button"
             onClick={onAddSlide}
-            className="w-16 h-12 rounded-md border border-dashed border-[var(--border-strong)] hover:border-[var(--accent-ink)] bg-transparent hover:bg-[var(--hover-surface)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--accent-ink)] transition-colors cursor-pointer shrink-0 gap-1"
+            className="w-16 h-12 rounded-md border border-dashed border-[var(--border-strong)] hover:border-[var(--text-secondary)] bg-transparent hover:bg-[var(--hover-surface)] flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0 gap-1"
             title={isKo ? "새 슬라이드 추가" : "Add New Slide"}
           >
             <Plus className="w-3.5 h-3.5" />
@@ -654,13 +653,12 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
           </div>
           <PopoverMenuItem
             role="menuitem"
-            tone="accent"
             onClick={() => {
               const target = contextMenu.slideIndex;
               setContextMenu(null);
               setSaveTemplateTargetIndex(target);
             }}
-            icon={<BookmarkPlus className="w-3.5 h-3.5" />}
+            icon={<BookmarkPlus className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />}
           >
             {isKo ? "슬라이드를 템플릿으로 저장" : "Save Slide as Template"}
           </PopoverMenuItem>

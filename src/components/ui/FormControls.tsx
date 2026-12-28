@@ -35,7 +35,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const baseInputClass = [
       "w-full",
       SURFACE_BG[surface],
-      "border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15",
+      "border border-[var(--border-hairline)] hover:border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15",
       "rounded-lg text-[var(--text-primary)] placeholder:text-[var(--text-muted)]",
       "outline-none transition-[border-color,box-shadow,background-color] disabled:opacity-50",
       mono ? "font-mono" : "font-sans",
@@ -81,7 +81,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={`w-full ${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 rounded-lg px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[border-color,box-shadow,background-color] leading-relaxed disabled:opacity-50 ${
+        className={`w-full ${SURFACE_BG[surface]} border border-[var(--border-hairline)] hover:border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 rounded-lg px-3 py-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none transition-[border-color,box-shadow,background-color] leading-relaxed disabled:opacity-50 ${
           mono ? "font-mono" : "font-sans"
         } ${className}`.trim()}
         {...props}
@@ -108,7 +108,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <select
         ref={ref}
-        className={`${SURFACE_BG[surface]} border border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 text-[var(--text-primary)] outline-none transition-[border-color,box-shadow,background-color] cursor-pointer disabled:opacity-50 ${sizeClasses[uiSize]} ${className}`.trim()}
+        className={`${SURFACE_BG[surface]} border border-[var(--border-hairline)] hover:border-[var(--border-strong)] focus:border-[var(--accent-solid)] focus:ring-2 focus:ring-[var(--accent-solid)]/15 text-[var(--text-primary)] outline-none transition-[border-color,box-shadow,background-color] cursor-pointer disabled:opacity-50 ${sizeClasses[uiSize]} ${className}`.trim()}
         {...props}
       >
         {children}
@@ -222,8 +222,8 @@ export function SegmentedControl<T extends string>({
               itemSizes[size]
             } font-medium transition-colors cursor-pointer whitespace-nowrap disabled:opacity-35 disabled:cursor-not-allowed ${
               active
-                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)]"
-                : "text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-hairline)]"
+                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-transparent"
             }`}
           >
             {opt.label}
@@ -296,10 +296,10 @@ export function TabBar<T extends string>({
             id={tab.id}
             type="button"
             onClick={() => onChange(tab.value)}
-            className={`py-2.5 text-xs font-medium border-b-2 -mb-px transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`py-2.5 text-xs border-b-2 -mb-px transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               active
-                ? "border-[var(--accent-solid)] text-[var(--accent-ink)]"
-                : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                ? "border-[var(--accent-solid)] text-[var(--text-primary)] font-semibold"
+                : "border-transparent text-[var(--text-secondary)] font-medium hover:text-[var(--text-primary)]"
             }`}
           >
             {tab.icon}

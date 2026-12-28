@@ -9,7 +9,7 @@ import rateLimit from "express-rate-limit";
 import { WebSocketServer, WebSocket } from "ws";
 import { parseMarkdownToSlides } from "./src/utils/markdownParser";
 import { analyzeSlideLayout } from "./src/utils/autoLayout";
-import { REDESIGN_PALETTES, getSmartRedesign } from "./src/data/presentationPalettes";
+import { REDESIGN_PALETTES, getSmartRedesign, getSmartRedesignVariants } from "./src/data/presentationPalettes";
 import { getLocalFallbackTranslation, translateSlideLocalFallback } from "./src/utils/translationDictionary";
 import { CURATED_STOCK_ASSETS } from "./src/data/curatedStockAssets";
 import { runLocalRagDiff } from "./src/utils/ragDiffEngine";
@@ -466,13 +466,13 @@ Output Guidelines:
       const tgtLangName = targetLang === "id" ? "Indonesian (Bahasa Indonesia)" : "Korean (한국어)";
       const constitutionDirective = getConstitutionDirective(constitution);
 
-      const prompt = `You are a professional diplomatic and academic conference translator specializing in South Korea-Indonesia bilateral relations, vocational education (Pendidikan Vokasi / Politeknik Negeri), university agreements (MoU/MoA), government visas (F-2-R, E-7, D-2), and corporate scholarship models.
+      const prompt = `You are a professional executive conference and business presentation translator.
 
 Task: Accurately translate the following text from ${srcLangName} to ${tgtLangName}.
 Context: ${context}.
 Guidelines:
-1. Maintain formal, executive, diplomatic and presentation-appropriate tone.
-2. Keep acronyms intact (e.g. KIND 2026, Politeknik Negeri, D3/D4, F-2-R, E-7, D-2, MoU/MoA, G2U2B, Ditjen Vokasi, KBRI, RA, R&D).
+1. Maintain a clear, polished, executive presentation-appropriate tone.
+2. Keep proper nouns, acronyms, metrics, and brand terms intact (e.g. KPI, ROI, MoU, R&D, SLA, Q1-Q4).
 3. Do NOT add meta commentary or conversational filler. Return ONLY the direct translation.${constitutionDirective}
 
 Source Text:
@@ -516,9 +516,9 @@ ${text}`;
       const tgtLang = isToIndonesian ? "Indonesian (Bahasa Indonesia)" : "Korean (한국어)";
       const constitutionDirective = getConstitutionDirective(constitution);
 
-      const prompt = `You are an expert bilingual editor for the official KIND 2026 (Korea-Indonesia Networking Day 2026) master execution presentation.
+      const prompt = `You are an expert bilingual presentation editor.
 Translate the content of this presentation slide from ${srcLang} to ${tgtLang}.
-Maintain executive, academic, and diplomatic precision.
+Maintain executive clarity, concise 16:9 wording, and terminology consistency.
 Translate titles, subtitles, tags, bullet points (text and description), process steps, table headers/cells, stat labels, and speaker notes.${constitutionDirective}
 
 Slide input JSON:
@@ -553,10 +553,10 @@ Only output the JSON. Do not include markdown code block ticks if possible, or w
 
   // Tone style directives map
   const TONE_SYSTEM_DIRECTIVES: Record<string, string> = {
-    "quiet-luxury": "Tone: Ultra-luxury minimal aesthetic, dignified Sumuk ink editorial clarity, executive diplomatic respect, and balanced whitespace. Avoid loud marketing buzzwords.",
-    "consulting": "Tone: McKinsey top-down pyramid structure, hypothesis-driven, MECE clarity, 3-card takeaways, action-oriented executive bullet points.",
-    "startup-pitch": "Tone: Silicon Valley venture capital pitch, high-impact growth metrics front and center, TAM/traction clarity, high-velocity verbs.",
-    "academic": "Tone: Academic and vocational educational rigor (Politeknik Negeri, D3/D4, Ditjen Vokasi), objective analysis, formal bilateral agreements.",
+    "quiet-luxury": "Tone: Clean, restrained minimal aesthetic with crisp editorial clarity, executive authority, and balanced whitespace. Avoid loud marketing buzzwords.",
+    "consulting": "Tone: Top-down pyramid structure, hypothesis-driven, mutually exclusive pillars, concise action-oriented executive bullet points.",
+    "startup-pitch": "Tone: High-impact investor pitch, growth metrics front and center, clear market opportunity and traction, concise action verbs.",
+    "academic": "Tone: Formal research and analytical rigor, clear methodology framing, objective evidence-backed statements.",
   };
 
   // Target-Specific Element Polishing API (Gemini 4 Hydrogen / Local Ollama)
@@ -574,7 +574,7 @@ Only output the JSON. Do not include markdown code block ticks if possible, or w
         ? (typeof slideContext === "string" ? slideContext : JSON.stringify(slideContext))
         : "Slide presentation element";
 
-      const prompt = `You are a world-class executive presentation copywriter and speechwriter for the Korea-Indonesia Bilateral Summit (KIND 2026).
+      const prompt = `You are a world-class executive presentation copywriter and editor.
 
 Task: Polish and rewrite ONLY the targeted element text below. Do NOT generate extra commentary or a full slide.
 Target Field Type: ${fieldType} (e.g. title, subtitle, or bullet description)
@@ -712,7 +712,7 @@ You MUST:
 4. Synchronize the slide's title, subtitle, bullets, and stats to reflect the insights or narrative of the image.`
         : "";
 
-      const prompt = `You are a world-class presentation designer and AI slide architect for the Korea-Indonesia Bilateral Summit (KIND 2026).
+      const prompt = `You are a world-class presentation designer and AI slide architect for executive business presentations.
 Action requested: "${action}"
 Tone Directive: ${toneDirective}
 User custom instructions: "${instructions || 'Make it crisp, impactful, 16:9 presentation ready with high executive clarity.'}"
@@ -1072,8 +1072,8 @@ Rules:
           layout: hasAttachedImage ? "split-info" : "cards-3",
           categoryKo: currentSlide?.categoryKo || "후속 과제",
           categoryId: currentSlide?.categoryId || "Tindak Lanjut",
-          tagKo: "KIND 2026",
-          tagId: "KIND 2026",
+          tagKo: "개요",
+          tagId: "Overview",
           titleKo: `${currentSlide?.titleKo || "발표"} - 심층 실행 과제`,
           titleId: `${currentSlide?.titleId || "Presentasi"} - Rencana Lanjutan`,
           subtitleKo: instructions || "이전 슬라이드의 논리적 연장선상에서 구체적 액션 아이템을 기술합니다.",
@@ -1190,7 +1190,7 @@ Requirements:
         return res.json({ analysis: analyzeSlideLayout(slide) });
       }
 
-      const prompt = `You are a master presentation art director and UX layout engineer specializing in 16:9 executive presentation decks for the Korea-Indonesia bilateral summit (KIND 2026).
+      const prompt = `You are a master presentation art director and UX layout engineer specializing in 16:9 executive presentation decks.
 
 Analyze this slide's text length, structure, bullet items, presence of statistics, and images to determine the most visually balanced 16:9 layout.
 Available layouts:
@@ -1246,48 +1246,84 @@ Return strictly JSON matching this format:
     }
   });
 
-  // AI Slide Re-designer (Instant layout & color palette recombination)
+  // AI Slide Re-designer (Instant layout & color palette recombination + 3-variant style prompts)
   app.post("/api/ai-redesign", async (req, res) => {
     try {
-      const { slide, triedLayouts = [] } = req.body;
+      const {
+        slide,
+        triedLayouts = [],
+        instructions = "",
+        variantCount = 3,
+        constitution,
+      } = req.body;
       if (!slide) {
         return res.status(400).json({ error: "Slide data is required" });
       }
 
+      const safeCount = Math.max(1, Math.min(3, Number(variantCount) || 3));
+      const cleanInstructions = typeof instructions === "string" ? instructions.trim() : "";
+      const constitutionDirective = getConstitutionDirective(constitution);
       const ai = getAi();
       const currentLayout = slide.layout || "general";
-      
+
       const allLayouts = [
         "overview", "cards-3", "cards-2", "split-info", "key-stats", "full-image",
-        "delegation-table", "schedule-table", "action-items", "process-3", "general"
+        "comparison-table", "action-items", "process-3", "general"
       ];
-      
+
       const availableLayouts = allLayouts.filter(l => l !== currentLayout && !triedLayouts.includes(l));
       const layoutToChoose = availableLayouts.length > 0 ? availableLayouts : allLayouts.filter(l => l !== currentLayout);
 
+      const fallbackVariants = getSmartRedesignVariants(slide, triedLayouts, cleanInstructions, safeCount);
+
       if (!ai) {
-        return res.json(getSmartRedesign(slide, triedLayouts));
+        const primary = fallbackVariants[0] || getSmartRedesign(slide, triedLayouts);
+        return res.json({
+          ...primary,
+          variants: fallbackVariants,
+          provider: "smart-heuristic",
+        });
       }
 
       const prompt = `You are a master presentation art director and visual layout engineer.
-Analyze this slide data and recommend an instant, fresh visual re-design.
+Analyze this slide data and design ${safeCount} DISTINCT, executive, accessible visual redesign options.
 The current slide layout is "${currentLayout}".
-The slide data is:
-${JSON.stringify(slide, null, 2)}
+${cleanInstructions ? `User Style Instruction: "${cleanInstructions}"` : "Provide a balanced mix (e.g., clean light minimal, crisp executive dark, and refined accent highlight)."}
+${constitutionDirective}
+
+Slide Data:
+${JSON.stringify({
+  titleKo: slide.titleKo,
+  titleId: slide.titleId,
+  subtitleKo: slide.subtitleKo,
+  bulletCount: slide.bullets?.length || 0,
+  statCount: slide.stats?.length || 0,
+  hasImage: Boolean(slide.image?.url),
+  currentBg: slide.customBg,
+}, null, 2)}
 
 Requirements:
-1. Select a DIFFERENT slide layout from this list that matches the text content best: ${JSON.stringify(layoutToChoose)}
-2. Propose a gorgeous, executive, highly accessible custom color scheme. It can be a sophisticated dark or light palette with a custom background, matching accent color, secondary accent color, custom badge background, and custom badge text.
-3. Make sure the colors are readable (WCAG AA compliant contrast ratio).
+1. Choose slide layouts from: ${JSON.stringify(layoutToChoose.length > 0 ? layoutToChoose : allLayouts)}
+2. Every variant MUST have WCAG AA readable contrast between background, text, and badge colors.
+3. Make the ${safeCount} variants visually distinct and faithfully follow the user's style instruction if provided.
 
 Return strictly JSON matching this format:
 {
-  "layout": "chosen-layout-id",
-  "customBg": "#0f172a",
-  "customAccentColor": "#3b82f6",
-  "customAccentSecondary": "#60a5fa",
-  "customBadgeBg": "#2563eb",
-  "customBadgeText": "#ffffff"
+  "variants": [
+    {
+      "id": "v1",
+      "nameKo": "클린 화이트 미니멀",
+      "nameEn": "Clean White Minimal",
+      "descriptionKo": "여백 중심의 밝은 임원 보고 톤",
+      "descriptionEn": "Airy light executive tone",
+      "layout": "chosen-layout-id",
+      "customBg": "#ffffff",
+      "customAccentColor": "#2563eb",
+      "customAccentSecondary": "#18181b",
+      "customBadgeBg": "#f4f4f5",
+      "customBadgeText": "#18181b"
+    }
+  ]
 }`;
 
       try {
@@ -1296,21 +1332,52 @@ Return strictly JSON matching this format:
           contents: prompt,
           config: {
             responseMimeType: "application/json",
+            ...(constitutionDirective ? { systemInstruction: constitutionDirective.trim() } : {}),
           },
         });
 
         const parsed = safeParseGeminiJson<any>(response.text, null);
-        if (parsed && parsed.layout) {
-          return res.json(parsed);
+        const variants = Array.isArray(parsed?.variants)
+          ? parsed.variants.filter((v: any) => v && v.customBg && v.customAccentColor).slice(0, safeCount)
+          : [];
+
+        if (variants.length > 0) {
+          const primary = variants[0];
+          return res.json({
+            layout: primary.layout || layoutToChoose[0] || currentLayout,
+            customBg: primary.customBg,
+            customAccentColor: primary.customAccentColor,
+            customAccentSecondary: primary.customAccentSecondary || primary.customAccentColor,
+            customBadgeBg: primary.customBadgeBg || primary.customAccentColor,
+            customBadgeText: primary.customBadgeText || "#ffffff",
+            variants,
+            provider: "gemini-cloud",
+          });
         }
       } catch (geminiError: any) {
-        console.warn("Gemini redesign notice (falling back to executive design engine):", geminiError?.message || geminiError);
+        console.warn("Gemini redesign notice (falling back to smart palettes):", geminiError?.message || geminiError);
       }
 
-      res.json(getSmartRedesign(slide, triedLayouts));
+      const primary = fallbackVariants[0] || getSmartRedesign(slide, triedLayouts);
+      res.json({
+        ...primary,
+        variants: fallbackVariants,
+        provider: "smart-heuristic",
+      });
     } catch (error: any) {
       console.warn("AI Redesign Notice (fallback to smart redesign):", error?.message || error);
-      res.json(getSmartRedesign(req.body?.slide, req.body?.triedLayouts));
+      const fallbackVariants = getSmartRedesignVariants(
+        req.body?.slide,
+        req.body?.triedLayouts,
+        req.body?.instructions || "",
+        Math.max(1, Math.min(3, Number(req.body?.variantCount) || 3))
+      );
+      const primary = fallbackVariants[0] || getSmartRedesign(req.body?.slide, req.body?.triedLayouts);
+      res.json({
+        ...primary,
+        variants: fallbackVariants,
+        provider: "smart-heuristic",
+      });
     }
   });
 
@@ -1396,7 +1463,7 @@ Slide content to analyze:
 - Image caption: ${slide.image?.captionKo || 'No image'}
 - Image URL/type: ${slide.image?.url || 'No image'}
 
-Analyze this slide based on color psychology, the South Korea-Indonesia bilateral summit (KIND 2026) context, vocational education partnership, government visas, and executive branding.
+Analyze this slide based on color psychology, executive presentation readability, audience clarity, and cohesive visual branding.
 Evaluate all 5 themes and score them (from 0 to 100) based on how well they fit the slide's content and imagery.
 
 Provide:
@@ -1452,9 +1519,12 @@ Return strictly a JSON object with this exact format:
       const {
         prompt,
         aspectRatio = "16:9",
-        style = "photorealistic",
+        style = "editorial minimal",
         slideTitle = "",
         category = "",
+        insertionMode = "layout",
+        themeColors,
+        constitution,
       } = req.body;
 
       if (!prompt || typeof prompt !== "string" || prompt.trim() === "") {
@@ -1463,12 +1533,34 @@ Return strictly a JSON object with this exact format:
 
       const cleanPrompt = prompt.trim();
       const ai = getAi();
+      const paletteHint = themeColors?.accentColor
+        ? `subtle accent color harmony with ${themeColors.accentColor}${themeColors.isDark ? " on a moody dark studio backdrop" : " on a bright airy light backdrop"}`
+        : "neutral refined executive palette";
+      const compositionHint =
+        insertionMode === "background"
+          ? "minimalist background composition with generous calm negative space for text legibility, no text or watermarks"
+          : insertionMode === "overlay"
+          ? "clean isolated focal visual suitable for a slide card or accent graphic, no text or watermarks"
+          : "balanced editorial presentation visual, no text or watermarks";
+      const brandMoodHint = constitution?.tone
+        ? `tone: ${String(constitution.tone).slice(0, 60)}`
+        : "";
 
-
-      // 1. Attempt generation with Gemini Flash Image model if API key is present
+      // 1. Attempt generation with Gemini image model if API key is present
       if (ai) {
         try {
-          const enhancedPrompt = `${cleanPrompt}, ${style} style, clean 16:9 presentation slide visual, high quality, elegant corporate aesthetic, uncompressed`;
+          const enhancedPrompt = [
+            cleanPrompt,
+            `${style} style`,
+            paletteHint,
+            compositionHint,
+            slideTitle ? `context: ${String(slideTitle).slice(0, 80)}` : "",
+            brandMoodHint,
+            "high resolution, crisp lighting, modern corporate design aesthetic",
+          ]
+            .filter(Boolean)
+            .join(", ");
+
           const genResponse = await ai.models.generateContent({
             model: "gemini-3.1-flash-image",
             contents: {
@@ -1491,6 +1583,7 @@ Return strictly a JSON object with this exact format:
                   prompt: enhancedPrompt,
                   source: "ai-generated",
                   aspectRatio,
+                  insertionMode,
                 });
               }
             }
@@ -1675,7 +1768,7 @@ Return strictly JSON format:
         });
       }
 
-      const prompt = `You are an enterprise intranet RAG (Retrieval-Augmented Generation) Auto-Pilot Diff & Recommendation Engine for presentation decks (KIND 2026 Korea-Indonesia Bilateral Summit).
+      const prompt = `You are an enterprise RAG (Retrieval-Augmented Generation) Auto-Pilot Diff & Recommendation Engine for executive presentation decks.
 
 TASK:
 1. Extract key factual metrics, dates, budgets, quotas, targets, and milestones from the reference document below.
@@ -1814,7 +1907,7 @@ Return strictly JSON matching:
       }
 
       const safeRawData = rawData.slice(0, 30000).replace(/[\0\x08]/g, "");
-      const prompt = `You are an expert presentation designer and AI content architect for South Korea-Indonesia bilateral summits (KIND 2026).
+      const prompt = `You are an expert presentation designer and AI content architect for executive business presentations.
 TASK: Convert the raw text/data provided below into a structured SlideDocument JSON containing an array of slides.
 
 SECURITY & INTEGRITY DIRECTIVES:
@@ -2349,10 +2442,10 @@ Only output valid JSON.`;
   const publishedDecks = new Map<string, any>();
 
   // Pre-seed an example published deck for immediate demo
-  const samplePublishId = "kind-2026-master-demo";
+  const samplePublishId = "executive-deck-demo";
   publishedDecks.set(samplePublishId, {
     id: samplePublishId,
-    title: "KIND 2026 Master Execution Plan",
+    title: "Executive Presentation Deck",
     slides: INITIAL_SLIDES,
     theme: PRESENTATION_THEMES[0],
     language: "dual",
@@ -2362,7 +2455,7 @@ Only output valid JSON.`;
   // One-Click Web Publishing API
   app.post("/api/publish-deck", (req, res) => {
     try {
-      const { slides, theme, language = "dual", title = "KIND 2026 Presentation" } = req.body;
+      const { slides, theme, language = "dual", title = "Presentation" } = req.body;
       if (!slides || !Array.isArray(slides) || slides.length === 0) {
         return res.status(400).json({ error: "Valid slides array is required" });
       }
@@ -2528,7 +2621,7 @@ Only output valid JSON.`;
   }
 
   const server = app.listen(PORT, HOST, () => {
-    console.log(`KIND 2026 Slide Builder running at http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
+    console.log(`Presentation Slide Builder running at http://${HOST === "0.0.0.0" ? "localhost" : HOST}:${PORT}`);
   });
 
   // ==========================================

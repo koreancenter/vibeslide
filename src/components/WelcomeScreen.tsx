@@ -273,7 +273,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
 
           {/* Typographic Title Block */}
           <div className="space-y-2.5">
-            <div className="text-xs font-medium text-[var(--accent-ink)]">
+            <div className="text-xs font-medium text-[var(--text-muted)]">
               {isKo ? "프레젠테이션 워크스페이스" : "Presentation Workspace"}
             </div>
             <h1 className="font-sans text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] leading-tight">
@@ -292,7 +292,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
           {hasSavedLocalDeck && (
             <div className="flex items-center justify-between gap-4 px-4 py-3 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)]">
               <div className="flex items-center gap-3 min-w-0">
-                <History className="w-4 h-4 text-[var(--accent-ink)] shrink-0" />
+                <History className="w-4 h-4 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                     {isKo
@@ -337,11 +337,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
               type="button"
               id="welcome-btn-new-deck"
               onClick={handleStartNewDeck}
-              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
+              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
             >
               <div className="space-y-3">
-                <div className="w-8 h-8 rounded-md bg-[var(--accent-tint)] text-[var(--accent-ink)] flex items-center justify-center">
-                  <FilePlus2 className="w-4 h-4" />
+                <div className="w-8 h-8 rounded-md bg-[var(--bg-subtle)] text-[var(--text-primary)] border border-[var(--border-hairline)] flex items-center justify-center">
+                  <FilePlus2 className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div className="space-y-1">
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -354,9 +354,9 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
                   </p>
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--accent-ink)]">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-primary)]">
                 <span>{isKo ? "새로 만들기" : "Create"}</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
               </span>
             </button>
 
@@ -364,11 +364,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
               type="button"
               id="welcome-btn-open-file"
               onClick={handleTriggerOpenFile}
-              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
+              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
             >
               <div className="space-y-3">
                 <div className="w-8 h-8 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)] flex items-center justify-center">
-                  <FolderOpen className="w-4 h-4" />
+                  <FolderOpen className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div className="space-y-1">
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -383,7 +383,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
                 <span>{isKo ? "JSON 불러오기" : "Browse .json"}</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
               </span>
             </button>
 
@@ -391,11 +391,11 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
               type="button"
               id="welcome-btn-guest"
               onClick={handleLoadSampleDeck}
-              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--accent-solid)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
+              className="group text-left p-5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] transition-colors cursor-pointer flex flex-col justify-between gap-6"
             >
               <div className="space-y-3">
                 <div className="w-8 h-8 rounded-md bg-[var(--bg-subtle)] text-[var(--text-secondary)] border border-[var(--border-hairline)] flex items-center justify-center">
-                  <LayoutTemplate className="w-4 h-4" />
+                  <LayoutTemplate className="w-4 h-4" strokeWidth={1.5} />
                 </div>
                 <div className="space-y-1">
                   <div className="text-sm font-semibold text-[var(--text-primary)]">
@@ -410,7 +410,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
                 <span>{isKo ? "샘플 열기" : "Open Sample"}</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" strokeWidth={1.5} />
               </span>
             </button>
           </div>
@@ -423,7 +423,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onEnterGuestMode }
                 variant="subtle"
                 size="sm"
                 onClick={handleStartWithAiImport}
-                icon={<FileUp className="w-3.5 h-3.5 text-[var(--accent-ink)]" />}
+                icon={<FileUp className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />}
               >
                 {isKo ? "문서로 슬라이드 자동 생성" : "Generate from Document"}
               </Button>
