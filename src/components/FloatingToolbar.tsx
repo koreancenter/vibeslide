@@ -258,7 +258,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
       {/* 1. COMPACT INLINE AI POLISH INPUT BAR */}
       {isAiPolishOpen ? (
         <div
-          className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.1)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] rounded-xl p-3 text-[var(--text-primary)] text-xs w-[340px] sm:w-[380px] transition-all duration-150"
+          className="sb-glass-modal rounded-xl p-3 text-[var(--text-primary)] text-xs w-[340px] sm:w-[380px] transition-all duration-150"
           onMouseDown={(e) => e.stopPropagation()}
         >
           {/* Compact Header */}
@@ -393,7 +393,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         </div>
       ) : (
         /* 2. COMPACT CONTEXT-SENSITIVE FLOATING TOOLBAR */
-        <div className="flex items-center gap-0.5 bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_16px_-4px_rgba(17,24,39,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg px-1.5 py-1 text-[var(--text-primary)] text-xs">
+        <div className="sb-glass-modal flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[var(--text-primary)] text-xs">
           {onPolishElement && (
             <>
               <Button
