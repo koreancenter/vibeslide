@@ -20,6 +20,15 @@ export type CommandIntent =
       instructions: string;
     }
   | {
+      kind: "speaker-notes";
+      applyToAll: boolean;
+      instructions: string;
+    }
+  | {
+      kind: "deck-audit";
+      instructions: string;
+    }
+  | {
       kind: "redesign-style";
       applyToAll: boolean;
       instructions: string;
@@ -30,8 +39,8 @@ export type CommandIntent =
 
 /**
  * Classifies natural-language commands inside AiPromptCommandBar so image generation,
- * chart widget insertion, template injection, style extraction, and redesign requests
- * route cleanly to their dedicated endpoints.
+ * chart widget insertion, template injection, style extraction, speaker notes,
+ * deck audits, and redesign requests route cleanly to their dedicated endpoints.
  */
 export function detectAiCommandIntent(
   rawInstruction: string,
@@ -42,7 +51,26 @@ export function detectAiCommandIntent(
   if (!text) return { kind: "slide-default" };
   const lower = text.toLowerCase();
 
-  // 0. Reference image style extraction (when an image is attached)
+  // 0a. Deck-wide AI quality audit
+  if (
+    /(덱\s*(진단|점검|검수|감사|검사|리뷰)|전체\s*슬라이드\s*(점검|진단|검사|검수)|품질\s*(진단|점검|검사)|deck\s*(audit|check|review)|audit\s+(the\s+)?deck)/i.test(
+      lower
+    )
+  ) {
+    return { kind: "deck-audit", instructions: text };
+  }
+
+  // 0b. Speaker notes / presenter script generation
+  if (
+    /(발표자?\s*(노트|스크립트|대본|멘트)|스피커\s*노트|speaker\s*notes|presenter\s*script|talking\s*points)/i.test(
+      lower
+    )
+  ) {
+    const applyToAll = /(전체|모든\s*슬라이드|덱\s*전체|all\s+slides|entire\s+deck|whole\s+deck)/i.test(lower);
+    return { kind: "speaker-notes", applyToAll, instructions: text };
+  }
+
+  // 0c. Reference image style extraction (when an image is attached)
   if (
     hasAttachedImage &&
     /(스타일\s*(추출|따라|맞춰|복제|적용)|디자인\s*(추출|따라|맞춰|복제)|레퍼런스|색상\s*(추출|따라)|이\s*이미지\s*(스타일|톤|느낌)|extract\s+style|match\s+(this\s+)?style|reference\s+style)/i.test(

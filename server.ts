@@ -2050,6 +2050,368 @@ Return strictly JSON:
     }
   });
 
+  // Phase 3: Deck-Wide AI Audit & Auto-Fix Engine
+  app.post("/api/ai-deck-audit", async (req, res) => {
+    try {
+      const { slides, modelConfig, constitution } = req.body;
+      if (!Array.isArray(slides) || slides.length === 0) {
+        return res.status(400).json({ error: "slides array is required" });
+      }
+
+      type AuditIssue = {
+        id: string;
+        slideIndex: number;
+        slideTitle: string;
+        severity: "high" | "medium" | "low";
+        category: "density" | "clarity" | "contrast" | "notes" | "structure";
+        titleKo: string;
+        titleEn: string;
+        descriptionKo: string;
+        descriptionEn: string;
+        fixLabelKo: string;
+        fixLabelEn: string;
+        fixType: "trim-bullets" | "add-takeaway" | "fix-badge-contrast" | "generate-notes" | "normalize-accent" | "none";
+        patch?: Record<string, any>;
+      };
+
+      const issues: AuditIssue[] = [];
+
+      const parseHexLum = (hex?: string): number | null => {
+        if (!hex || typeof hex !== "string") return null;
+        const clean = hex.trim().replace("#", "");
+        if (!/^[0-9a-fA-F]{6}$/.test(clean)) return null;
+        const r = parseInt(clean.slice(0, 2), 16) / 255;
+        const g = parseInt(clean.slice(2, 4), 16) / 255;
+        const b = parseInt(clean.slice(4, 6), 16) / 255;
+        const toLin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        return 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+      };
+
+      const accentCounts = new Map<string, number>();
+      slides.forEach((s: any) => {
+        if (s?.customAccentColor) {
+          const k = String(s.customAccentColor).toLowerCase();
+          accentCounts.set(k, (accentCounts.get(k) || 0) + 1);
+        }
+      });
+      const dominantAccent = Array.from(accentCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+      slides.forEach((slide: any, idx: number) => {
+        const slideTitle = slide?.titleKo || slide?.titleId || `Slide ${idx + 1}`;
+        const bullets = Array.isArray(slide?.bullets) ? slide.bullets : [];
+
+        // 1. Overly dense bullets
+        const longBullets = bullets.filter((b: any) => String(b?.descKo || "").length > 95);
+        if (longBullets.length > 0 || bullets.length > 5) {
+          const trimmedBullets = bullets.slice(0, 5).map((b: any) => {
+            const desc = String(b?.descKo || "");
+            return {
+              ...b,
+              descKo: desc.length > 90 ? desc.slice(0, 88).replace(/\s+[^\s]*$/, "") + "…" : desc,
+            };
+          });
+          issues.push({
+            id: `density-${idx}`,
+            slideIndex: idx,
+            slideTitle,
+            severity: longBullets.length >= 2 || bullets.length > 6 ? "high" : "medium",
+            category: "density",
+            titleKo: "텍스트 밀도 과다",
+            titleEn: "High Text Density",
+            descriptionKo:
+              bullets.length > 5
+                ? `항목이 ${bullets.length}개로 많습니다. 핵심 5개 이내로 압축해 가독성을 높이세요.`
+                : `${longBullets.length}개 항목의 본문이 95자를 초과해 청중 시선이 분산됩니다.`,
+            descriptionEn:
+              bullets.length > 5
+                ? `${bullets.length} bullets detected. Trim to 5 focused items for readability.`
+                : `${longBullets.length} bullet description(s) exceed 95 characters.`,
+            fixLabelKo: "핵심 요약 정리",
+            fixLabelEn: "Trim to concise copy",
+            fixType: "trim-bullets",
+            patch: { bullets: trimmedBullets },
+          });
+        }
+
+        // 2. Missing executive callout / takeaway on content slides
+        const isCover = slide?.layout === "cover" || idx === 0;
+        const hasTakeaway = Boolean((slide?.calloutKo || "").trim() || (slide?.calloutId || "").trim());
+        if (!isCover && !hasTakeaway && (bullets.length > 0 || (slide?.stats?.length || 0) > 0)) {
+          const firstPoint = bullets[0]?.titleKo || slide?.subtitleKo || slideTitle;
+          issues.push({
+            id: `takeaway-${idx}`,
+            slideIndex: idx,
+            slideTitle,
+            severity: "low",
+            category: "clarity",
+            titleKo: "핵심 결론(Takeaway) 누락",
+            titleEn: "Missing Key Takeaway",
+            descriptionKo: "슬라이드 하단에 1줄 핵심 시사점을 추가하면 임원 보고 전달력이 높아집니다.",
+            descriptionEn: "Adding a 1-line bottom takeaway strengthens executive comprehension.",
+            fixLabelKo: "결론 문구 추가",
+            fixLabelEn: "Add takeaway",
+            fixType: "add-takeaway",
+            patch: {
+              calloutKo: `핵심 시사점: ${String(firstPoint).slice(0, 60)}`,
+              calloutId: `Key takeaway: ${String(slide?.subtitleId || bullets[0]?.titleId || slideTitle).slice(0, 60)}`,
+            },
+          });
+        }
+
+        // 3. Badge contrast check
+        if (slide?.customBadgeBg && slide?.customBadgeText) {
+          const l1 = parseHexLum(slide.customBadgeBg);
+          const l2 = parseHexLum(slide.customBadgeText);
+          if (l1 !== null && l2 !== null) {
+            const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+            if (ratio < 3.6) {
+              issues.push({
+                id: `contrast-${idx}`,
+                slideIndex: idx,
+                slideTitle,
+                severity: "high",
+                category: "contrast",
+                titleKo: "배지 명도 대비 부족",
+                titleEn: "Low Badge Contrast",
+                descriptionKo: `배지 배경/텍스트 대비율이 ${ratio.toFixed(1)}:1로 낮아 가독성이 떨어집니다.`,
+                descriptionEn: `Badge contrast ratio (${ratio.toFixed(1)}:1) is below readable threshold.`,
+                fixLabelKo: "명도 대비 보정",
+                fixLabelEn: "Fix contrast",
+                fixType: "fix-badge-contrast",
+                patch: {
+                  customBadgeText: l1 > 0.45 ? "#18181b" : "#ffffff",
+                },
+              });
+            }
+          }
+        }
+
+        // 4. Accent color consistency
+        if (
+          dominantAccent &&
+          slide?.customAccentColor &&
+          String(slide.customAccentColor).toLowerCase() !== dominantAccent &&
+          accentCounts.get(dominantAccent)! >= Math.max(2, Math.floor(slides.length * 0.4))
+        ) {
+          issues.push({
+            id: `accent-${idx}`,
+            slideIndex: idx,
+            slideTitle,
+            severity: "low",
+            category: "structure",
+            titleKo: "강조 색상 일관성 불일치",
+            titleEn: "Inconsistent Accent Color",
+            descriptionKo: `덱의 주요 강조색(${dominantAccent})과 다른 강조색(${slide.customAccentColor})이 사용되었습니다.`,
+            descriptionEn: `Uses ${slide.customAccentColor} while deck dominant accent is ${dominantAccent}.`,
+            fixLabelKo: "대표 강조색 통일",
+            fixLabelEn: "Match deck accent",
+            fixType: "normalize-accent",
+            patch: { customAccentColor: dominantAccent },
+          });
+        }
+
+        // 5. Missing speaker notes
+        const hasNotes = Boolean((slide?.notesKo || "").trim() || (slide?.notesId || "").trim());
+        if (!hasNotes) {
+          issues.push({
+            id: `notes-${idx}`,
+            slideIndex: idx,
+            slideTitle,
+            severity: "low",
+            category: "notes",
+            titleKo: "발표자 노트 비어 있음",
+            titleEn: "Missing Speaker Notes",
+            descriptionKo: "리허설 및 듀얼 모니터 발표를 위한 스크립트를 자동으로 작성할 수 있습니다.",
+            descriptionEn: "Generate concise presenter talking points for smooth delivery.",
+            fixLabelKo: "AI 노트 생성",
+            fixLabelEn: "Generate notes",
+            fixType: "generate-notes",
+          });
+        }
+      });
+
+      const highCount = issues.filter((i) => i.severity === "high").length;
+      const medCount = issues.filter((i) => i.severity === "medium").length;
+      const lowCount = issues.filter((i) => i.severity === "low").length;
+      const rawScore = 100 - highCount * 12 - medCount * 6 - lowCount * 2;
+      const score = Math.max(35, Math.min(100, rawScore));
+
+      let summaryKo =
+        issues.length === 0
+          ? "전체 슬라이드의 밀도, 대비, 발표 노트 구성이 매우 균형 잡혀 있습니다."
+          : `총 ${slides.length}장 중 개선 권장 항목 ${issues.length}건(높음 ${highCount}, 보통 ${medCount}, 낮음 ${lowCount})을 발견했습니다.`;
+      let summaryEn =
+        issues.length === 0
+          ? "All slides show balanced density, readable contrast, and complete presenter notes."
+          : `Found ${issues.length} actionable improvement(s) across ${slides.length} slides (${highCount} high, ${medCount} medium, ${lowCount} low).`;
+
+      // Enrich summary with Gemini when available
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
+      if (ai && issues.length > 0) {
+        try {
+          const constitutionDirective = getConstitutionDirective(constitution);
+          const compactDeck = slides.slice(0, 14).map((s: any, i: number) => ({
+            i,
+            layout: s.layout,
+            title: s.titleKo || s.titleId || "",
+            bullets: Array.isArray(s.bullets) ? s.bullets.length : 0,
+            hasNotes: Boolean((s.notesKo || "").trim()),
+          }));
+          const response = await ai.models.generateContent({
+            model: await resolveGeminiModel(modelConfig),
+            contents: `You are an executive presentation design auditor.
+${constitutionDirective}
+Review this deck outline and issue count, then write a crisp 1-2 sentence executive diagnosis in Korean ("summaryKo") and English ("summaryEn").
+Deck: ${JSON.stringify(compactDeck)}
+Detected issues count: ${issues.length} (high=${highCount}, medium=${medCount}, low=${lowCount})
+Return strictly JSON: { "summaryKo": "...", "summaryEn": "..." }`,
+            config: { responseMimeType: "application/json" },
+          });
+          const parsed = safeParseGeminiJson<any>(response.text, null);
+          if (parsed?.summaryKo) summaryKo = String(parsed.summaryKo).slice(0, 220);
+          if (parsed?.summaryEn) summaryEn = String(parsed.summaryEn).slice(0, 220);
+        } catch (err: any) {
+          console.warn("AI deck audit summary fallback:", err?.message || err);
+        }
+      }
+
+      return res.json({
+        score,
+        slideCount: slides.length,
+        summaryKo,
+        summaryEn,
+        issues,
+        provider: ai ? "gemini-cloud" : "smart-heuristic",
+        analyzedAt: Date.now(),
+      });
+    } catch (error: any) {
+      console.error("AI Deck Audit error:", error);
+      res.status(500).json({ error: "Failed to audit presentation deck" });
+    }
+  });
+
+  // Phase 3: AI Speaker Notes & Presenter Script Generator (single slide or entire deck)
+  app.post("/api/ai-speaker-notes", async (req, res) => {
+    try {
+      const { slides, tone = "consulting", modelConfig, constitution } = req.body;
+      if (!Array.isArray(slides) || slides.length === 0) {
+        return res.status(400).json({ error: "slides array is required" });
+      }
+
+      const buildFallbackNotes = (s: any, idx: number, total: number) => {
+        const title = s?.titleKo || s?.titleId || `슬라이드 ${idx + 1}`;
+        const points = Array.isArray(s?.bullets)
+          ? s.bullets
+              .slice(0, 3)
+              .map((b: any) => b?.titleKo || b?.descKo || "")
+              .filter(Boolean)
+          : [];
+        const stats = Array.isArray(s?.stats)
+          ? s.stats
+              .slice(0, 2)
+              .map((st: any) => `${st?.labelKo || ""} ${st?.value || ""}`.trim())
+              .filter(Boolean)
+          : [];
+        const opening =
+          idx === 0
+            ? `안녕하세요. 오늘은 "${title}"를 중심으로 주요 전략과 기대 효과를 말씀드리겠습니다.`
+            : `이번 장표에서는 "${title}"의 핵심 내용을 짚어보겠습니다.`;
+        const body =
+          points.length > 0
+            ? ` 주요 포인트는 ${points.join(", ")}입니다.`
+            : stats.length > 0
+            ? ` 특히 주목할 수치는 ${stats.join(", ")}입니다.`
+            : s?.subtitleKo
+            ? ` ${s.subtitleKo}`
+            : "";
+        const closing =
+          idx === total - 1
+            ? " 이상으로 발표를 마치겠습니다. 질문 있으시면 편하게 말씀해 주세요."
+            : " 다음 슬라이드에서 구체적인 실행 방안을 이어서 살펴보겠습니다.";
+        const enTitle = s?.titleId || s?.titleKo || `Slide ${idx + 1}`;
+        return {
+          slideId: s.id,
+          notesKo: `${opening}${body}${closing}`.trim(),
+          notesId: `Here we highlight "${enTitle}". Focus on the key takeaway and transition smoothly to the next slide.`,
+          durationSec: Math.max(30, Math.min(120, 35 + points.length * 15)),
+        };
+      };
+
+      const fallbackResults = slides.map((s: any, idx: number) => buildFallbackNotes(s, idx, slides.length));
+      const ai = modelConfig?.provider === "offline-rule" ? null : getAi();
+      if (!ai) {
+        return res.json({ notes: fallbackResults, provider: "smart-heuristic" });
+      }
+
+      const constitutionDirective = getConstitutionDirective(constitution);
+      const compactInput = slides.map((s: any, idx: number) => ({
+        id: s.id,
+        order: idx + 1,
+        layout: s.layout,
+        titleKo: s.titleKo || "",
+        titleId: s.titleId || "",
+        subtitleKo: s.subtitleKo || "",
+        bullets: Array.isArray(s.bullets)
+          ? s.bullets.slice(0, 5).map((b: any) => `${b.titleKo || ""}: ${b.descKo || ""}`.trim())
+          : [],
+        stats: Array.isArray(s.stats)
+          ? s.stats.slice(0, 4).map((st: any) => `${st.labelKo || ""} ${st.value || ""}`.trim())
+          : [],
+        calloutKo: s.calloutKo || "",
+      }));
+
+      try {
+        const response = await ai.models.generateContent({
+          model: await resolveGeminiModel(modelConfig),
+          contents: `You are an executive speechwriter creating natural, concise speaker scripts for a presentation.
+Tone preset: ${tone}
+${constitutionDirective}
+
+Slides:
+${JSON.stringify(compactInput, null, 2)}
+
+For EACH slide, generate:
+- "slideId": exact id from input
+- "notesKo": natural spoken Korean presenter script (2-4 crisp sentences, ~45-75 seconds, include a smooth transition phrase)
+- "notesId": matching concise English presenter script (2-3 sentences)
+- "durationSec": estimated speaking time in seconds (30-120)
+
+Return strictly JSON array:
+{ "notes": [ { "slideId": "...", "notesKo": "...", "notesId": "...", "durationSec": 50 } ] }`,
+          config: {
+            responseMimeType: "application/json",
+            ...(constitutionDirective ? { systemInstruction: constitutionDirective.trim() } : {}),
+          },
+        });
+        const parsed = safeParseGeminiJson<any>(response.text, null);
+        if (Array.isArray(parsed?.notes) && parsed.notes.length > 0) {
+          const mapById = new Map<string, any>();
+          parsed.notes.forEach((n: any) => {
+            if (n?.slideId) mapById.set(String(n.slideId), n);
+          });
+          const merged = fallbackResults.map((fb) => {
+            const hit = mapById.get(String(fb.slideId));
+            if (!hit) return fb;
+            return {
+              slideId: fb.slideId,
+              notesKo: typeof hit.notesKo === "string" && hit.notesKo.trim() ? hit.notesKo.trim().slice(0, 800) : fb.notesKo,
+              notesId: typeof hit.notesId === "string" && hit.notesId.trim() ? hit.notesId.trim().slice(0, 800) : fb.notesId,
+              durationSec: Number.isFinite(Number(hit.durationSec)) ? Math.max(20, Math.min(180, Math.round(Number(hit.durationSec)))) : fb.durationSec,
+            };
+          });
+          return res.json({ notes: merged, provider: "gemini-cloud" });
+        }
+      } catch (geminiErr: any) {
+        console.warn("AI speaker notes fallback:", geminiErr?.message || geminiErr);
+      }
+
+      return res.json({ notes: fallbackResults, provider: "smart-heuristic" });
+    } catch (error: any) {
+      console.error("AI Speaker Notes error:", error);
+      res.status(500).json({ error: "Failed to generate speaker notes" });
+    }
+  });
+
   // Intranet RAG Auto-Pilot Diff & Recommendation Engine
   app.post("/api/ai-rag-autopilot", async (req, res) => {
     try {

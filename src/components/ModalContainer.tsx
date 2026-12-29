@@ -64,6 +64,9 @@ const AuthModal = React.lazy(() =>
 const LegalPolicyModal = React.lazy(() =>
   import("./LegalPolicyModal").then((m) => ({ default: m.LegalPolicyModal }))
 );
+const AiDeckAuditModal = React.lazy(() =>
+  import("./AiDeckAuditModal").then((m) => ({ default: m.AiDeckAuditModal }))
+);
 
 export const ModalContainer: React.FC = () => {
   const slideCtx = useSlideContext();
@@ -262,6 +265,9 @@ export const ModalContainer: React.FC = () => {
 
       {/* Modal: Legal Policies & Open Source Licenses */}
       {isModalOpen("legal") && <LegalPolicyModal />}
+
+      {/* Modal: Phase 3 AI Deck Quality Audit & Auto-Fix */}
+      {isModalOpen("deckAudit") && <AiDeckAuditModal />}
 
       {/* Hidden Print View for 16:9 PDF Export */}
       <PrintView slides={slides} language={language} theme={currentTheme} />

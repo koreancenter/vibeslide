@@ -997,6 +997,82 @@ export const FreeFormOverlay: React.FC<FreeFormOverlayProps> = ({
                 </>
               )}
 
+              {/* Chart-Specific Controls (type switcher + value labels toggle) */}
+              {selectedElement.type === "chart" && selectedElement.chartData && slideCtx && slide && (
+                <>
+                  {(["bar", "line", "donut", "waterfall"] as const).map((ct) => {
+                    const active = selectedElement.chartData?.chartType === ct;
+                    const label =
+                      ct === "bar"
+                        ? isKo
+                          ? "막대"
+                          : "Bar"
+                        : ct === "line"
+                        ? isKo
+                          ? "꺾은선"
+                          : "Line"
+                        : ct === "donut"
+                        ? isKo
+                          ? "도넛"
+                          : "Donut"
+                        : isKo
+                        ? "폭포수"
+                        : "Waterfall";
+                    return (
+                      <button
+                        key={ct}
+                        type="button"
+                        onClick={() => {
+                          const nextOverlays = (slide.overlayElements || []).map((ov) =>
+                            ov.id === selectedElement.id && ov.chartData
+                              ? { ...ov, chartData: { ...ov.chartData, chartType: ct } }
+                              : ov
+                          );
+                          slideCtx.handleUpdateSlide(
+                            { ...slide, overlayElements: nextOverlays },
+                            true,
+                            isKo ? `차트 유형 변경: ${label}` : `Switch chart: ${label}`
+                          );
+                        }}
+                        className={`px-1.5 py-1 rounded text-[10.5px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? "bg-[var(--text-primary)] text-[var(--bg-surface)]"
+                            : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)]"
+                        }`}
+                        title={label}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextShow = selectedElement.chartData?.showValues === false;
+                      const nextOverlays = (slide.overlayElements || []).map((ov) =>
+                        ov.id === selectedElement.id && ov.chartData
+                          ? { ...ov, chartData: { ...ov.chartData, showValues: nextShow } }
+                          : ov
+                      );
+                      slideCtx.handleUpdateSlide(
+                        { ...slide, overlayElements: nextOverlays },
+                        true,
+                        isKo ? "차트 수치 레이블 토글" : "Toggle chart value labels"
+                      );
+                    }}
+                    className={`px-1.5 py-1 rounded text-[10.5px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                      selectedElement.chartData.showValues !== false
+                        ? "border-[var(--border-strong)] text-[var(--text-primary)] bg-[var(--hover-surface)]"
+                        : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    }`}
+                    title={isKo ? "수치 표시 토글" : "Toggle numeric labels"}
+                  >
+                    {isKo ? "수치" : "123"}
+                  </button>
+                  <div className="w-px h-4 bg-[var(--border-hairline)] mx-0.5" />
+                </>
+              )}
+
               {/* Alignment Popover Trigger (non-connectors) */}
               {selectedElement.type !== "connector" && (
                 <div className="relative flex items-center">

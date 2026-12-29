@@ -608,4 +608,87 @@ export async function extractStyleFromImage(params: {
   return await res.json();
 }
 
+export interface DeckAuditIssue {
+  id: string;
+  slideIndex: number;
+  slideTitle: string;
+  severity: "high" | "medium" | "low";
+  category: "density" | "clarity" | "contrast" | "notes" | "structure";
+  titleKo: string;
+  titleEn: string;
+  descriptionKo: string;
+  descriptionEn: string;
+  fixLabelKo: string;
+  fixLabelEn: string;
+  fixType:
+    | "trim-bullets"
+    | "add-takeaway"
+    | "fix-badge-contrast"
+    | "generate-notes"
+    | "normalize-accent"
+    | "none";
+  patch?: Partial<SlideData>;
+}
+
+export interface DeckAuditResponse {
+  score: number;
+  slideCount: number;
+  summaryKo: string;
+  summaryEn: string;
+  issues: DeckAuditIssue[];
+  provider?: string;
+  analyzedAt?: number;
+}
+
+export async function auditDeckWithAi(params: {
+  slides: SlideData[];
+  modelConfig?: any;
+  constitution?: DesignConstitution;
+}): Promise<DeckAuditResponse> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/ai-deck-audit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to audit deck");
+  }
+  return await res.json();
+}
+
+export interface GeneratedSpeakerNote {
+  slideId: string;
+  notesKo: string;
+  notesId: string;
+  durationSec: number;
+}
+
+export async function generateSpeakerNotesWithAi(params: {
+  slides: SlideData[];
+  tone?: string;
+  modelConfig?: any;
+  constitution?: DesignConstitution;
+}): Promise<{ notes: GeneratedSpeakerNote[]; provider?: string }> {
+  const activeConstitution = params.constitution ?? loadDesignConstitution();
+  const res = await fetch("/api/ai-speaker-notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...params,
+      constitution: activeConstitution,
+    }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || "Failed to generate speaker notes");
+  }
+  return await res.json();
+}
+
+
 

@@ -387,6 +387,12 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
                 {isKo ? "AI 개선 제안 적용" : "Apply AI Improvements"}
               </PopoverMenuItem>
               <PopoverMenuItem
+                onClick={() => closeAndRun(() => modalCtx.openModal("deckAudit"))}
+                trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">{isKo ? "진단" : "Audit"}</span>}
+              >
+                {isKo ? "AI 덱 진단 및 자동 보정..." : "AI Deck Audit & Auto-Fix..."}
+              </PopoverMenuItem>
+              <PopoverMenuItem
                 onClick={() => closeAndRun(onOpenBatchTranslate)}
                 trailing={<span className="text-[10px] text-[var(--text-muted)] font-mono">{isKo ? "한↔인니" : "KO↔ID"}</span>}
               >

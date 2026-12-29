@@ -21,7 +21,8 @@ export type ModalType =
   | "addSlide"
   | "auth"
   | "themeSettings"
-  | "legal";
+  | "legal"
+  | "deckAudit";
 
 interface ModalContextType {
   openModal: (modal: ModalType) => void;

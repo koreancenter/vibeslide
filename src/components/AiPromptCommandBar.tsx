@@ -38,6 +38,7 @@ import {
   generateChartWithAi,
   injectTemplateWithAi,
   extractStyleFromImage,
+  generateSpeakerNotesWithAi,
   ExtractedStyleResult,
   RedesignVariant,
   AttachedImagePayload,
@@ -993,7 +994,67 @@ export const AiPromptCommandBar: React.FC = () => {
           )
         : { kind: "slide-default" as const };
 
-      if (intent.kind === "extract-style" && attachedPayload) {
+      if (intent.kind === "deck-audit") {
+        modalCtx.openModal("deckAudit");
+        slideCtx.triggerToast(
+          isKo ? "AI 덱 진단 창을 열었습니다." : "Opened AI Deck Audit."
+        );
+      } else if (intent.kind === "speaker-notes") {
+        const targetSlides = intent.applyToAll ? slideCtx.slides : [activeSlideSnapshot];
+        setProgressStep(
+          intent.applyToAll
+            ? isKo
+              ? `전체 ${targetSlides.length}장 발표자 노트를 작성하는 중...`
+              : `Writing speaker notes for ${targetSlides.length} slides...`
+            : isKo
+            ? "현재 슬라이드 발표자 노트를 작성하는 중..."
+            : "Writing speaker notes for this slide..."
+        );
+        const res = await generateSpeakerNotesWithAi({
+          slides: targetSlides,
+          tone,
+          modelConfig: aiConfig,
+          constitution: slideCtx.constitution,
+        });
+        const noteMap = new Map(res.notes.map((n) => [n.slideId, n]));
+        if (intent.applyToAll) {
+          const nextSlides = slideCtx.slides.map((s) => {
+            const hit = noteMap.get(s.id);
+            return hit ? { ...s, notesKo: hit.notesKo, notesId: hit.notesId } : s;
+          });
+          slideCtx.setSlidesWithHistory(
+            nextSlides,
+            isKo ? "AI 전체 발표자 노트 생성" : "AI Speaker Notes (Deck)",
+            slideCtx.activeSlideIndex,
+            true
+          );
+          setHasUnrevertedAiEdit(true);
+          slideCtx.triggerToast(
+            isKo
+              ? `${res.notes.length}개 슬라이드의 발표자 노트를 생성했습니다.`
+              : `Generated speaker notes for ${res.notes.length} slides.`
+          );
+        } else {
+          const hit = noteMap.get(activeSlideSnapshot.id) || res.notes[0];
+          if (hit) {
+            slideCtx.handleUpdateSlide(
+              {
+                ...activeSlideSnapshot,
+                notesKo: hit.notesKo,
+                notesId: hit.notesId,
+              },
+              true,
+              isKo ? "AI 발표자 노트 생성" : "AI Speaker Notes"
+            );
+            setHasUnrevertedAiEdit(true);
+            slideCtx.triggerToast(
+              isKo
+                ? `발표자 노트를 저장했습니다 (예상 ${hit.durationSec}초).`
+                : `Speaker notes saved (~${hit.durationSec}s).`
+            );
+          }
+        }
+      } else if (intent.kind === "extract-style" && attachedPayload) {
         setProgressStep(
           isKo
             ? "첨부 이미지에서 디자인 스타일을 추출하는 중..."
