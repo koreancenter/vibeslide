@@ -207,18 +207,18 @@ export const AiDeckAuditModal: React.FC = () => {
     if (severity === "high") {
       return {
         label: isKo ? "높음" : "High",
-        cls: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-900/60",
+        jewelClass: "sb-jewel-rose",
       };
     }
     if (severity === "medium") {
       return {
         label: isKo ? "보통" : "Medium",
-        cls: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900/60",
+        jewelClass: "sb-jewel-amber",
       };
     }
     return {
       label: isKo ? "권장" : "Low",
-      cls: "bg-[var(--bg-canvas)] text-[var(--text-secondary)] border-[var(--border-hairline)]",
+      jewelClass: "sb-jewel-slate",
     };
   };
 
@@ -365,11 +365,12 @@ export const AiDeckAuditModal: React.FC = () => {
                       <div className="min-w-0 space-y-1">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold border ${meta.cls}`}
+                            className={`inline-flex items-center gap-1.5 text-[11px] sb-jewel-label ${meta.jewelClass}`}
                           >
-                            {meta.label}
+                            <span className="sb-jewel-dot" aria-hidden="true" />
+                            <span>{meta.label}</span>
                           </span>
-                          <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                          <span className="text-[11px] font-mono text-[var(--text-muted)] tnum">
                             #{issue.slideIndex + 1}
                           </span>
                           <span className="text-xs font-semibold text-[var(--text-primary)] truncate">

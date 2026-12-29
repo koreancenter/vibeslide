@@ -37,6 +37,10 @@ export function applyUiThemeToDocument(mode: UiThemeMode): ResolvedUiTheme {
       root.classList.remove("dark");
     }
     root.dataset.uiTheme = resolved;
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute("content", resolved === "dark" ? "#0a0c10" : "#fafafa");
+    }
   }
   return resolved;
 }

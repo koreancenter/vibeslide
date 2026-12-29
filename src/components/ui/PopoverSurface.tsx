@@ -19,15 +19,14 @@ export const PopoverSurface = React.forwardRef<HTMLDivElement, PopoverSurfacePro
     },
     ref
   ) => {
-    const bgClass =
-      surface === "elevated" ? "bg-[var(--bg-elevated)]" : "bg-[var(--bg-surface)]";
     const padClass =
       padding === "menu" ? "py-1.5" : padding === "panel" ? "p-3" : "";
 
     return (
       <div
         ref={ref}
-        className={`${bgClass} border border-[var(--border-hairline)] rounded-lg shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] ${zIndexClass} text-xs text-[var(--text-primary)] font-sans animate-fadeIn ${padClass} ${className}`.trim()}
+        data-surface={surface}
+        className={`sb-glass-popover rounded-lg ${zIndexClass} text-xs text-[var(--text-primary)] font-sans animate-fadeIn ${padClass} ${className}`.trim()}
         {...props}
       >
         {children}

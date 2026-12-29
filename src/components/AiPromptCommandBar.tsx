@@ -1685,10 +1685,10 @@ export const AiPromptCommandBar: React.FC = () => {
       className={`fixed ${Z_LAYERS.floatingWindow} pointer-events-auto w-[400px] sm:w-[440px] max-w-[calc(100vw-16px)]`}
     >
       <div
-        className={`bg-[var(--bg-surface)] border transition-[border-color,box-shadow] duration-150 ${
+        className={`sb-glass-modal transition-[border-color,box-shadow] duration-150 ${
           isDraggingWindow
-            ? "border-[var(--border-strong)] shadow-[0_12px_28px_-6px_rgba(17,24,39,0.12)] dark:shadow-[0_20px_48px_-10px_rgba(0,0,0,0.75)]"
-            : "border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.08)] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.6)]"
+            ? "!border-[var(--border-strong)] shadow-[0_14px_34px_-8px_rgba(17,24,39,0.18)] dark:shadow-[0_24px_56px_-10px_rgba(0,0,0,0.8)]"
+            : ""
         } rounded-xl w-full overflow-visible flex flex-col text-[var(--text-primary)] font-sans relative`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}

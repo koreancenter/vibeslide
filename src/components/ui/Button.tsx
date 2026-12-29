@@ -98,9 +98,9 @@ export const IconButton: React.FC<IconButtonProps> = ({
     "relative inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:pointer-events-none shrink-0";
 
   const sizes: Record<NonNullable<IconButtonProps["size"]>, string> = {
-    xs: "w-6 h-6 rounded-md",
-    sm: "w-7 h-7 rounded-md",
-    md: "w-8 h-8 rounded-lg",
+    xs: "min-w-8 min-h-8 sm:min-w-0 sm:min-h-0 w-6 h-6 rounded-md",
+    sm: "min-w-9 min-h-9 sm:min-w-0 sm:min-h-0 w-7 h-7 rounded-md",
+    md: "min-w-9 min-h-9 sm:min-w-0 sm:min-h-0 w-8 h-8 rounded-lg",
   };
 
   const variants: Record<NonNullable<IconButtonProps["variant"]>, string> = {

@@ -1,35 +1,136 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from "react";
-import { SlideData } from "../../types";
+import { CanvasElement, SlideData } from "../../types";
 import { parseMarkdownToSlides, slidesToMarkdown } from "../../utils/markdownParser";
 import { useSlideContext } from "../../context/SlideContext";
+import { aiSlideAssist, generateChartWithAi, generateImageWithAi } from "../../utils/api";
+import { loadAiModelConfig } from "../../utils/aiModelConfig";
+import { isLightBackground } from "../../utils/luminosity";
+import { evaluateSlideHealth } from "./slideHealth";
 import {
   Wand2,
   RefreshCw,
   AlertTriangle,
+  BarChart3,
+  Image as ImageIcon,
+  Table2,
+  Quote,
+  Gauge,
+  PlusSquare,
+  UploadCloud,
+  Sparkles,
 } from "lucide-react";
 
 interface MarkdownPaneProps {
   slides: SlideData[];
   activeSlideIndex: number;
   onSelectSlide: (index: number) => void;
+  onUpdateSlide?: (updated: SlideData, immediate?: boolean, actionDesc?: string) => void;
   onUpdateAllSlides?: (slides: SlideData[]) => void;
   onSyncMarkdownToSlides?: (slides: SlideData[]) => void;
   highlightedField?: string | null;
   onHighlightedFieldChange?: (field: string | null) => void;
 }
 
+type SlashCommandItem = {
+  key: string;
+  trigger: string;
+  labelKo: string;
+  labelEn: string;
+  hintKo: string;
+  hintEn: string;
+  icon: React.FC<{ className?: string; strokeWidth?: number }>;
+  kind: "ai-chart" | "ai-image" | "snippet";
+  snippet?: string;
+};
+
+const SLASH_COMMANDS: SlashCommandItem[] = [
+  {
+    key: "chart",
+    trigger: "/차트",
+    labelKo: "AI 차트 위젯",
+    labelEn: "AI Chart Widget",
+    hintKo: "예: /차트 Q1 120, Q2 155, Q3 190",
+    hintEn: "e.g. /chart Q1 120, Q2 155, Q3 190",
+    icon: BarChart3,
+    kind: "ai-chart",
+  },
+  {
+    key: "image",
+    trigger: "/이미지",
+    labelKo: "AI 이미지 생성",
+    labelEn: "AI Image",
+    hintKo: "예: /이미지 미니멀 클라우드 네트워크",
+    hintEn: "e.g. /image minimal cloud network",
+    icon: ImageIcon,
+    kind: "ai-image",
+  },
+  {
+    key: "callout",
+    trigger: "/콜아웃",
+    labelKo: "핵심 결론 문구",
+    labelEn: "Key Takeaway",
+    hintKo: "하단 시사점 강조 블록 삽입",
+    hintEn: "Insert bottom takeaway block",
+    icon: Quote,
+    kind: "snippet",
+    snippet: "> 핵심 시사점: 핵심 결론 한 줄을 입력하세요.",
+  },
+  {
+    key: "table",
+    trigger: "/비교표",
+    labelKo: "비교표 템플릿",
+    labelEn: "Comparison Table",
+    hintKo: "3열 마크다운 비교표 삽입",
+    hintEn: "Insert 3-column table",
+    icon: Table2,
+    kind: "snippet",
+    snippet: "| 구분 | 기존 방식 | 제안 방식 |\n| --- | --- | --- |\n| 속도 | 보통 | 3배 향상 |\n| 비용 | 높음 | 40% 절감 |",
+  },
+  {
+    key: "kpi",
+    trigger: "/통계",
+    labelKo: "핵심 지표(KPI)",
+    labelEn: "KPI Bullets",
+    hintKo: "수치 강조 항목 3개 삽입",
+    hintEn: "Insert 3 KPI items",
+    icon: Gauge,
+    kind: "snippet",
+    snippet: "- 매출 성장률: +42% 전년 대비\n- 고객 유지율: 94.8% 기록\n- 도입 기간: 평균 2주 단축",
+  },
+  {
+    key: "slide",
+    trigger: "/슬라이드",
+    labelKo: "새 슬라이드 구분",
+    labelEn: "New Slide Break",
+    hintKo: "--- 구분선과 새 제목 삽입",
+    hintEn: "Insert --- page break",
+    icon: PlusSquare,
+    kind: "snippet",
+    snippet: "\n---\n\n# 새 슬라이드 제목\n## 핵심 부제목을 입력하세요\n- 포인트 1\n- 포인트 2",
+  },
+];
+
+function serializeSingleSlide(slide: SlideData): string {
+  return slidesToMarkdown([slide]).trim();
+}
 
 export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   slides,
   activeSlideIndex,
   onSelectSlide,
+  onUpdateSlide,
   onUpdateAllSlides,
   onSyncMarkdownToSlides,
   highlightedField,
   onHighlightedFieldChange,
 }) => {
-  const { constitution, language } = useSlideContext();
+  const slideCtx = useSlideContext();
+  const { constitution, language } = slideCtx;
   const isKo = language === "ko";
+  const activeSlide = slides[activeSlideIndex];
+
+  // Scope: edit active slide only (safe focus) or full deck markdown
+  const [scope, setScope] = useState<"slide" | "deck">("slide");
   const [rawMarkdown, setRawMarkdown] = useState<string>("");
   const [isFocused, setIsFocused] = useState<boolean>(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -38,15 +139,61 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   const [activeLine, setActiveLine] = useState<number>(1);
   const [lineHeights, setLineHeights] = useState<number[]>([24]);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [isRefiningSlide, setIsRefiningSlide] = useState<boolean>(false);
+  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [statusType, setStatusType] = useState<"info" | "warning" | "error">("info");
+
+  // Slash command menu state
+  const [slashQuery, setSlashQuery] = useState<string | null>(null);
+  const [slashActiveIdx, setSlashActiveIdx] = useState<number>(0);
 
   const lines = useMemo(
     () => (rawMarkdown ? rawMarkdown.split("\n") : [""]),
     [rawMarkdown]
   );
 
-  // Measure the exact rendered visual height of each logical line (including soft wraps)
+  // Compute live slide health dots mapped to each heading line in the gutter
+  const lineHealthDots = useMemo(() => {
+    const map = new Map<number, ReturnType<typeof evaluateSlideHealth>>();
+    if (scope === "slide") {
+      if (activeSlide) {
+        map.set(1, evaluateSlideHealth(activeSlide, activeSlideIndex, isKo));
+      }
+      return map;
+    }
+
+    let currentSlideIdx = 0;
+    let expectHeading = true;
+    lines.forEach((line, idx) => {
+      const trimmed = line.trim();
+      if (trimmed === "---") {
+        currentSlideIdx += 1;
+        expectHeading = true;
+        return;
+      }
+      if (expectHeading && trimmed.startsWith("# ") && slides[currentSlideIdx]) {
+        map.set(idx + 1, evaluateSlideHealth(slides[currentSlideIdx], currentSlideIdx, isKo));
+        expectHeading = false;
+      }
+    });
+    return map;
+  }, [scope, activeSlide, activeSlideIndex, isKo, lines, slides]);
+
+  const filteredSlashCommands = useMemo(() => {
+    if (slashQuery === null) return [];
+    const q = slashQuery.trim().toLowerCase();
+    if (!q) return SLASH_COMMANDS;
+    return SLASH_COMMANDS.filter(
+      (cmd) =>
+        cmd.trigger.toLowerCase().includes(q) ||
+        cmd.key.includes(q) ||
+        cmd.labelKo.toLowerCase().includes(q) ||
+        cmd.labelEn.toLowerCase().includes(q)
+    );
+  }, [slashQuery]);
+
+  // Measure visual line heights (accounting for soft wraps)
   const measureLineHeights = useCallback(() => {
     const ta = textareaRef.current;
     const mirror = mirrorRef.current;
@@ -99,9 +246,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     const ta = textareaRef.current;
     if (!ta) return;
 
-    const observer = new ResizeObserver(() => {
-      measureLineHeights();
-    });
+    const observer = new ResizeObserver(() => measureLineHeights());
     observer.observe(ta);
 
     let cancelled = false;
@@ -117,73 +262,110 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     };
   }, [measureLineHeights]);
 
-  // Sync slides into rawMarkdown when not actively focused
+  // Sync slides -> rawMarkdown when not actively typing
   useEffect(() => {
-    if (!isFocused && slides && slides.length > 0) {
-      const md = slidesToMarkdown(slides);
-      if (md !== rawMarkdown) {
-        setRawMarkdown(md);
-      }
-    }
-  }, [slides, isFocused]);
-
-  // Debounced sync from rawMarkdown back to slides (300ms)
-  useEffect(() => {
-    if (isFocused && onSyncMarkdownToSlides) {
-      const handler = setTimeout(() => {
-        const parsed = parseMarkdownToSlides(rawMarkdown);
-        const mergedSlides = parsed.map((p, i) => {
-          const existing = slides[i] || {};
-          const structureChanged =
-            existing.titleKo !== p.titleKo ||
-            existing.subtitleKo !== p.subtitleKo ||
-            existing.bullets?.length !== p.bullets?.length ||
-            Boolean(existing.customTable) !== Boolean(p.customTable) ||
-            Boolean(existing.image) !== Boolean(p.image);
-
-          return {
-            ...existing,
-            ...p,
-            layout: structureChanged ? p.layout : (existing.layout || p.layout),
-            id: existing.id || p.id,
-          } as SlideData;
-        });
-        onSyncMarkdownToSlides(mergedSlides);
-      }, 300);
-      return () => clearTimeout(handler);
-    }
-  }, [rawMarkdown, isFocused]);
-
-  // Listen to highlightedField updates from parent (Canvas click-to-sync)
-  useEffect(() => {
-    if (!highlightedField || !textareaRef.current) return;
     if (isFocused) return;
+    if (scope === "slide" && activeSlide) {
+      const md = serializeSingleSlide(activeSlide);
+      if (md !== rawMarkdown) setRawMarkdown(md);
+    } else if (scope === "deck" && slides.length > 0) {
+      const md = slidesToMarkdown(slides);
+      if (md !== rawMarkdown) setRawMarkdown(md);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slides, activeSlideIndex, scope, isFocused]);
+
+  const commitMarkdownToSlides = useCallback(
+    (mdText: string) => {
+      if (scope === "slide") {
+        if (!activeSlide || !onUpdateSlide) return;
+        const parsed = parseMarkdownToSlides(mdText);
+        if (parsed.length === 0) return;
+        const p = parsed[0];
+        const structureChanged =
+          activeSlide.titleKo !== p.titleKo ||
+          activeSlide.subtitleKo !== p.subtitleKo ||
+          activeSlide.bullets?.length !== p.bullets?.length ||
+          Boolean(activeSlide.customTable) !== Boolean(p.customTable) ||
+          Boolean(activeSlide.image) !== Boolean(p.image);
+        onUpdateSlide(
+          {
+            ...activeSlide,
+            ...p,
+            layout: structureChanged ? p.layout : activeSlide.layout || p.layout,
+            id: activeSlide.id,
+            slideNumber: activeSlide.slideNumber,
+            overlayElements: activeSlide.overlayElements,
+            customBg: activeSlide.customBg,
+            customAccentColor: activeSlide.customAccentColor,
+            customAccentSecondary: activeSlide.customAccentSecondary,
+            customBadgeBg: activeSlide.customBadgeBg,
+            customBadgeText: activeSlide.customBadgeText,
+            brandWatermark: activeSlide.brandWatermark,
+          },
+          false
+        );
+        return;
+      }
+
+      if (!onSyncMarkdownToSlides) return;
+      const parsed = parseMarkdownToSlides(mdText);
+      const mergedSlides = parsed.map((p, i) => {
+        const existing = slides[i] || {};
+        const structureChanged =
+          existing.titleKo !== p.titleKo ||
+          existing.subtitleKo !== p.subtitleKo ||
+          existing.bullets?.length !== p.bullets?.length ||
+          Boolean(existing.customTable) !== Boolean(p.customTable) ||
+          Boolean(existing.image) !== Boolean(p.image);
+
+        return {
+          ...existing,
+          ...p,
+          layout: structureChanged ? p.layout : existing.layout || p.layout,
+          id: existing.id || p.id,
+        } as SlideData;
+      });
+      onSyncMarkdownToSlides(mergedSlides);
+    },
+    [scope, activeSlide, onUpdateSlide, onSyncMarkdownToSlides, slides]
+  );
+
+  // Debounced sync while editing
+  useEffect(() => {
+    if (!isFocused) return;
+    const handler = setTimeout(() => {
+      commitMarkdownToSlides(rawMarkdown);
+    }, 320);
+    return () => clearTimeout(handler);
+  }, [rawMarkdown, isFocused, commitMarkdownToSlides]);
+
+  // Listen to highlightedField from canvas click-to-sync
+  useEffect(() => {
+    if (!highlightedField || !textareaRef.current || isFocused) return;
     const ta = textareaRef.current;
     const text = ta.value;
 
-    const slideBlocks = text.split(/(?:^|\n)\s*---\s*(?:\n|$)/);
     let slideStartIndex = 0;
-    for (let i = 0; i < activeSlideIndex; i++) {
-      if (slideBlocks[i] !== undefined) {
-        const separatorMatch = text.slice(slideStartIndex).match(/(?:^|\n)\s*---\s*(?:\n|$)/);
-        const sepLength = separatorMatch ? separatorMatch[0].length : 4;
-        slideStartIndex += slideBlocks[i].length + sepLength;
+    let currentSlideText = text;
+    if (scope === "deck") {
+      const slideBlocks = text.split(/(?:^|\n)\s*---\s*(?:\n|$)/);
+      for (let i = 0; i < activeSlideIndex; i++) {
+        if (slideBlocks[i] !== undefined) {
+          const sepMatch = text.slice(slideStartIndex).match(/(?:^|\n)\s*---\s*(?:\n|$)/);
+          slideStartIndex += slideBlocks[i].length + (sepMatch ? sepMatch[0].length : 4);
+        }
       }
+      currentSlideText = slideBlocks[activeSlideIndex] || "";
     }
 
-    const currentSlideText = slideBlocks[activeSlideIndex] || "";
     let localIndex = -1;
-
     if (highlightedField === "title") {
       const match = currentSlideText.match(/(?:^|\n)#\s+/);
-      if (match && match.index !== undefined) {
-        localIndex = match.index + (match[0].startsWith("\n") ? 1 : 0);
-      }
+      if (match && match.index !== undefined) localIndex = match.index + (match[0].startsWith("\n") ? 1 : 0);
     } else if (highlightedField === "subtitle") {
       const match = currentSlideText.match(/(?:^|\n)##\s+/);
-      if (match && match.index !== undefined) {
-        localIndex = match.index + (match[0].startsWith("\n") ? 1 : 0);
-      }
+      if (match && match.index !== undefined) localIndex = match.index + (match[0].startsWith("\n") ? 1 : 0);
     } else if (highlightedField.startsWith("bullets-")) {
       const bulletIdx = parseInt(highlightedField.split("-")[1], 10);
       const regex = /(?:^|\n)[-*]\s+/g;
@@ -196,85 +378,218 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
         }
         count++;
       }
-    } else if (highlightedField === "image") {
-      const match = currentSlideText.match(/(?:^|\n)(?:!\[|http|\S+\.(?:png|jpg|jpeg|gif|svg))/);
-      if (match && match.index !== undefined) {
-        localIndex = match.index + (match[0].startsWith("\n") ? 1 : 0);
-      }
     }
 
     if (localIndex !== -1) {
       const globalIndex = slideStartIndex + localIndex;
-      const textBefore = text.substring(0, globalIndex);
-      const lineNum = textBefore.split("\n").length;
+      const lineNum = text.substring(0, globalIndex).split("\n").length;
       setActiveLine(lineNum);
-
-      // Compute exact Y-offset accounting for wrapped line heights
       let yOffset = 0;
       for (let i = 0; i < lineNum - 1 && i < lineHeights.length; i++) {
         yOffset += lineHeights[i] ?? 24;
       }
       ta.scrollTop = Math.max(0, yOffset - 72);
-      if (lineGutterRef.current) {
-        lineGutterRef.current.scrollTop = ta.scrollTop;
-      }
-
-      // Only set selection if focus is already inside this editor
-      if (document.activeElement === ta) {
-        ta.setSelectionRange(globalIndex, globalIndex + 1);
-      }
+      if (lineGutterRef.current) lineGutterRef.current.scrollTop = ta.scrollTop;
     }
-  }, [highlightedField, activeSlideIndex, isFocused, lineHeights]);
+  }, [highlightedField, activeSlideIndex, isFocused, lineHeights, scope]);
 
-  const syncCursorPosition = useCallback((ta: HTMLTextAreaElement | null) => {
+  const syncCursorPosition = useCallback(
+    (ta: HTMLTextAreaElement | null) => {
+      if (!ta) return;
+      const pos = ta.selectionStart;
+      const textBefore = ta.value.substring(0, pos);
+      const currentLineNum = textBefore.split("\n").length;
+      setActiveLine(currentLineNum);
+
+      if (scope === "deck") {
+        const sections = textBefore.split(/\n\s*---\s*\n/);
+        const targetIdx = Math.min(sections.length - 1, slides.length - 1);
+        if (targetIdx >= 0 && targetIdx !== activeSlideIndex && onSelectSlide) {
+          onSelectSlide(targetIdx);
+        }
+      }
+
+      if (lineGutterRef.current) lineGutterRef.current.scrollTop = ta.scrollTop;
+
+      // Detect slash command on the current logical line
+      const allLines = ta.value.split("\n");
+      const currentLineText = allLines[currentLineNum - 1] ?? "";
+      const slashMatch = currentLineText.match(/^\/([^\s]*)$/);
+      if (slashMatch) {
+        setSlashQuery(slashMatch[1]);
+        setSlashActiveIdx(0);
+      } else {
+        setSlashQuery(null);
+      }
+
+      // Bidirectional canvas highlighting
+      let field: string | null = null;
+      if (currentLineText.trim().startsWith("# ")) field = "title";
+      else if (currentLineText.trim().startsWith("## ")) field = "subtitle";
+      else if (currentLineText.trim().startsWith("- ") || currentLineText.trim().startsWith("* ")) {
+        const sectionBefore =
+          scope === "deck" ? textBefore.split(/\n\s*---\s*\n/).pop() || "" : textBefore;
+        const bulletsCount = (sectionBefore.match(/^[-*]\s+/gm) || []).length;
+        if (bulletsCount > 0) field = `bullets-${bulletsCount - 1}`;
+      }
+      onHighlightedFieldChange?.(field);
+    },
+    [scope, slides.length, activeSlideIndex, onSelectSlide, onHighlightedFieldChange]
+  );
+
+  const replaceCurrentLine = (newText: string) => {
+    const ta = textareaRef.current;
     if (!ta) return;
+    const docLines = rawMarkdown.split("\n");
+    const lineIdx = Math.max(0, Math.min(activeLine - 1, docLines.length - 1));
+    docLines[lineIdx] = newText;
+    const nextVal = docLines.join("\n");
+    setRawMarkdown(nextVal);
+    setSlashQuery(null);
+    commitMarkdownToSlides(nextVal);
+    requestAnimationFrame(() => ta.focus());
+  };
 
-    // Sync active slide with cursor line
-    const pos = ta.selectionStart;
-    const textBefore = ta.value.substring(0, pos);
-    const sections = textBefore.split(/\n\s*---\s*\n/);
-    const targetIdx = Math.min(sections.length - 1, slides.length - 1);
-    if (targetIdx >= 0 && targetIdx !== activeSlideIndex && onSelectSlide) {
-      onSelectSlide(targetIdx);
-    }
+  const executeInlineAiSlash = async (rawLine: string): Promise<boolean> => {
+    const trimmed = rawLine.trim();
+    const chartMatch = trimmed.match(/^\/(차트|chart)\s+(.+)/i);
+    const imgMatch = trimmed.match(/^\/(이미지|image)\s+(.+)/i);
 
-    // Gutter active line highlight (1-indexed logical line)
-    const currentLineNum = textBefore.split("\n").length;
-    setActiveLine(currentLineNum);
+    if (!chartMatch && !imgMatch) return false;
+    if (!activeSlide || !onUpdateSlide) return false;
 
-    if (lineGutterRef.current) {
-      lineGutterRef.current.scrollTop = ta.scrollTop;
-    }
+    setSlashQuery(null);
+    setIsRefiningSlide(true);
+    setStatusType("info");
 
-    // Bidirectional canvas highlighting sync using the full logical line
-    const allLines = ta.value.split("\n");
-    const currentLineText = allLines[currentLineNum - 1] ?? (textBefore.split("\n").pop() || "");
-    let field: string | null = null;
-    if (currentLineText.trim().startsWith("# ")) {
-      field = "title";
-    } else if (currentLineText.trim().startsWith("## ")) {
-      field = "subtitle";
-    } else if (currentLineText.trim().startsWith("- ") || currentLineText.trim().startsWith("* ")) {
-      const activeSlideTextBeforeCursor = sections[sections.length - 1] || "";
-      const bulletsCount = (activeSlideTextBeforeCursor.match(/^[-*]\s+/gm) || []).length;
-      if (bulletsCount > 0) {
-        field = `bullets-${bulletsCount - 1}`;
+    try {
+      if (chartMatch) {
+        const chartPrompt = chartMatch[2].trim();
+        setStatusMessage(isKo ? "AI 차트 위젯을 생성하는 중..." : "Generating chart widget...");
+        const res = await generateChartWithAi({
+          prompt: chartPrompt,
+          slideContext: {
+            title: isKo ? activeSlide.titleKo : activeSlide.titleId,
+            stats: activeSlide.stats,
+            bullets: activeSlide.bullets,
+          },
+          modelConfig: loadAiModelConfig(),
+          constitution,
+        });
+        const existing = activeSlide.overlayElements || [];
+        const maxZ = existing.reduce((m, el) => Math.max(m, el.zIndex || 0), 0);
+        const themeBg = activeSlide.customBg || slideCtx.displayedTheme.canvasBg || "#ffffff";
+        const lightCanvas = isLightBackground(themeBg);
+        const newChartEl: CanvasElement = {
+          id: `ov_chart_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          type: "chart",
+          x: 52,
+          y: 24,
+          width: 42,
+          height: 50,
+          rotation: 0,
+          zIndex: maxZ + 1,
+          content: res.chartData.title || "Chart",
+          chartData: {
+            ...res.chartData,
+            accentColor: activeSlide.customAccentColor || slideCtx.displayedTheme.accentColor,
+            accentSecondary: activeSlide.customAccentSecondary || slideCtx.displayedTheme.accentSecondary,
+          },
+          style: {
+            backgroundColor: lightCanvas ? "rgba(255,255,255,0.92)" : "rgba(24,24,27,0.78)",
+            borderColor: lightCanvas ? "rgba(24,24,27,0.12)" : "rgba(255,255,255,0.14)",
+            borderWidth: 1,
+            borderRadius: 12,
+            opacity: 1,
+          },
+        };
+        onUpdateSlide(
+          { ...activeSlide, overlayElements: [...existing, newChartEl] },
+          true,
+          isKo ? `슬래시 차트 삽입: ${res.chartData.title || "차트"}` : "Slash chart widget"
+        );
+        slideCtx.setSelectedOverlayId(newChartEl.id);
+        replaceCurrentLine("");
+        slideCtx.triggerToast(isKo ? "차트 위젯을 슬라이드에 삽입했습니다." : "Inserted chart widget.");
+        return true;
       }
-    } else if (
-      currentLineText.includes("http") ||
-      currentLineText.includes("![") ||
-      currentLineText.includes(".png") ||
-      currentLineText.includes(".jpg")
-    ) {
-      field = "image";
-    }
-    onHighlightedFieldChange?.(field);
 
-  }, [slides.length, activeSlideIndex, onSelectSlide, onHighlightedFieldChange]);
+      if (imgMatch) {
+        const imgPrompt = imgMatch[2].trim();
+        setStatusMessage(isKo ? "AI 이미지를 생성하는 중..." : "Generating image...");
+        const themeBg = activeSlide.customBg || slideCtx.displayedTheme.canvasBg || "#ffffff";
+        const res = await generateImageWithAi({
+          prompt: imgPrompt,
+          aspectRatio: "4:3",
+          insertionMode: "overlay",
+          themeColors: {
+            bgColor: themeBg,
+            accentColor: activeSlide.customAccentColor || slideCtx.displayedTheme.accentColor,
+            isDark: !isLightBackground(themeBg),
+          },
+          constitution,
+        });
+        const existing = activeSlide.overlayElements || [];
+        const maxZ = existing.reduce((m, el) => Math.max(m, el.zIndex || 0), 0);
+        const newImgEl: CanvasElement = {
+          id: `ov_img_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+          type: "image",
+          x: 56,
+          y: 22,
+          width: 36,
+          height: 44,
+          rotation: 0,
+          zIndex: maxZ + 1,
+          content: res.imageUrl,
+          style: { objectFit: "cover", borderRadius: 12, opacity: 1 },
+        };
+        onUpdateSlide(
+          { ...activeSlide, overlayElements: [...existing, newImgEl] },
+          true,
+          isKo ? "슬래시 AI 이미지 삽입" : "Slash AI image"
+        );
+        slideCtx.setSelectedOverlayId(newImgEl.id);
+        replaceCurrentLine("");
+        slideCtx.triggerToast(isKo ? "AI 이미지를 슬라이드에 삽입했습니다." : "Inserted AI image.");
+        return true;
+      }
+    } catch (err: any) {
+      setStatusType("error");
+      setStatusMessage(err?.message || (isKo ? "슬래시 명령 실행 실패" : "Slash command failed"));
+    } finally {
+      setIsRefiningSlide(false);
+      setTimeout(() => setStatusMessage(""), 3500);
+    }
+    return false;
+  };
+
+  const applySlashCommand = (cmd: SlashCommandItem) => {
+    if (cmd.kind === "snippet" && cmd.snippet) {
+      replaceCurrentLine(cmd.snippet);
+      return;
+    }
+    // AI chart/image: prefill trigger prefix so user types description and presses Enter
+    const prefix = cmd.kind === "ai-chart" ? (isKo ? "/차트 " : "/chart ") : isKo ? "/이미지 " : "/image ";
+    const docLines = rawMarkdown.split("\n");
+    const lineIdx = Math.max(0, Math.min(activeLine - 1, docLines.length - 1));
+    docLines[lineIdx] = prefix;
+    setRawMarkdown(docLines.join("\n"));
+    setSlashQuery(null);
+    requestAnimationFrame(() => {
+      const ta = textareaRef.current;
+      if (!ta) return;
+      let cursorPos = 0;
+      for (let i = 0; i <= lineIdx; i++) {
+        cursorPos += docLines[i].length + (i < lineIdx ? 1 : 0);
+      }
+      ta.focus();
+      ta.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
 
   const handleGutterLineClick = (lineNum: number) => {
-    if (!textareaRef.current) return;
     const ta = textareaRef.current;
+    if (!ta) return;
     const docLines = ta.value.split("\n");
     let charIndex = 0;
     for (let i = 0; i < lineNum - 1 && i < docLines.length; i++) {
@@ -286,13 +601,60 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     syncCursorPosition(ta);
   };
 
+  const handleRefineCurrentSlide = async () => {
+    if (!activeSlide || !onUpdateSlide || isGenerating || isRefiningSlide) return;
+    setIsRefiningSlide(true);
+    setStatusMessage(
+      isKo ? "현재 슬라이드 문구와 레이아웃을 다듬는 중..." : "Polishing current slide..."
+    );
+    setStatusType("info");
+    try {
+      const refined = await aiSlideAssist(
+        "polish",
+        activeSlide,
+        isKo
+          ? "현재 슬라이드의 문구를 임원 보고용으로 간결하고 명확하게 다듬어 주세요."
+          : "Polish this slide copy to be concise, clear, and executive-ready.",
+        loadAiModelConfig().tone,
+        loadAiModelConfig(),
+        null,
+        constitution
+      );
+      onUpdateSlide(
+        {
+          ...activeSlide,
+          ...refined,
+          id: activeSlide.id,
+          slideNumber: activeSlide.slideNumber,
+          overlayElements: activeSlide.overlayElements,
+          customBg: activeSlide.customBg,
+          customAccentColor: activeSlide.customAccentColor,
+          customAccentSecondary: activeSlide.customAccentSecondary,
+          customBadgeBg: activeSlide.customBadgeBg,
+          customBadgeText: activeSlide.customBadgeText,
+          brandWatermark: activeSlide.brandWatermark,
+        },
+        true,
+        isKo ? `AI 장표 다듬기 (슬라이드 ${activeSlideIndex + 1})` : `AI polish slide ${activeSlideIndex + 1}`
+      );
+      setStatusMessage(isKo ? "현재 슬라이드 다듬기 완료" : "Slide polished");
+      setTimeout(() => setStatusMessage(""), 3500);
+    } catch (err: any) {
+      setStatusType("error");
+      setStatusMessage(err?.message || (isKo ? "슬라이드 다듬기 실패" : "Failed to polish slide"));
+    } finally {
+      setIsRefiningSlide(false);
+    }
+  };
+
   const handleGenerateAiSlides = async () => {
-    if (!rawMarkdown.trim()) return;
+    const sourceText = scope === "deck" ? rawMarkdown : slidesToMarkdown(slides);
+    if (!sourceText.trim()) return;
     setIsGenerating(true);
     setStatusMessage(
       isKo
-        ? "AI가 텍스트를 분석하고 최적 레이아웃을 생성 중입니다..."
-        : "Analyzing content and generating optimal layouts..."
+        ? "AI가 전체 원고를 분석하고 최적 레이아웃을 생성 중입니다..."
+        : "Analyzing deck script and generating optimal layouts..."
     );
     setStatusType("info");
 
@@ -300,58 +662,142 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
       const response = await fetch("/api/generate-slides", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rawData: rawMarkdown, constitution }),
+        body: JSON.stringify({ rawData: sourceText, constitution }),
       });
-
       const data = await response.json();
 
       if (data.slides && Array.isArray(data.slides) && data.slides.length > 0) {
-        if (onUpdateAllSlides) {
-          onUpdateAllSlides(data.slides);
-        }
-
-        if (data.isFallback) {
-          setStatusMessage(
-            isKo
-              ? `할당량 초과로 일반 파싱 모드로 ${data.slides.length}개의 슬라이드가 생성되었습니다.`
-              : `Generated ${data.slides.length} slides using standard parser fallback.`
-          );
-          setStatusType("warning");
-        } else {
-          setStatusMessage(
-            isKo
-              ? `성공적으로 ${data.slides.length}개의 AI 슬라이드가 생성되었습니다.`
-              : `Successfully generated ${data.slides.length} AI slides.`
-          );
-          setStatusType("info");
-        }
+        onUpdateAllSlides?.(data.slides);
+        setStatusMessage(
+          data.isFallback
+            ? isKo
+              ? `일반 파싱으로 ${data.slides.length}장 생성됨`
+              : `Generated ${data.slides.length} slides (fallback).`
+            : isKo
+            ? `${data.slides.length}개의 AI 슬라이드가 생성되었습니다.`
+            : `Generated ${data.slides.length} AI slides.`
+        );
+        setStatusType(data.isFallback ? "warning" : "info");
         setTimeout(() => {
           setStatusMessage("");
           setStatusType("info");
-        }, 5000);
+        }, 4500);
       } else {
-        setStatusMessage(
-          isKo
-            ? "슬라이드 생성 실패: 올바른 응답을 받지 못했습니다."
-            : "Failed to generate slides: invalid response."
-        );
+        setStatusMessage(isKo ? "올바른 응답을 받지 못했습니다." : "Invalid response.");
         setStatusType("error");
       }
     } catch (err: any) {
-      setStatusMessage(
-        (isKo ? "오류 발생: " : "Error: ") + (err?.message || (isKo ? "AI 파싱 실패" : "AI parsing failed"))
-      );
+      setStatusMessage((isKo ? "오류: " : "Error: ") + (err?.message || "Failed"));
       setStatusType("error");
     } finally {
       setIsGenerating(false);
     }
   };
 
+  const handleAppendFileDrop = async (file: File) => {
+    const valid = /\.(md|txt|csv|json)$/i.test(file.name) || file.type.startsWith("text/");
+    if (!valid) {
+      slideCtx.triggerToast(
+        isKo ? ".md, .txt, .csv, .json 텍스트 파일만 지원합니다." : "Only text/markdown/csv/json files supported."
+      );
+      return;
+    }
+    const content = await file.text();
+    if (!content.trim()) return;
+
+    const parsed = parseMarkdownToSlides(content);
+    if (parsed.length > 0 && onUpdateAllSlides) {
+      const nextSlides = [
+        ...slides,
+        ...parsed.map((s, i) => ({
+          ...s,
+          id: `slide_drop_${Date.now()}_${i}`,
+          slideNumber: slides.length + i + 1,
+        })),
+      ];
+      onUpdateAllSlides(nextSlides);
+      onSelectSlide(slides.length);
+      slideCtx.triggerToast(
+        isKo
+          ? `"${file.name}"에서 ${parsed.length}개 슬라이드를 추가했습니다.`
+          : `Appended ${parsed.length} slide(s) from "${file.name}".`
+      );
+    }
+  };
+
   return (
-    <>
-      {/* Editorial Full-Bleed Script Editor with Wrapped-Line-Synced Gutter */}
-      <div className="flex-1 flex overflow-hidden relative bg-transparent">
-        {/* Hidden mirror container matching textarea typography & clientWidth for exact soft-wrap height measurement */}
+    <div
+      className="flex-1 min-h-0 flex flex-col relative bg-[var(--bg-surface)]"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+          setIsDraggingFile(true);
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+          setIsDraggingFile(false);
+        }
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer.files?.length) {
+          e.preventDefault();
+          setIsDraggingFile(false);
+          void handleAppendFileDrop(e.dataTransfer.files[0]);
+        }
+      }}
+    >
+      {/* File Drop Overlay */}
+      {isDraggingFile && (
+        <div className="absolute inset-2 z-30 rounded-xl border-2 border-dashed border-[var(--accent-solid)] bg-[var(--bg-surface)]/95 flex flex-col items-center justify-center gap-2 text-center pointer-events-none">
+          <UploadCloud className="w-6 h-6 text-[var(--accent-ink)]" strokeWidth={1.5} />
+          <p className="text-xs font-medium text-[var(--text-primary)]">
+            {isKo ? ".md / .txt 파일을 놓아 뒤에 슬라이드 추가" : "Drop .md / .txt to append slides"}
+          </p>
+        </div>
+      )}
+
+      {/* Compact Scope Bar: Current Slide vs Full Deck */}
+      <div className="px-3.5 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 flex items-center justify-between gap-2 shrink-0">
+        <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--hover-surface)] border border-[var(--border-hairline)]">
+          <button
+            type="button"
+            onClick={() => {
+              setScope("slide");
+              setIsFocused(false);
+            }}
+            className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap tnum ${
+              scope === "slide"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {isKo ? `현재 #${activeSlideIndex + 1}` : `Slide #${activeSlideIndex + 1}`}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScope("deck");
+              setIsFocused(false);
+            }}
+            className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap tnum ${
+              scope === "deck"
+                ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-sm"
+                : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {isKo ? `전체 (${slides.length})` : `All (${slides.length})`}
+          </button>
+        </div>
+
+        <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">
+          {isKo ? "/ 로 빠른 삽입" : "/ to insert"}
+        </span>
+      </div>
+
+      {/* Editorial Script Editor with Gutter Health Dots */}
+      <div className="flex-1 min-h-0 flex overflow-hidden relative bg-transparent">
+        {/* Hidden mirror for soft-wrap height sync */}
         <div
           ref={mirrorRef}
           aria-hidden="true"
@@ -362,26 +808,35 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           ))}
         </div>
 
-        {/* Line Numbers Gutter */}
+        {/* Line Numbers Gutter + Health Dots */}
         <div
           ref={lineGutterRef}
-          className="w-10 shrink-0 bg-[var(--bg-canvas)] border-r border-[var(--border-hairline)] py-3.5 text-right select-none text-[10px] text-[var(--text-muted)] font-mono overflow-hidden h-full"
+          className="w-12 shrink-0 bg-[var(--bg-canvas)] border-r border-[var(--border-hairline)] py-3.5 text-right select-none text-[10px] text-[var(--text-muted)] font-mono overflow-hidden h-full"
         >
           {lines.map((_, idx) => {
             const num = idx + 1;
             const rowHeight = lineHeights[idx] ?? 24;
             const isActive = num === activeLine;
+            const healthDot = lineHealthDots.get(num);
             return (
               <div
                 key={num}
                 onClick={() => handleGutterLineClick(num)}
                 style={{ height: `${rowHeight}px` }}
-                className={`w-full pr-2 flex items-start justify-end font-medium cursor-pointer select-none box-border border-r-2 tabular-nums transition-colors ${
+                className={`w-full pr-2 pl-1 flex items-start justify-end gap-1 font-medium cursor-pointer select-none box-border border-r-2 tnum transition-colors ${
                   isActive
                     ? "text-[var(--text-primary)] bg-[var(--hover-surface)] font-semibold border-[var(--accent-ink)]"
                     : "border-transparent hover:text-[var(--text-primary)]"
                 }`}
               >
+                {healthDot && (
+                  <span
+                    className={`h-6 flex items-center ${healthDot.jewelClass}`}
+                    title={isKo ? healthDot.reasonKo : healthDot.reasonEn}
+                  >
+                    <span className="sb-jewel-dot" aria-hidden="true" />
+                  </span>
+                )}
                 <span className="h-6 flex items-center leading-6">{num}</span>
               </div>
             );
@@ -396,27 +851,48 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
             syncCursorPosition(e.target);
           }}
           onSelect={(e) => syncCursorPosition(e.currentTarget)}
-          onKeyDown={() => {
-            requestAnimationFrame(() => {
-              if (textareaRef.current) {
-                syncCursorPosition(textareaRef.current);
+          onKeyDown={(e) => {
+            if (slashQuery !== null && filteredSlashCommands.length > 0) {
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setSlashActiveIdx((prev) => (prev + 1) % filteredSlashCommands.length);
+                return;
               }
+              if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setSlashActiveIdx((prev) => (prev - 1 + filteredSlashCommands.length) % filteredSlashCommands.length);
+                return;
+              }
+              if (e.key === "Enter" || e.key === "Tab") {
+                e.preventDefault();
+                applySlashCommand(filteredSlashCommands[slashActiveIdx]);
+                return;
+              }
+              if (e.key === "Escape") {
+                e.preventDefault();
+                setSlashQuery(null);
+                return;
+              }
+            }
+
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+              const docLines = rawMarkdown.split("\n");
+              const curLine = docLines[activeLine - 1] ?? "";
+              if (/^\/(차트|chart|이미지|image)\s+.+/i.test(curLine.trim())) {
+                e.preventDefault();
+                void executeInlineAiSlash(curLine);
+                return;
+              }
+            }
+
+            requestAnimationFrame(() => {
+              if (textareaRef.current) syncCursorPosition(textareaRef.current);
             });
           }}
           onKeyUp={(e) => syncCursorPosition(e.currentTarget)}
           onClick={(e) => syncCursorPosition(e.currentTarget)}
-          onMouseDown={() => {
-            requestAnimationFrame(() => {
-              if (textareaRef.current) {
-                syncCursorPosition(textareaRef.current);
-              }
-            });
-          }}
-          onMouseUp={(e) => syncCursorPosition(e.currentTarget)}
           onScroll={(e) => {
-            if (lineGutterRef.current) {
-              lineGutterRef.current.scrollTop = e.currentTarget.scrollTop;
-            }
+            if (lineGutterRef.current) lineGutterRef.current.scrollTop = e.currentTarget.scrollTop;
           }}
           onFocus={(e) => {
             setIsFocused(true);
@@ -425,42 +901,63 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           onBlur={() => {
             setIsFocused(false);
             onHighlightedFieldChange?.(null);
-            if (onSyncMarkdownToSlides) {
-              const parsed = parseMarkdownToSlides(rawMarkdown);
-              const mergedSlides = parsed.map((p, i) => {
-                const existing = slides[i] || {};
-                const structureChanged =
-                  existing.titleKo !== p.titleKo ||
-                  existing.subtitleKo !== p.subtitleKo ||
-                  existing.bullets?.length !== p.bullets?.length ||
-                  Boolean(existing.customTable) !== Boolean(p.customTable) ||
-                  Boolean(existing.image) !== Boolean(p.image);
-
-                return {
-                  ...existing,
-                  ...p,
-                  layout: structureChanged ? p.layout : (existing.layout || p.layout),
-                  id: existing.id || p.id,
-                } as SlideData;
-              });
-              onSyncMarkdownToSlides(mergedSlides);
-            }
+            commitMarkdownToSlides(rawMarkdown);
+            setTimeout(() => setSlashQuery(null), 160);
           }}
           placeholder={
             isKo
-              ? `# 슬라이드 제목\n## 부제목 설명\n- 핵심 항목 1\n- 핵심 항목 2\n\n---\n\n# 다음 슬라이드 제목...`
-              : `# Slide Title\n## Subtitle description\n- Bullet point 1\n- Bullet point 2\n\n---\n\n# Next Slide Title...`
+              ? `# 슬라이드 제목\n## 부제목 설명\n- 핵심 항목 1\n- 핵심 항목 2\n\n/ 를 입력해 차트·이미지·비교표를 빠르게 삽입하세요.`
+              : `# Slide Title\n## Subtitle\n- Point 1\n- Point 2\n\nType / to insert charts, images, or tables.`
           }
-          className="flex-1 w-full bg-transparent p-3.5 pl-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] font-mono leading-6 whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto resize-none custom-scrollbar [scroll-behavior:auto] focus:outline-none"
+          className="flex-1 w-full bg-transparent p-3.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] font-mono leading-6 whitespace-pre-wrap break-words overflow-x-hidden overflow-y-auto resize-none custom-scrollbar [scroll-behavior:auto] focus:outline-none"
           spellCheck={false}
         />
+
+        {/* Floating Slash Command Menu */}
+        {slashQuery !== null && filteredSlashCommands.length > 0 && (
+          <div className="sb-glass-popover absolute left-14 right-3 bottom-3 rounded-lg py-1.5 z-20 animate-fadeIn">
+            <div className="px-3 py-1 text-[10px] font-medium text-[var(--text-muted)]">
+              {isKo ? "빠른 삽입 & AI 명령" : "Quick Insert & AI"}
+            </div>
+            {filteredSlashCommands.map((cmd, idx) => {
+              const Icon = cmd.icon;
+              const active = idx === slashActiveIdx;
+              return (
+                <button
+                  key={cmd.key}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    applySlashCommand(cmd);
+                  }}
+                  className={`w-full px-3 py-1.5 flex items-center gap-2.5 text-left transition-colors cursor-pointer ${
+                    active
+                      ? "bg-[var(--accent-tint)] text-[var(--text-primary)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--hover-surface)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0 text-[var(--text-secondary)]" strokeWidth={1.5} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-xs font-medium">
+                      <span className="font-mono text-[11px] text-[var(--accent-ink)]">{cmd.trigger}</span>
+                      <span className="truncate">{isKo ? cmd.labelKo : cmd.labelEn}</span>
+                    </div>
+                    <div className="text-[10px] text-[var(--text-muted)] truncate">
+                      {isKo ? cmd.hintKo : cmd.hintEn}
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* AI Parse & Auto Layout Action Footer */}
-      <div className="p-3.5 bg-transparent border-t border-[var(--border-hairline)] space-y-2 shrink-0">
+      {/* Safe Split Action Footer */}
+      <div className="p-3 bg-[var(--bg-canvas)] border-t border-[var(--border-hairline)] space-y-2 shrink-0">
         {statusMessage && (
           <div
-            className={`text-[11px] px-3 py-2 rounded-lg flex items-center space-x-2 border ${
+            className={`text-[11px] px-2.5 py-1.5 rounded-lg flex items-center gap-2 border ${
               statusType === "warning"
                 ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
                 : statusType === "error"
@@ -468,31 +965,44 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
                 : "bg-[var(--accent-tint)] border-[var(--border-hairline)] text-[var(--accent-ink)]"
             }`}
           >
-            {isGenerating && <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />}
-            {statusType === "warning" && !isGenerating && <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-amber-600 dark:text-amber-400" />}
+            {(isGenerating || isRefiningSlide) && <RefreshCw className="w-3 h-3 animate-spin shrink-0" />}
+            {statusType === "warning" && !isGenerating && <AlertTriangle className="w-3 h-3 shrink-0" />}
             <span className="truncate">{statusMessage}</span>
           </div>
         )}
 
-        <button
-          type="button"
-          id="btn-generate-ai-slides"
-          onClick={handleGenerateAiSlides}
-          disabled={isGenerating || !rawMarkdown.trim()}
-          className="w-full py-2 px-3 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] font-medium text-xs flex items-center justify-center space-x-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap"
-          title={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
-          aria-label={isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}
-        >
-          {isGenerating ? (
-            <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" />
-          ) : (
-            <>
-              <Wand2 className="w-3.5 h-3.5 text-[var(--accent-ink)]" />
-              <span>{isKo ? "AI 슬라이드 생성 및 업데이트" : "Generate & Sync AI Slides"}</span>
-            </>
-          )}
-        </button>
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => void handleRefineCurrentSlide()}
+            disabled={isGenerating || isRefiningSlide || !activeSlide}
+            className="h-8 px-2.5 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] hover:border-[var(--border-strong)] text-[var(--text-primary)] font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+          >
+            {isRefiningSlide ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" strokeWidth={1.5} />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+            )}
+            <span>{isKo ? "이 장표 다듬기" : "Polish Slide"}</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-generate-ai-slides"
+            onClick={() => void handleGenerateAiSlides()}
+            disabled={isGenerating || isRefiningSlide || !rawMarkdown.trim()}
+            className="h-8 px-2.5 rounded-lg bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 whitespace-nowrap"
+            title={isKo ? "전체 원고로 슬라이드 재생성" : "Rebuild deck from full script"}
+          >
+            {isGenerating ? (
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
+            ) : (
+              <Wand2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            )}
+            <span>{isKo ? "전체 덱 생성" : "Rebuild Deck"}</span>
+          </button>
+        </div>
       </div>
-    </>
+    </div>
   );
 };

@@ -77,7 +77,7 @@ export const ModalShell: React.FC<ModalShellProps> = ({
     "relative w-full",
     WIDTH_MAP[size],
     HEIGHT_MAP[height],
-    "bg-[var(--bg-elevated)] border border-[var(--border-hairline)] rounded-xl shadow-[0_12px_32px_-8px_rgba(17,24,39,0.12)] dark:shadow-[0_20px_48px_-8px_rgba(0,0,0,0.65)] overflow-hidden flex flex-col text-[var(--text-primary)] font-sans antialiased",
+    "sb-glass-modal rounded-xl overflow-hidden flex flex-col text-[var(--text-primary)] font-sans antialiased",
     dialogClassName,
   ]
     .filter(Boolean)
