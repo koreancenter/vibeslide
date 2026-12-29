@@ -15,7 +15,7 @@ export const SlideFrameFooter: React.FC<SlideFrameFooterProps> = ({
   const isKo = language === "ko";
   return (
     <div
-      className="flex items-center justify-between pt-2 border-t text-[11px]"
+      className="shrink-0 flex items-center justify-between pt-1.5 border-t text-[11px]"
       style={{ borderColor: theme.borderColor, color: theme.textMuted }}
     >
       <span>{slide.docCode || "KIND-2026"}</span>

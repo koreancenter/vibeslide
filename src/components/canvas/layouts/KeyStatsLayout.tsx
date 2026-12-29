@@ -23,9 +23,15 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
   handleDrop,
   handleDragEnd,
   handleItemClick,
+  density = "normal",
 }) => {
+  const isTight = density === "tight";
+  const isCompact = density === "compact";
+  const cardPadClass = isTight ? "p-2.5" : isCompact ? "p-3" : "p-4";
+  const valSizeClass = isTight ? "text-xl sm:text-2xl" : "text-2xl sm:text-3xl";
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 w-full">
+    <div className={`grid grid-cols-2 sm:grid-cols-4 ${isTight ? "gap-2" : "gap-3"} w-full min-h-0`}>
       {(slide.stats || []).slice(0, 4).map((st: any, sIdx: number) => {
         const isDragged = draggedType === "stat" && draggedIndex === sIdx;
         const isActiveDrop = dragOverIndex === sIdx && draggedIndex !== sIdx && draggedType === "stat";
@@ -51,7 +57,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
             onDrop={(e) => handleDrop(e, "stat", sIdx)}
             onDragEnd={handleDragEnd}
             onClick={(e) => handleItemClick(e, "stat", sIdx)}
-            className={`p-4 rounded-xl border flex flex-col justify-between shadow-sm text-left relative group transition-all duration-200 cursor-pointer ${buildInState.className} ${
+            className={`${cardPadClass} rounded-xl border flex flex-col justify-between shadow-sm text-left relative group transition-all duration-200 cursor-pointer ${buildInState.className} ${
               isSelected
                 ? "ring-2 ring-[#2563eb] bg-[#2563eb]/[0.05] shadow-[0_0_15px_rgba(37,99,235,0.18)] border-[#2563eb]/50"
                 : highlightedField === `stats-${sIdx}`
@@ -98,7 +104,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
             <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition duration-150 cursor-grab active:cursor-grabbing p-1 rounded hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center">
               <GripVertical className="w-3.5 h-3.5" />
             </div>
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight" style={{ color: theme.accentColor }}>
+            <div className={`${valSizeClass} font-extrabold tracking-tight`} style={{ color: theme.accentColor }}>
               {st.value}
             </div>
             <div>

@@ -32,11 +32,19 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
   handleDrop,
   handleDragEnd,
   handleItemClick,
+  density = "normal",
 }) => {
+  const isTight = density === "tight";
+  const isCompact = density === "compact";
+  const gridGapClass = isTight ? "gap-2" : isCompact ? "gap-2.5" : "gap-3";
+  const cardPadClass = isTight ? "p-2.5" : isCompact ? "p-3" : "p-3.5";
+  const titleClass = isTight ? "text-[11px] sm:text-xs mb-0.5 leading-snug" : isCompact ? "text-xs sm:text-[13px] mb-0.5 leading-snug" : "text-xs sm:text-sm mb-1";
+  const descClass = isTight ? "text-[10.5px] leading-snug" : isCompact ? "text-[11px] leading-snug" : "text-xs leading-relaxed";
+
   if (cleanBullets.length > 0) {
     return (
       <div
-        className={`grid gap-3 ${
+        className={`grid ${gridGapClass} w-full min-h-0 ${
           slide.layout === "cards-2"
             ? "grid-cols-1 sm:grid-cols-2"
             : slide.layout === "general"
@@ -72,7 +80,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
               onDrop={(e) => handleDrop(e, "bullet", originalIdx)}
               onDragEnd={handleDragEnd}
               onClick={(e) => handleItemClick(e, "bullet", originalIdx)}
-              className={`p-3.5 rounded-lg border flex flex-row items-start cursor-pointer relative group transition-all duration-200 ${buildInState.className} ${
+              className={`${cardPadClass} rounded-lg border flex flex-row items-start cursor-pointer relative group transition-all duration-200 ${buildInState.className} ${
                 isSelected
                   ? "ring-2 ring-[#2563eb] bg-[#2563eb]/[0.05] shadow-[0_0_15px_rgba(37,99,235,0.18)] border-[#2563eb]/50"
                   : highlightedField === `bullets-${originalIdx}`
@@ -127,7 +135,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
                     value={bulletTitle}
                     onChange={(val) => onBulletTitleChange(originalIdx, val)}
                     tag="div"
-                    className="font-semibold text-xs sm:text-sm mb-1 text-left"
+                    className={`font-semibold text-left ${titleClass}`}
                     placeholder={language === "ko" ? "카드 제목" : "Card title"}
                     fieldType="bullet-title"
                     fieldIndex={originalIdx}
@@ -138,7 +146,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
                     value={bulletDesc}
                     onChange={(val) => onBulletDescChange(originalIdx, val)}
                     tag="div"
-                    className="text-xs opacity-80 leading-relaxed text-left"
+                    className={`opacity-80 text-left ${descClass}`}
                     placeholder={language === "ko" ? "카드 설명" : "Card description"}
                     fieldType="bullet-desc"
                     fieldIndex={originalIdx}
@@ -172,7 +180,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
   if (slide.image && isSafeImageUrl(slide.image.url)) {
     return (
       <div
-        className={`relative group w-full h-full min-h-[160px] rounded-xl overflow-hidden border shadow-md flex items-end p-3 cursor-pointer transition-all duration-150 ${
+        className={`relative group w-full h-full min-h-0 max-h-full rounded-xl overflow-hidden border shadow-md flex items-end p-3 cursor-pointer transition-all duration-150 ${
           highlightedField === "image" ? "ring-2 ring-blue-500/90" : ""
         }`}
         style={{ borderColor: theme.borderColor }}
@@ -209,7 +217,7 @@ export const CardsLayout: React.FC<CommonLayoutProps> = ({
 
   return (
     <div
-      className="w-full h-full min-h-[160px] flex items-center justify-center text-center opacity-60 text-xs border-2 border-dashed rounded-xl cursor-text transition-colors hover:bg-white/5"
+      className="w-full h-full min-h-0 flex items-center justify-center text-center opacity-60 text-xs border-2 border-dashed rounded-xl cursor-text transition-colors hover:bg-white/5"
       style={{ borderColor: theme.borderColor, color: theme.textColor }}
     >
       {language === "ko"

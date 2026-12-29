@@ -28,4 +28,5 @@ export interface CommonLayoutProps {
   cleanBullets: any[];
   buildInStep?: number;
   buildInConfig?: import("../../../types").ComponentBuildInConfig;
+  density?: import("./../slideDensity").SlideDensity;
 }

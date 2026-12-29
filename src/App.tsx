@@ -5,6 +5,7 @@ import { CollabProvider } from "./context/CollabContext";
 import { ModalProvider, useModalContext } from "./context/ModalContext";
 import { Navbar } from "./components/Navbar";
 import { SlideCanvas } from "./components/SlideCanvas";
+import { splitSlideIntoTwo } from "./components/canvas/slideDensity";
 import { SlideEditor } from "./components/SlideEditor";
 import { SlideHorizontalDock } from "./components/SlideHorizontalDock";
 import { CanvasInsertBar } from "./components/canvas/CanvasInsertBar";
@@ -435,6 +436,27 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
                   onSelectOverlayId={slideCtx.setSelectedOverlayId}
                   connectorDraft={slideCtx.connectorDraft}
                   onSetConnectorDraft={slideCtx.setConnectorDraft}
+                  onSplitSlide={() => {
+                    const pair = splitSlideIntoTwo(activeSlide);
+                    if (!pair) return;
+                    const nextSlides = [
+                      ...slides.slice(0, activeSlideIndex),
+                      pair[0],
+                      pair[1],
+                      ...slides.slice(activeSlideIndex + 1),
+                    ];
+                    setSlidesWithHistory(
+                      nextSlides,
+                      isKo ? `슬라이드 ${activeSlideIndex + 1} 분할 (2장)` : `Split slide ${activeSlideIndex + 1}`,
+                      activeSlideIndex,
+                      true
+                    );
+                    triggerToast(
+                      isKo
+                        ? "슬라이드를 두 장으로 균형 있게 분할했습니다."
+                        : "Slide split evenly into two slides."
+                    );
+                  }}
                 />
               )}
             </div>

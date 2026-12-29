@@ -28,7 +28,7 @@ export const SlideFrameHeader: React.FC<SlideFrameHeaderProps> = ({
 
   return (
     <div
-      className="flex items-center justify-between pb-3 border-b"
+      className="shrink-0 flex items-center justify-between pb-2 border-b"
       style={{ borderColor: theme.borderColor }}
     >
       <div className={`flex items-center space-x-2 ${hasTopLeftLogo ? "pl-28 sm:pl-32" : ""}`}>

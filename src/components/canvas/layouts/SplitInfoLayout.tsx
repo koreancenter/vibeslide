@@ -29,10 +29,18 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
   handleDrop,
   handleDragEnd,
   handleItemClick,
+  density = "normal",
 }) => {
+  const isTight = density === "tight";
+  const isCompact = density === "compact";
+  const colGapClass = isTight ? "space-y-1.5" : isCompact ? "space-y-2" : "space-y-2.5";
+  const cardPadClass = isTight ? "p-2" : isCompact ? "p-2.5" : "p-3";
+  const titleSizeClass = isTight ? "text-[11px] sm:text-xs mb-0.5 leading-snug" : isCompact ? "text-xs sm:text-[13px] mb-0.5 leading-snug" : "text-xs sm:text-sm mb-0.5";
+  const descSizeClass = isTight ? "text-[10.5px] leading-snug" : isCompact ? "text-[11px] leading-snug" : "text-xs leading-relaxed";
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 h-full items-center">
-      <div className="flex flex-col justify-center space-y-2.5 overflow-y-auto">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 h-full min-h-0 max-h-full items-stretch">
+      <div className={`flex flex-col justify-center h-full min-h-0 ${colGapClass}`}>
         {slide.bullets && slide.bullets.length > 0 ? (
           slide.bullets.map((b, idx) => {
             const bulletTitle = b.titleJa && language === "ja" ? b.titleJa : getText(b.titleKo, b.titleId);
@@ -58,7 +66,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
                 onDrop={(e) => handleDrop(e, "bullet", idx)}
                 onDragEnd={handleDragEnd}
                 onClick={(e) => handleItemClick(e, "bullet", idx)}
-                className={`p-3 rounded-lg border cursor-pointer relative group flex items-start transition-all duration-200 ${buildInState.className} ${
+                className={`${cardPadClass} rounded-lg border cursor-pointer relative group flex items-start transition-all duration-200 ${buildInState.className} ${
                   isSelected
                     ? "ring-2 ring-[#2563eb] bg-[#2563eb]/[0.05] shadow-[0_0_15px_rgba(37,99,235,0.18)] border-[#2563eb]/50"
                     : highlightedField === `bullets-${idx}`
@@ -118,7 +126,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
                     value={bulletTitle}
                     onChange={(val) => onBulletTitleChange(idx, val)}
                     tag="div"
-                    className="font-semibold text-xs sm:text-sm mb-0.5 text-left"
+                    className={`font-semibold text-left ${titleSizeClass}`}
                     placeholder={language === "ko" ? "핵심 포인트" : "Key point"}
                     fieldType="bullet-title"
                     fieldIndex={idx}
@@ -127,7 +135,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
                     value={bulletDesc}
                     onChange={(val) => onBulletDescChange(idx, val)}
                     tag="div"
-                    className="text-xs opacity-80 leading-relaxed text-left"
+                    className={`opacity-80 text-left ${descSizeClass}`}
                     placeholder={language === "ko" ? "상세 내용을 입력하세요..." : "Point details..."}
                     fieldType="bullet-desc"
                     fieldIndex={idx}
@@ -156,7 +164,7 @@ export const SplitInfoLayout: React.FC<CommonLayoutProps> = ({
         );
         return (
       <div
-        className={`relative group w-full h-full min-h-[160px] rounded-xl overflow-hidden border shadow-md flex items-end p-3 cursor-pointer transition-all duration-150 ${imgBuildIn.className} ${
+        className={`relative group w-full h-full min-h-0 max-h-full rounded-xl overflow-hidden border shadow-md flex items-end p-3 cursor-pointer transition-all duration-150 ${imgBuildIn.className} ${
           highlightedField === "image" ? "ring-2 ring-blue-500/90" : ""
         }`}
         style={{ ...imgBuildIn.style, borderColor: theme.borderColor }}

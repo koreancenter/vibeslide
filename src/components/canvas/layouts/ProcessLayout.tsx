@@ -24,9 +24,15 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
   handleDrop,
   handleDragEnd,
   handleItemClick,
+  density = "normal",
 }) => {
+  const isTight = density === "tight";
+  const isCompact = density === "compact";
+  const cardPadClass = isTight ? "p-2.5" : isCompact ? "p-3" : "p-4";
+  const descSizeClass = isTight ? "text-[10.5px] leading-snug" : isCompact ? "text-[11px] leading-snug" : "text-[11px] sm:text-xs leading-relaxed";
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full items-stretch">
+    <div className={`grid grid-cols-1 sm:grid-cols-3 ${isTight ? "gap-2" : "gap-3"} w-full min-h-0 items-stretch`}>
       {(slide.bullets || []).slice(0, 3).map((b: any, bIdx: number) => {
         const bTitle = b.titleJa && language === "ja" ? b.titleJa : getText(b.titleKo, b.titleId);
         const bDesc = b.descJa && language === "ja" ? b.descJa : getText(b.descKo, b.descId);
@@ -55,7 +61,7 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
             onDrop={(e) => handleDrop(e, "bullet", bIdx)}
             onDragEnd={handleDragEnd}
             onClick={(e) => handleItemClick(e, "bullet", bIdx)}
-            className={`p-4 rounded-xl border flex flex-col relative text-left group transition-all duration-200 cursor-pointer ${buildInState.className} ${
+            className={`${cardPadClass} rounded-xl border flex flex-col relative text-left group transition-all duration-200 cursor-pointer ${buildInState.className} ${
               isSelected
                 ? "ring-2 ring-[#2563eb] bg-[#2563eb]/[0.05] shadow-[0_0_15px_rgba(37,99,235,0.18)] border-[#2563eb]/50"
                 : highlightedField === `bullets-${bIdx}`
@@ -113,7 +119,7 @@ export const ProcessLayout: React.FC<CommonLayoutProps> = ({
             <div className="font-bold text-xs sm:text-sm mt-3.5 mb-1 text-left" style={{ color: theme.accentColor }}>
               {bTitle}
             </div>
-            <div className="text-[11px] sm:text-xs opacity-80 leading-relaxed text-left">{bDesc}</div>
+            <div className={`opacity-80 text-left ${descSizeClass}`}>{bDesc}</div>
           </motion.div>
         );
       })}

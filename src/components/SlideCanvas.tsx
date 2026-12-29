@@ -1,5 +1,6 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { motion } from "motion/react";
+import { Loader2, Minimize2, Scissors } from "lucide-react";
 import { SlideData, Language, PresentationTheme, SlideTransition } from "../types";
 import { PRESENTATION_THEMES } from "../data/themes";
 import { getAccessibleTheme } from "../utils/luminosity";
@@ -14,11 +15,13 @@ import { CanvasOverlays } from "./canvas/CanvasOverlays";
 import { FreeFormOverlay, ConnectorDraftProp } from "./canvas/FreeFormOverlay";
 import { LayoutDispatcher } from "./canvas/layouts/LayoutDispatcher";
 import { useCanvasInteractions } from "./canvas/hooks/useCanvasInteractions";
-import { polishElementWithAi } from "../utils/api";
+import { aiSlideAssist, polishElementWithAi } from "../utils/api";
+import { loadAiModelConfig } from "../utils/aiModelConfig";
 import { CollabCursorsOverlay } from "./canvas/CollabCursorsOverlay";
 import { useCollabContext } from "../context/CollabContext";
 import { formatCssFontFamily, loadGoogleFont } from "../utils/googleFonts";
 import { isSafeImageUrl } from "../utils/security";
+import { canSplitSlide, computeSlideDensity } from "./canvas/slideDensity";
 
 interface SlideCanvasProps {
   slide: SlideData;
@@ -40,6 +43,7 @@ interface SlideCanvasProps {
   onSelectOverlayId?: (id: string | null) => void;
   connectorDraft?: ConnectorDraftProp | null;
   onSetConnectorDraft?: React.Dispatch<React.SetStateAction<ConnectorDraftProp | null>>;
+  onSplitSlide?: () => void;
 }
 
 export const SlideCanvas: React.FC<SlideCanvasProps> = ({
@@ -62,9 +66,103 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
   onSelectOverlayId,
   connectorDraft,
   onSetConnectorDraft,
+  onSplitSlide,
 }) => {
   const canvasRef = React.useRef<HTMLDivElement>(null);
+  const bodyViewportRef = useRef<HTMLDivElement>(null);
+  const bodyContentRef = useRef<HTMLDivElement>(null);
   const collab = useCollabContext();
+
+  const density = useMemo(() => computeSlideDensity(slide, language), [slide, language]);
+  const [autoFitScale, setAutoFitScale] = useState(1);
+  const [isOverflowClipped, setIsOverflowClipped] = useState(false);
+  const [overflowPopoverOpen, setOverflowPopoverOpen] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [compressError, setCompressError] = useState<string | null>(null);
+
+  const isContentFrame = slide.layout !== "cover" && slide.layout !== "full-image";
+
+  // Close overflow popover when switching slides
+  useEffect(() => {
+    setOverflowPopoverOpen(false);
+    setCompressError(null);
+  }, [slide.id]);
+
+  // Measure natural content height against available 16:9 body height and auto-fit cleanly
+  useLayoutEffect(() => {
+    if (!isContentFrame) {
+      setAutoFitScale(1);
+      setIsOverflowClipped(false);
+      return;
+    }
+
+    const measure = () => {
+      const vp = bodyViewportRef.current;
+      const content = bodyContentRef.current;
+      if (!vp || !content) return;
+      const availH = vp.clientHeight;
+      if (availH <= 0) return;
+      const naturalH = content.scrollHeight;
+      if (naturalH > availH + 2) {
+        const rawScale = availH / naturalH;
+        const clamped = Math.max(0.72, Math.min(1, rawScale));
+        setAutoFitScale(Number(clamped.toFixed(3)));
+        setIsOverflowClipped(rawScale < 0.72);
+      } else {
+        setAutoFitScale(1);
+        setIsOverflowClipped(false);
+      }
+    };
+
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && bodyViewportRef.current) ro.observe(bodyViewportRef.current);
+    if (ro && bodyContentRef.current) ro.observe(bodyContentRef.current);
+    return () => ro?.disconnect();
+  }, [
+    isContentFrame,
+    slide.id,
+    slide.layout,
+    slide.bullets,
+    slide.stats,
+    slide.titleKo,
+    slide.titleId,
+    slide.subtitleKo,
+    slide.subtitleId,
+    language,
+    density,
+  ]);
+
+  const handleAiCompressSlide = async () => {
+    if (!onUpdateSlide || isCompressing) return;
+    setIsCompressing(true);
+    setCompressError(null);
+    const isKo = language === "ko";
+    try {
+      const modelConfig = loadAiModelConfig();
+      const updated = await aiSlideAssist(
+        "condense",
+        slide,
+        isKo
+          ? "핵심 수치와 의미는 유지하면서 16:9 한 장 안에 여유 있게 들어가도록 각 카드·불릿 설명을 1~2줄 이내로 간결하게 압축해 주세요."
+          : "Keep all key facts and metrics, and condense each bullet/card description to 1–2 concise lines so everything fits comfortably on one 16:9 slide.",
+        "concise",
+        modelConfig
+      );
+      onUpdateSlide(
+        { ...slide, ...updated, id: slide.id, layout: slide.layout },
+        true,
+        isKo ? "AI 문구 압축" : "AI Compress Slide Copy"
+      );
+      setOverflowPopoverOpen(false);
+    } catch (err: any) {
+      setCompressError(
+        err?.message || (isKo ? "문구 압축 중 오류가 발생했습니다." : "Failed to compress slide copy.")
+      );
+    } finally {
+      setIsCompressing(false);
+    }
+  };
 
   const handleCanvasMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!canvasRef.current || !collab.broadcastCursor) return;
@@ -554,7 +652,9 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         {/* Render Other Layouts via Strategy Dispatcher */}
         {slide.layout !== "cover" && slide.layout !== "full-image" && (
           <div
-            className="w-full aspect-video rounded-xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden shadow-2xl select-text"
+            className={`w-full h-full aspect-video rounded-xl flex flex-col justify-between relative overflow-hidden shadow-2xl select-text ${
+              density === "normal" ? "p-5 sm:p-7" : "p-4 sm:p-6"
+            }`}
             style={{
               backgroundColor: theme.canvasBg,
               backgroundImage: slide.customBg ? "none" : theme.backgroundImage,
@@ -575,7 +675,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
             />
 
             {/* Main Title & Subtitle */}
-            <div className="my-3 space-y-1.5">
+            <div className={`shrink-0 ${density === "tight" ? "my-1.5 space-y-0.5" : density === "compact" ? "my-2 space-y-1" : "my-2.5 space-y-1"}`}>
               <div
                 className={`transition-all duration-150 rounded-lg p-1 -m-1 cursor-pointer ${
                   highlightedField === "title"
@@ -589,7 +689,13 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   value={currentTitle}
                   onChange={handleTitleChange}
                   tag="h2"
-                  className="text-xl sm:text-2xl font-bold tracking-tight mb-1"
+                  className={`font-bold tracking-tight ${
+                    density === "tight"
+                      ? "text-lg sm:text-xl mb-0.5"
+                      : density === "compact"
+                      ? "text-lg sm:text-[22px] mb-0.5"
+                      : "text-xl sm:text-2xl mb-0.5"
+                  }`}
                   fieldType="title"
                 />
               </div>
@@ -606,46 +712,171 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
                   value={currentSubtitle}
                   onChange={handleSubtitleChange}
                   tag="p"
-                  className="text-xs sm:text-sm opacity-80"
+                  className={`${density === "tight" ? "text-[11px] sm:text-xs" : "text-xs sm:text-sm"} opacity-80`}
                   placeholder={language === "ko" ? "부제목을 입력하세요..." : "Enter subtitle..."}
                   fieldType="subtitle"
                 />
               </div>
             </div>
 
-            {/* Modular Content Body */}
-            <div className="flex-1 flex flex-col justify-center my-2 overflow-hidden">
-              <LayoutDispatcher
-                slide={slide}
-                theme={theme}
-                language={language}
-                getText={getText}
-                getRawText={getRawText}
-                highlightedField={highlightedField}
-                onCanvasElementClick={onCanvasElementClick}
-                onBulletTitleChange={handleBulletTitleChange}
-                onBulletDescChange={handleBulletDescChange}
-                onImageChange={handleImageChange}
-                selectedIndices={interactions.selectedIndices}
-                selectedType={interactions.selectedType}
-                draggedIndex={interactions.draggedIndex}
-                draggedType={interactions.draggedType}
-                dragOverIndex={interactions.dragOverIndex}
-                snappedCol={interactions.snappedCol}
-                snappedRow={interactions.snappedRow}
-                handleDragStart={interactions.handleDragStart}
-                handleDragOver={interactions.handleDragOver}
-                handleDrop={interactions.handleDrop}
-                handleDragEnd={interactions.handleDragEnd}
-                handleItemClick={interactions.handleItemClick}
-                cleanBullets={cleanBullets}
-                buildInStep={buildInStep}
-                buildInConfig={slide.buildInConfig}
-              />
+            {/* Modular Content Body (min-h-0 prevents pushing footer off 16:9 canvas + Auto-Fit scaling) */}
+            <div
+              ref={bodyViewportRef}
+              className={`flex-1 min-h-0 w-full flex flex-col my-1.5 overflow-hidden relative ${
+                autoFitScale < 1 ? "justify-start" : "justify-center"
+              }`}
+            >
+              <div
+                ref={bodyContentRef}
+                className={`w-full ${slide.layout === "split-info" && autoFitScale === 1 ? "h-full min-h-0" : ""}`}
+                style={
+                  autoFitScale < 1
+                    ? {
+                        width: `${100 / autoFitScale}%`,
+                        transform: `scale(${autoFitScale})`,
+                        transformOrigin: "top left",
+                      }
+                    : undefined
+                }
+              >
+                <LayoutDispatcher
+                  slide={slide}
+                  theme={theme}
+                  language={language}
+                  getText={getText}
+                  getRawText={getRawText}
+                  highlightedField={highlightedField}
+                  onCanvasElementClick={onCanvasElementClick}
+                  onBulletTitleChange={handleBulletTitleChange}
+                  onBulletDescChange={handleBulletDescChange}
+                  onImageChange={handleImageChange}
+                  selectedIndices={interactions.selectedIndices}
+                  selectedType={interactions.selectedType}
+                  draggedIndex={interactions.draggedIndex}
+                  draggedType={interactions.draggedType}
+                  dragOverIndex={interactions.dragOverIndex}
+                  snappedCol={interactions.snappedCol}
+                  snappedRow={interactions.snappedRow}
+                  handleDragStart={interactions.handleDragStart}
+                  handleDragOver={interactions.handleDragOver}
+                  handleDrop={interactions.handleDrop}
+                  handleDragEnd={interactions.handleDragEnd}
+                  handleItemClick={interactions.handleItemClick}
+                  cleanBullets={cleanBullets}
+                  buildInStep={buildInStep}
+                  buildInConfig={slide.buildInConfig}
+                  density={density}
+                />
+              </div>
             </div>
 
             {/* Footer */}
             <SlideFrameFooter slide={slide} theme={theme} language={language} />
+
+            {/* Stage 3: Quiet Overflow Indicator & Quick Fix Popover (Editable mode only) */}
+            {Boolean(onUpdateSlide) && (autoFitScale < 0.96 || isOverflowClipped) && (
+              <div className="absolute bottom-2 right-4 z-40">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOverflowPopoverOpen((v) => !v);
+                    setCompressError(null);
+                  }}
+                  title={
+                    language === "ko"
+                      ? `내용 자동 맞춤 (${Math.round(autoFitScale * 100)}%) — 클릭하여 압축 또는 분할`
+                      : `Auto-fit active (${Math.round(autoFitScale * 100)}%) — Click to condense or split`
+                  }
+                  aria-label={language === "ko" ? "슬라이드 넘침 해결 옵션 열기" : "Open slide overflow actions"}
+                  className="inline-flex items-center gap-1.5 h-6 px-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)]/90 backdrop-blur-sm text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-strong)] shadow-sm transition-colors cursor-pointer"
+                >
+                  <span
+                    className={`sb-jewel-dot ${isOverflowClipped ? "sb-jewel-rose" : "sb-jewel-amber"}`}
+                    aria-hidden="true"
+                  />
+                  <span className="tnum">{Math.round(autoFitScale * 100)}%</span>
+                </button>
+
+                {overflowPopoverOpen && (
+                  <div
+                    className="sb-glass-popover absolute bottom-8 right-0 w-64 rounded-xl p-3 space-y-2.5 text-[var(--text-primary)] text-xs"
+                    onClick={(e) => e.stopPropagation()}
+                    onMouseDown={(e) => e.stopPropagation()}
+                    role="dialog"
+                    aria-label={language === "ko" ? "슬라이드 넘침 정리" : "Fix slide overflow"}
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5 font-semibold text-xs">
+                        <span
+                          className={`sb-jewel-dot ${isOverflowClipped ? "sb-jewel-rose" : "sb-jewel-amber"}`}
+                          aria-hidden="true"
+                        />
+                        <span>
+                          {isOverflowClipped
+                            ? language === "ko"
+                              ? "내용이 16:9 영역을 초과함"
+                              : "Content exceeds 16:9 bounds"
+                            : language === "ko"
+                            ? `자동 축소 적용 중 (${Math.round(autoFitScale * 100)}%)`
+                            : `Auto-fitted to ${Math.round(autoFitScale * 100)}%`}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[var(--text-secondary)] leading-snug">
+                        {language === "ko"
+                          ? "가독성을 유지하려면 문구를 압축하거나 두 장으로 나누세요."
+                          : "Condense copy or split into two slides for crisp readability."}
+                      </p>
+                    </div>
+
+                    {compressError && (
+                      <p className="text-[11px] text-red-600 dark:text-red-400 leading-snug">
+                        {compressError}
+                      </p>
+                    )}
+
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        disabled={isCompressing}
+                        onClick={handleAiCompressSlide}
+                        className="w-full h-8 px-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] disabled:opacity-60 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {isCompressing ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Minimize2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        )}
+                        <span>
+                          {isCompressing
+                            ? language === "ko"
+                              ? "압축 중..."
+                              : "Compressing..."
+                            : language === "ko"
+                            ? "AI로 문구 압축"
+                            : "Compress Copy with AI"}
+                        </span>
+                      </button>
+
+                      {onSplitSlide && canSplitSlide(slide) && (
+                        <button
+                          type="button"
+                          disabled={isCompressing}
+                          onClick={() => {
+                            setOverflowPopoverOpen(false);
+                            onSplitSlide();
+                          }}
+                          className="w-full h-8 px-2.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] disabled:opacity-60 text-[var(--text-primary)] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Scissors className="w-3.5 h-3.5" strokeWidth={1.5} />
+                          <span>{language === "ko" ? "2장으로 분할" : "Split into 2 Slides"}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
