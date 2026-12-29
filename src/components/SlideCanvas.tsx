@@ -260,22 +260,42 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
     }
   };
 
+  const [imageUrlPopoverOpen, setImageUrlPopoverOpen] = useState(false);
+  const [imageUrlDraft, setImageUrlDraft] = useState("");
+  const [imageUrlError, setImageUrlError] = useState<string | null>(null);
+
   const handleImageChange = () => {
+    setImageUrlDraft(slide.image?.url || "");
+    setImageUrlError(null);
+    setImageUrlPopoverOpen(true);
+  };
+
+  const handleImageUrlSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
     const isKo = language === "ko";
-    const newUrl = window.prompt(
-      isKo
-        ? "이미지 URL을 입력하거나 AI 프롬프트(Cmd+K)에서 이미지를 직접 첨부하세요:"
-        : "Enter an image URL or attach an image via AI Prompt (Cmd+K):",
-      slide.image?.url || ""
-    );
-    if (newUrl && onEditField) {
+    const trimmed = imageUrlDraft.trim();
+    if (!trimmed) {
+      setImageUrlError(isKo ? "이미지 URL을 입력해 주세요." : "Please enter an image URL.");
+      return;
+    }
+    if (!isSafeImageUrl(trimmed)) {
+      setImageUrlError(
+        isKo
+          ? "안전한 https://, http:// 또는 이미지 data URL만 허용됩니다."
+          : "Only safe https://, http://, or image data URLs are allowed."
+      );
+      return;
+    }
+    if (onEditField) {
       onEditField("image", {
         ...slide.image,
-        url: newUrl,
+        url: trimmed,
         captionKo: slide.image?.captionKo || (isKo ? "시각 자료" : "Visual Asset"),
         captionId: slide.image?.captionId || "Visual Asset",
       });
     }
+    setImageUrlPopoverOpen(false);
+    setImageUrlError(null);
   };
 
   // Floating toolbar commands
@@ -704,6 +724,61 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         snappedRow={interactions.snappedRow}
         isColliding={interactions.isColliding}
       />
+
+      {/* Safe Inline Image URL Popover (replaces window.prompt) */}
+      {imageUrlPopoverOpen && (
+        <div
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
+          onClick={() => setImageUrlPopoverOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={language === "ko" ? "이미지 URL 변경" : "Update image URL"}
+        >
+          <form
+            onSubmit={handleImageUrlSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="sb-glass-popover w-full max-w-md rounded-xl p-4 space-y-3 text-[var(--text-primary)]"
+          >
+            <div className="text-sm font-semibold">
+              {language === "ko" ? "이미지 URL 변경" : "Update image URL"}
+            </div>
+            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+              {language === "ko"
+                ? "이미지 URL을 입력하거나 AI 프롬프트(Cmd+K)에서 이미지를 생성·첨부하세요."
+                : "Enter an image URL, or generate/attach an image via AI Prompt (Cmd+K)."}
+            </p>
+            <input
+              type="url"
+              value={imageUrlDraft}
+              onChange={(e) => {
+                setImageUrlDraft(e.target.value);
+                if (imageUrlError) setImageUrlError(null);
+              }}
+              placeholder="https://example.com/image.png"
+              autoFocus
+              className="w-full h-10 px-3 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] text-sm text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)]"
+            />
+            {imageUrlError && (
+              <p className="text-xs text-red-600 dark:text-red-400">{imageUrlError}</p>
+            )}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setImageUrlPopoverOpen(false)}
+                className="h-8 px-3 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--hover-surface)] cursor-pointer transition-colors"
+              >
+                {language === "ko" ? "취소" : "Cancel"}
+              </button>
+              <button
+                type="submit"
+                className="h-8 px-3.5 rounded-lg text-xs font-semibold bg-[#2563eb] hover:bg-[#1d4ed8] text-white cursor-pointer transition-colors"
+              >
+                {language === "ko" ? "적용" : "Apply"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

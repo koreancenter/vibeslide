@@ -6,7 +6,7 @@ import {
   Upload,
   Link as LinkIcon,
   X,
-  Sparkles,
+  Orbit,
   GitCommitHorizontal,
   Spline,
   Minus,
@@ -336,7 +336,7 @@ export const CanvasInsertBar: React.FC = () => {
           tooltip={isKo ? "아이콘 스튜디오" : "Icon Studio"}
           aria-label={isKo ? "아이콘 스튜디오 열기" : "Open Icon Studio"}
         >
-          <Sparkles className="w-4 h-4" strokeWidth={1.5} />
+          <Orbit className="w-4 h-4" strokeWidth={1.5} />
         </IconButton>
 
         {/* Smart Connectors */}

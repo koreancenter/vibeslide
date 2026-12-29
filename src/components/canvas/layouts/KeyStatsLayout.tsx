@@ -53,7 +53,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
             onClick={(e) => handleItemClick(e, "stat", sIdx)}
             className={`p-4 rounded-xl border flex flex-col justify-between shadow-sm text-left relative group transition-all duration-200 cursor-pointer ${buildInState.className} ${
               isSelected
-                ? "ring-2 ring-violet-500 bg-violet-500/[0.04] shadow-[0_0_15px_rgba(139,92,246,0.2)] border-violet-500/50"
+                ? "ring-2 ring-[#2563eb] bg-[#2563eb]/[0.05] shadow-[0_0_15px_rgba(37,99,235,0.18)] border-[#2563eb]/50"
                 : highlightedField === `stats-${sIdx}`
                 ? "ring-1.5 ring-blue-500/90 bg-blue-500/[0.08]"
                 : ""
@@ -91,7 +91,7 @@ export const KeyStatsLayout: React.FC<CommonLayoutProps> = ({
             }}
           >
             {isSelected && (
-              <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-violet-600 text-white rounded-full flex items-center justify-center shadow-md z-30">
+              <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-[#2563eb] text-white rounded-full flex items-center justify-center shadow-md z-30">
                 <Check className="w-3 h-3 stroke-[3]" />
               </div>
             )}

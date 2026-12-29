@@ -3,7 +3,7 @@ import { SlideLayout, SlideTransition } from "../../types";
 import {
   FileText,
   BarChart3,
-  Sparkles,
+  LayoutGrid,
   Building2,
   Plus,
 } from "lucide-react";
@@ -261,8 +261,8 @@ export const renderTemplateMiniWireframe = (tmplId: string) => {
       return (
         <div className={`flex flex-col justify-between ${sizeClass}`}>
           <div className="flex items-center justify-between">
-            <div className="w-3.5 h-1 bg-indigo-400/80 rounded-full" />
-            <FileText className="w-2.5 h-2.5 opacity-60 text-indigo-400" />
+            <div className="w-3.5 h-1 bg-[#2563eb]/80 rounded-full" />
+            <FileText className="w-2.5 h-2.5 opacity-70 text-[#2563eb] dark:text-[#73b0fa]" />
           </div>
           <div className="w-8 h-1.5 bg-current/60 rounded-xs" />
           <div className="flex gap-1">
@@ -291,12 +291,12 @@ export const renderTemplateMiniWireframe = (tmplId: string) => {
       return (
         <div className={`flex flex-col justify-between ${sizeClass}`}>
           <div className="flex items-center justify-between">
-            <div className="w-3.5 h-1 bg-purple-400/80 rounded-full" />
-            <Sparkles className="w-2.5 h-2.5 opacity-60 text-purple-400" />
+            <div className="w-3.5 h-1 bg-[#2563eb]/80 rounded-full" />
+            <LayoutGrid className="w-2.5 h-2.5 opacity-70 text-[#2563eb] dark:text-[#73b0fa]" />
           </div>
           <div className="w-8 h-1.5 bg-current/60 rounded-xs" />
           <div className="flex gap-1">
-            <div className="w-3 h-2 bg-purple-400/30 rounded-xs" />
+            <div className="w-3 h-2 bg-[#2563eb]/20 rounded-xs" />
             <div className="flex-1 h-2 bg-current/15 border border-current/25 rounded-xs" />
           </div>
         </div>

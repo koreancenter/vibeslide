@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowRight, Check, FileText, GitCompareArrows, Sparkles } from "lucide-react";
+import { ArrowRight, Check, FileCheck2, FileText, GitCompareArrows } from "lucide-react";
 import { RagPatchSuggestion, SlideData } from "../types";
 import { SAMPLE_INTRANET_DOCUMENTS } from "../utils/ragDiffEngine";
 import { useSlideContext } from "../context/SlideContext";
@@ -150,7 +150,7 @@ export const RagDiffReviewModal: React.FC<RagDiffReviewModalProps> = ({
                   size="md"
                   onClick={handleRunCustomDiff}
                   disabled={!customText.trim() || isAnalyzing}
-                  icon={<Sparkles className="w-3.5 h-3.5" />}
+                  icon={<FileCheck2 className="w-3.5 h-3.5" />}
                 >
                   {isAnalyzing
                     ? isKo

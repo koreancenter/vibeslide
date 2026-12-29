@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import {
   Play,
   PlayCircle,
-  Sparkles,
+  Zap,
   MoveUp,
   MoveRight,
   Maximize2,
@@ -44,7 +44,7 @@ const ANIMATION_PRESETS: {
     labelKo: "부드러운 페이드",
     desc: "Subtle opacity reveal transition",
     descKo: "은은하게 서서히 나타나는 불투명도 전환",
-    icon: Sparkles,
+    icon: Zap,
   },
   {
     type: "slide-right",

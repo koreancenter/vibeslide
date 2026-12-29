@@ -8,7 +8,7 @@ import {
   MousePointerClick,
   Play,
   Square,
-  Sparkles,
+  Zap,
   ArrowUp,
   ArrowDown,
   Sliders,
@@ -299,7 +299,7 @@ export const AnimationTimeline: React.FC = () => {
             className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-[var(--hover-surface)] text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-            <Sparkles className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            <Zap className="w-3.5 h-3.5 text-[var(--text-muted)]" />
             <span className="font-sans text-xs font-semibold">
               {isKo ? "애니메이션 타임라인" : "Animation Timeline"}
             </span>

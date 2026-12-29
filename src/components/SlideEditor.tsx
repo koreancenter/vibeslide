@@ -167,6 +167,7 @@ export const SlideEditor: React.FC<SlideEditorProps> = ({
           onSyncMarkdownToSlides={onSyncMarkdownToSlides}
           highlightedField={highlightedField}
           onHighlightedFieldChange={onHighlightedFieldChange}
+          onOpenNotesTab={() => setActiveTab("notes")}
         />
       )}
 

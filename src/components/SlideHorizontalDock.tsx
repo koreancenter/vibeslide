@@ -9,7 +9,7 @@ import {
   BookmarkPlus,
   ArrowLeft,
   ArrowRight,
-  Sparkles,
+  Orbit,
   ZoomOut,
   ZoomIn,
   Maximize,
@@ -371,7 +371,7 @@ export const SlideHorizontalDock: React.FC<SlideHorizontalDockProps> = ({
         tooltip={isKo ? "애니메이션 타임라인" : "Animation Timeline"}
         aria-label={isKo ? "애니메이션 타임라인 열기/닫기" : "Toggle Animation Timeline"}
       >
-        <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+        <Orbit className="w-3.5 h-3.5" strokeWidth={1.5} />
       </IconButton>
 
       <IconButton

@@ -4,7 +4,7 @@ import {
   Check,
   RefreshCw,
   PanelLeft,
-  Sparkles,
+  Orbit,
   Users,
   Globe,
   LogIn,
@@ -554,7 +554,7 @@ export const Navbar: React.FC<NavbarProps> = (props) => {
               className="flex items-center gap-1.5 h-7 px-2 rounded-md border border-neutral-200 dark:border-white/[0.1] bg-[var(--bg-subtle)]/70 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-surface)] transition-colors cursor-pointer text-[11px] font-medium whitespace-nowrap shrink-0 tabular-nums"
               aria-label={isKo ? "RAG 수치 차이 검토" : "Review RAG numeric diffs"}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <Orbit className="w-3.5 h-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
               <span>{slideCtx.ragSuggestions.filter((s) => !s.applied).length}</span>
             </button>
           </Tooltip>

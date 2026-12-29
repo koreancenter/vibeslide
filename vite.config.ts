@@ -23,7 +23,9 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
             'vendor-pdf': ['jspdf', 'html2canvas'],
+            'vendor-pptx': ['pptxgenjs'],
             'vendor-motion': ['motion'],
             'vendor-icons': ['lucide-react'],
           },

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Loader2, Mic, RefreshCw, Sparkles } from "lucide-react";
+import { Loader2, Mic, Orbit, RefreshCw } from "lucide-react";
 import { SlideData } from "../../types";
 import { useSlideContext } from "../../context/SlideContext";
 import { generateSpeakerNotesWithAi } from "../../utils/api";
@@ -224,7 +224,7 @@ export const NotesPane: React.FC<NotesPaneProps> = ({
           {isGenerating ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.5} />
           ) : (
-            <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
+            <Orbit className="w-3.5 h-3.5" strokeWidth={1.5} />
           )}
           <span>
             {isKo ? "이 슬라이드 AI 대본 생성" : "Generate Script for Slide"}

@@ -235,12 +235,32 @@ export const OutlinePane: React.FC<OutlinePaneProps> = ({
 
                 <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span
-                      className={`inline-flex items-center shrink-0 ${health.jewelClass}`}
-                      title={isKo ? health.reasonKo : health.reasonEn}
-                    >
-                      <span className="sb-jewel-dot" aria-hidden="true" />
-                    </span>
+                    {health.level !== "ok" ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectSlide(idx);
+                          modalCtx.openModal("deckAudit");
+                        }}
+                        className={`inline-flex items-center shrink-0 cursor-pointer ${health.jewelClass}`}
+                        title={
+                          isKo
+                            ? `${health.reasonKo} · 클릭하여 진단 열기`
+                            : `${health.reasonEn} · Click to open audit`
+                        }
+                        aria-label={isKo ? health.reasonKo : health.reasonEn}
+                      >
+                        <span className="sb-jewel-dot" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <span
+                        className={`inline-flex items-center shrink-0 ${health.jewelClass}`}
+                        title={isKo ? health.reasonKo : health.reasonEn}
+                      >
+                        <span className="sb-jewel-dot" aria-hidden="true" />
+                      </span>
+                    )}
                     <span className="truncate">{isKo ? layoutMeta.ko : layoutMeta.en}</span>
                     {health.hasNotes && (
                       <span className="text-[10px] text-[var(--text-muted)]/80 shrink-0">

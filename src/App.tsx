@@ -15,7 +15,7 @@ import { WelcomeScreen } from "./components/WelcomeScreen";
 import { useResizableSidebar } from "./utils/useResizableSidebar";
 import { useUiTheme } from "./utils/uiTheme";
 import {
-  Sparkles,
+  Orbit,
   Check,
   X,
 } from "lucide-react";
@@ -493,7 +493,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
           <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
             <div className="flex items-center space-x-3 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[var(--accent-tint)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
-                <Sparkles className="w-4 h-4" />
+                <Orbit className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">

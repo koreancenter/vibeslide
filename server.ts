@@ -147,12 +147,85 @@ async function resolveGeminiModel(modelConfig?: { modelName?: string }): Promise
   return "gemini-4-hydrogen";
 }
 
+function isSafeExternalEndpoint(rawUrl: string | undefined): URL | null {
+  if (!rawUrl || typeof rawUrl !== "string") return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host) return null;
+  if (
+    host === "localhost" ||
+    host === "0.0.0.0" ||
+    host === "::1" ||
+    host === "::" ||
+    host === "metadata.google.internal" ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return null;
+  }
+  // Block IPv4 loopback, private RFC1918, link-local / cloud metadata, and unspecified ranges
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const octets = ipv4Match.slice(1).map((n) => parseInt(n, 10));
+    if (octets.some((n) => n < 0 || n > 255)) return null;
+    const [a, b] = octets;
+    if (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    ) {
+      return null;
+    }
+  }
+  // Block IPv6 private / link-local / loopback / mapped IPv4
+  if (
+    host.startsWith("fe80:") ||
+    host.startsWith("fc") ||
+    host.startsWith("fd") ||
+    host.startsWith("::ffff:")
+  ) {
+    return null;
+  }
+  return parsed;
+}
+
+function sanitizeRecordId(raw: unknown, prefix: string): string {
+  const fallback = `${prefix}_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
+  if (typeof raw !== "string") return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 80) return fallback;
+  if (!/^[a-zA-Z0-9_-]+$/.test(trimmed)) return fallback;
+  if (trimmed === "__proto__" || trimmed === "constructor" || trimmed === "prototype") return fallback;
+  return trimmed;
+}
+
+function sanitizeRoomId(raw: unknown): string {
+  if (typeof raw !== "string") return "default-workspace";
+  const cleaned = raw.trim();
+  if (!/^[a-zA-Z0-9_-]{1,64}$/.test(cleaned)) return "default-workspace";
+  if (cleaned === "__proto__" || cleaned === "constructor" || cleaned === "prototype") {
+    return "default-workspace";
+  }
+  return cleaned;
+}
+
 async function resolveOllamaModel(modelConfig?: { modelName?: string; localEndpoint?: string }): Promise<string | null> {
   const requested = typeof modelConfig?.modelName === "string" ? modelConfig.modelName.trim() : "";
   if (requested) return requested;
-  if (!modelConfig?.localEndpoint) return null;
+  const safeUrl = isSafeExternalEndpoint(modelConfig?.localEndpoint);
+  if (!safeUrl) return null;
   try {
-    const baseUrl = modelConfig.localEndpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+    const baseUrl = safeUrl.toString().replace(/\/v1\/?$/, "").replace(/\/+$/, "");
     const res = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) });
     if (res.ok) {
       const data = await res.json();
@@ -297,18 +370,20 @@ async function startServer() {
 
   app.use((_req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("X-XSS-Protection", "1; mode=block");
     res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), interest-cohort=()");
     res.setHeader(
       "Content-Security-Policy",
       "default-src 'self' data: blob:; " +
       `script-src ${scriptSrcPolicy}; ` +
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-      "font-src 'self' https://fonts.gstatic.com data:; " +
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; " +
+      "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; " +
       "img-src 'self' data: blob: https:; " +
       `connect-src ${connectSrcPolicy}; ` +
       "frame-src 'self'; " +
       "frame-ancestors 'self' https://*.google.com https://*.run.app; " +
+      "base-uri 'self'; " +
+      "form-action 'self'; " +
       "object-src 'none';"
     );
     next();
@@ -336,26 +411,23 @@ async function startServer() {
 
       let ollamaModels: DiscoveredServerModel[] = [];
       const ollamaEndpoint = typeof req.query.ollamaEndpoint === "string" ? req.query.ollamaEndpoint.trim() : "";
-      if (ollamaEndpoint) {
+      const safeOllamaUrl = isSafeExternalEndpoint(ollamaEndpoint);
+      if (safeOllamaUrl) {
         try {
-          const parsedUrl = new URL(ollamaEndpoint);
-          const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(parsedUrl.hostname);
-          if (!isLoopback) {
-            const baseUrl = ollamaEndpoint.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
-            const ollamaRes = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) });
-            if (ollamaRes.ok) {
-              const data = await ollamaRes.json();
-              if (Array.isArray(data?.models)) {
-                ollamaModels = data.models
-                  .map((m: any) => (typeof m?.name === "string" ? m.name.trim() : ""))
-                  .filter(Boolean)
-                  .map((name: string) => ({
-                    id: `ollama:${name}`,
-                    label: name,
-                    provider: "local-ollama" as const,
-                    modelName: name,
-                  }));
-              }
+          const baseUrl = safeOllamaUrl.toString().replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+          const ollamaRes = await fetch(`${baseUrl}/api/tags`, { signal: AbortSignal.timeout(2500) });
+          if (ollamaRes.ok) {
+            const data = await ollamaRes.json();
+            if (Array.isArray(data?.models)) {
+              ollamaModels = data.models
+                .map((m: any) => (typeof m?.name === "string" ? m.name.trim() : ""))
+                .filter(Boolean)
+                .map((name: string) => ({
+                  id: `ollama:${name}`,
+                  label: name,
+                  provider: "local-ollama" as const,
+                  modelName: name,
+                }));
             }
           }
         } catch {
@@ -597,27 +669,30 @@ Strict Requirements:
 5. Return strictly JSON with the exact key "revisedText".`;
 
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
-        try {
-          const ollamaModel = await resolveOllamaModel(modelConfig);
-          if (ollamaModel) {
-            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-            const ollamaRes = await fetch(endpointUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: ollamaModel,
-                messages: [
-                  {
-                    role: "system",
-                    content: `You are an expert presentation copywriter. Return strictly valid JSON with key "revisedText".${constitutionDirective}`,
-                  },
-                  { role: "user", content: prompt },
-                ],
-                stream: false,
-                format: "json",
-              }),
-            });
+        const safeOllamaUrl = isSafeExternalEndpoint(modelConfig.localEndpoint);
+        if (safeOllamaUrl) {
+          try {
+            const ollamaModel = await resolveOllamaModel(modelConfig);
+            if (ollamaModel) {
+              const cleanEndpoint = safeOllamaUrl.toString().replace(/\/+$/, "");
+              const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+              const ollamaRes = await fetch(endpointUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: AbortSignal.timeout(15000),
+                body: JSON.stringify({
+                  model: ollamaModel,
+                  messages: [
+                    {
+                      role: "system",
+                      content: `You are an expert presentation copywriter. Return strictly valid JSON with key "revisedText".${constitutionDirective}`,
+                    },
+                    { role: "user", content: prompt },
+                  ],
+                  stream: false,
+                  format: "json",
+                }),
+              });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -629,6 +704,7 @@ Strict Requirements:
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama polish element fallback to Gemini:", ollamaErr);
+        }
         }
       }
 
@@ -736,27 +812,30 @@ Requirements:
 
       // 1. Attempt Local Ollama if requested
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
-        try {
-          const ollamaModel = await resolveOllamaModel(modelConfig);
-          if (ollamaModel) {
-            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-            const ollamaRes = await fetch(endpointUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: ollamaModel,
-                messages: [
-                  {
-                    role: "system",
-                    content: `You are an expert presentation designer. Return strictly valid JSON.${constitutionDirective}`,
-                  },
-                  { role: "user", content: prompt },
-                ],
-                stream: false,
-                format: "json",
-              }),
-            });
+        const safeOllamaUrl = isSafeExternalEndpoint(modelConfig.localEndpoint);
+        if (safeOllamaUrl) {
+          try {
+            const ollamaModel = await resolveOllamaModel(modelConfig);
+            if (ollamaModel) {
+              const cleanEndpoint = safeOllamaUrl.toString().replace(/\/+$/, "");
+              const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+              const ollamaRes = await fetch(endpointUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: AbortSignal.timeout(15000),
+                body: JSON.stringify({
+                  model: ollamaModel,
+                  messages: [
+                    {
+                      role: "system",
+                      content: `You are an expert presentation designer. Return strictly valid JSON.${constitutionDirective}`,
+                    },
+                    { role: "user", content: prompt },
+                  ],
+                  stream: false,
+                  format: "json",
+                }),
+              });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -777,6 +856,7 @@ Requirements:
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama endpoint error, falling back to Gemini:", ollamaErr);
+        }
         }
       }
 
@@ -940,27 +1020,30 @@ Rules:
    - "summary": short 1-sentence description of what was changed in the user's prompt language.`;
 
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
-        try {
-          const ollamaModel = await resolveOllamaModel(modelConfig);
-          if (ollamaModel) {
-            const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-            const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
-            const ollamaRes = await fetch(endpointUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: ollamaModel,
-                messages: [
-                  {
-                    role: "system",
-                    content: `You are a presentation canvas element editor. Return strictly valid JSON with "updatedElement" and "summary".${constitutionDirective}`,
-                  },
-                  { role: "user", content: prompt },
-                ],
-                stream: false,
-                format: "json",
-              }),
-            });
+        const safeOllamaUrl = isSafeExternalEndpoint(modelConfig.localEndpoint);
+        if (safeOllamaUrl) {
+          try {
+            const ollamaModel = await resolveOllamaModel(modelConfig);
+            if (ollamaModel) {
+              const cleanEndpoint = safeOllamaUrl.toString().replace(/\/+$/, "");
+              const endpointUrl = cleanEndpoint.endsWith("/chat/completions") ? cleanEndpoint : `${cleanEndpoint}/chat/completions`;
+              const ollamaRes = await fetch(endpointUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: AbortSignal.timeout(15000),
+                body: JSON.stringify({
+                  model: ollamaModel,
+                  messages: [
+                    {
+                      role: "system",
+                      content: `You are a presentation canvas element editor. Return strictly valid JSON with "updatedElement" and "summary".${constitutionDirective}`,
+                    },
+                    { role: "user", content: prompt },
+                  ],
+                  stream: false,
+                  format: "json",
+                }),
+              });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -979,6 +1062,7 @@ Rules:
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama overlay assist fallback to Gemini:", ollamaErr);
+        }
         }
       }
 
@@ -2460,12 +2544,14 @@ Return strictly JSON array:
 
       // 1. Support local Ollama if configured
       if (modelConfig?.provider === "local-ollama" && modelConfig?.localEndpoint) {
-        try {
-          const cleanEndpoint = modelConfig.localEndpoint.replace(/\/+$/, "");
-          const endpointUrl = cleanEndpoint.endsWith("/chat/completions")
-            ? cleanEndpoint
-            : `${cleanEndpoint}/chat/completions`;
-          const ollamaPrompt = `You are an Intranet RAG Auto-Pilot Diff Engine.
+        const safeOllamaUrl = isSafeExternalEndpoint(modelConfig.localEndpoint);
+        if (safeOllamaUrl) {
+          try {
+            const cleanEndpoint = safeOllamaUrl.toString().replace(/\/+$/, "");
+            const endpointUrl = cleanEndpoint.endsWith("/chat/completions")
+              ? cleanEndpoint
+              : `${cleanEndpoint}/chat/completions`;
+            const ollamaPrompt = `You are an Intranet RAG Auto-Pilot Diff Engine.
 Reference Document:
 ${safeContent}
 
@@ -2485,21 +2571,22 @@ Return strictly JSON format:
     }
   ]
 }`;
-          const ollamaModel = await resolveOllamaModel(modelConfig);
-          if (ollamaModel) {
-            const ollamaRes = await fetch(endpointUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                model: ollamaModel,
-                messages: [
-                  { role: "system", content: "You are an expert presentation diff engine. Return strictly JSON with suggestions array." },
-                  { role: "user", content: ollamaPrompt },
-                ],
-                stream: false,
-                format: "json",
-              }),
-            });
+            const ollamaModel = await resolveOllamaModel(modelConfig);
+            if (ollamaModel) {
+              const ollamaRes = await fetch(endpointUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                signal: AbortSignal.timeout(15000),
+                body: JSON.stringify({
+                  model: ollamaModel,
+                  messages: [
+                    { role: "system", content: "You are an expert presentation diff engine. Return strictly JSON with suggestions array." },
+                    { role: "user", content: ollamaPrompt },
+                  ],
+                  stream: false,
+                  format: "json",
+                }),
+              });
           if (ollamaRes.ok) {
             const data = await ollamaRes.json();
             const content = data.choices?.[0]?.message?.content || "";
@@ -2521,6 +2608,7 @@ Return strictly JSON format:
           }
         } catch (ollamaErr) {
           console.warn("Local Ollama diff error, falling back:", ollamaErr);
+        }
         }
       }
 
@@ -3125,15 +3213,15 @@ Only output valid JSON.`;
       if (!kit || typeof kit.name !== "string" || !kit.name.trim()) {
         return res.status(400).json({ error: "Brand kit name is required." });
       }
+      if (brandKitsStore.size >= 100 && !brandKitsStore.has(String(kit.id || ""))) {
+        return res.status(400).json({ error: "Maximum brand kit limit (100) reached." });
+      }
       const now = Date.now();
-      const id =
-        typeof kit.id === "string" && kit.id.trim()
-          ? kit.id.trim()
-          : `bk_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const id = sanitizeRecordId(kit.id, "bk");
       const record = {
         ...kit,
         id,
-        name: kit.name.trim(),
+        name: kit.name.trim().slice(0, 80),
         createdAt: typeof kit.createdAt === "number" ? kit.createdAt : now,
         updatedAt: now,
       };
@@ -3150,7 +3238,7 @@ Only output valid JSON.`;
   });
 
   app.delete("/api/brand-kits/:id", (req, res) => {
-    const { id } = req.params;
+    const id = sanitizeRecordId(req.params.id, "bk");
     brandKitsStore.delete(id);
     saveCorporateStoreToDisk();
     const brandKits = Array.from(brandKitsStore.values()).sort(
@@ -3173,15 +3261,15 @@ Only output valid JSON.`;
       if (!tpl || typeof tpl.name !== "string" || !tpl.name.trim() || !tpl.slide) {
         return res.status(400).json({ error: "Template name and slide structure are required." });
       }
+      if (customTemplatesStore.size >= 100 && !customTemplatesStore.has(String(tpl.id || ""))) {
+        return res.status(400).json({ error: "Maximum custom template limit (100) reached." });
+      }
       const now = Date.now();
-      const id =
-        typeof tpl.id === "string" && tpl.id.trim()
-          ? tpl.id.trim()
-          : `tpl_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const id = sanitizeRecordId(tpl.id, "tpl");
       const record = {
         ...tpl,
         id,
-        name: tpl.name.trim(),
+        name: tpl.name.trim().slice(0, 80),
         createdAt: typeof tpl.createdAt === "number" ? tpl.createdAt : now,
         updatedAt: now,
       };
@@ -3198,7 +3286,7 @@ Only output valid JSON.`;
   });
 
   app.delete("/api/custom-templates/:id", (req, res) => {
-    const { id } = req.params;
+    const id = sanitizeRecordId(req.params.id, "tpl");
     customTemplatesStore.delete(id);
     saveCorporateStoreToDisk();
     const templates = Array.from(customTemplatesStore.values()).sort(
@@ -3225,30 +3313,48 @@ Only output valid JSON.`;
   });
 
   // One-Click Web Publishing API
+  const MAX_PUBLISHED_DECKS = 200;
   app.post("/api/publish-deck", (req, res) => {
     try {
       const { slides, theme, language = "dual", title = "Presentation" } = req.body;
-      if (!slides || !Array.isArray(slides) || slides.length === 0) {
-        return res.status(400).json({ error: "Valid slides array is required" });
+      if (!slides || !Array.isArray(slides) || slides.length === 0 || slides.length > 200) {
+        return res.status(400).json({ error: "Valid slides array (1–200 slides) is required" });
+      }
+      const safeTitle = typeof title === "string" && title.trim() ? title.trim().slice(0, 160) : "Presentation";
+      const safeLanguage =
+        language === "ko" || language === "id" || language === "en" || language === "dual"
+          ? language
+          : "dual";
+
+      // Evict oldest non-demo deck to keep memory bounded
+      if (publishedDecks.size >= MAX_PUBLISHED_DECKS) {
+        for (const key of publishedDecks.keys()) {
+          if (key !== samplePublishId) {
+            publishedDecks.delete(key);
+            break;
+          }
+        }
       }
 
-      const publishId = `deck_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+      const publishId = `deck_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
       const activeTheme = theme || PRESENTATION_THEMES[0];
       const deckRecord = {
         id: publishId,
-        title,
+        title: safeTitle,
         slides,
         theme: activeTheme,
-        language,
+        language: safeLanguage,
         createdAt: Date.now(),
       };
 
       publishedDecks.set(publishId, deckRecord);
 
-      // Determine host for URLs
-      const origin = req.headers["x-forwarded-proto"] && req.headers["x-forwarded-host"]
-        ? `${req.headers["x-forwarded-proto"]}://${req.headers["x-forwarded-host"]}`
-        : `${req.protocol}://${req.get("host") || `localhost:${PORT}`}`;
+      // Determine host for URLs safely
+      const forwardedProto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+      const safeProto = forwardedProto === "https" || forwardedProto === "http" ? forwardedProto : req.protocol;
+      const rawHost = String(req.headers["x-forwarded-host"] || req.get("host") || `localhost:${PORT}`).split(",")[0].trim();
+      const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : `localhost:${PORT}`;
+      const origin = `${safeProto}://${safeHost}`;
 
       const shareUrl = `${origin}/published/${publishId}`;
       const embedUrl = `${origin}/embed/${publishId}`;
@@ -3259,7 +3365,7 @@ Only output valid JSON.`;
         shareUrl,
         embedUrl,
         iframeCode,
-        title,
+        title: safeTitle,
         createdAt: deckRecord.createdAt,
         slidesCount: slides.length,
       });
@@ -3294,6 +3400,11 @@ Only output valid JSON.`;
       enableNotes: true,
     });
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://*.google.com https://*.run.app;"
+    );
     res.send(htmlBundle);
   });
 
@@ -3313,6 +3424,11 @@ Only output valid JSON.`;
       enableNotes: false,
     });
     res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; base-uri 'none'; form-action 'none'; frame-ancestors *;"
+    );
     res.send(htmlBundle);
   });
 
@@ -3357,7 +3473,7 @@ Only output valid JSON.`;
 
   // REST API to inspect collab room
   app.get("/api/collab/room/:roomId", (req, res) => {
-    const room = getOrCreateRoom(req.params.roomId);
+    const room = getOrCreateRoom(sanitizeRoomId(req.params.roomId));
     res.json({
       room: room.id,
       version: room.version,
@@ -3386,8 +3502,27 @@ Only output valid JSON.`;
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(
+      "/assets",
+      express.static(path.join(distPath, "assets"), {
+        maxAge: "1y",
+        immutable: true,
+        etag: true,
+      })
+    );
+    app.use(
+      express.static(distPath, {
+        maxAge: "1h",
+        etag: true,
+        setHeaders: (res, filePath) => {
+          if (filePath.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+        },
+      })
+    );
     app.get("*", (_req, res) => {
+      res.setHeader("Cache-Control", "no-cache");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
@@ -3427,10 +3562,18 @@ Only output valid JSON.`;
 
   wss.on("connection", (ws: WebSocket, req) => {
     const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-    const roomId = url.searchParams.get("room") || "kind-2026-main";
+    const roomId = sanitizeRoomId(url.searchParams.get("room"));
+    if (!collabRooms.has(roomId) && collabRooms.size >= 100) {
+      ws.close(1013, "Room limit reached");
+      return;
+    }
     const room = getOrCreateRoom(roomId);
+    if (room.users.size >= 50) {
+      ws.close(1013, "Room capacity reached");
+      return;
+    }
 
-    const clientId = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+    const clientId = `u_${Date.now().toString(36)}_${crypto.randomBytes(3).toString("hex")}`;
     const randomColor = DEFAULT_USER_COLORS[Math.floor(Math.random() * DEFAULT_USER_COLORS.length)];
 
     const peer: CollabPeer = {

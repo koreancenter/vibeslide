@@ -2,6 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMe
 import { CanvasElement, SlideData } from "../../types";
 import { parseMarkdownToSlides, slidesToMarkdown } from "../../utils/markdownParser";
 import { useSlideContext } from "../../context/SlideContext";
+import { useModalContext } from "../../context/ModalContext";
 import { aiSlideAssist, generateChartWithAi, generateImageWithAi } from "../../utils/api";
 import { loadAiModelConfig } from "../../utils/aiModelConfig";
 import { isLightBackground } from "../../utils/luminosity";
@@ -17,7 +18,9 @@ import {
   Gauge,
   PlusSquare,
   UploadCloud,
-  Sparkles,
+  Orbit,
+  Mic,
+  X,
 } from "lucide-react";
 
 interface MarkdownPaneProps {
@@ -29,17 +32,19 @@ interface MarkdownPaneProps {
   onSyncMarkdownToSlides?: (slides: SlideData[]) => void;
   highlightedField?: string | null;
   onHighlightedFieldChange?: (field: string | null) => void;
+  onOpenNotesTab?: () => void;
 }
 
 type SlashCommandItem = {
   key: string;
   trigger: string;
+  aliases: string[];
   labelKo: string;
   labelEn: string;
   hintKo: string;
   hintEn: string;
   icon: React.FC<{ className?: string; strokeWidth?: number }>;
-  kind: "ai-chart" | "ai-image" | "snippet";
+  kind: "ai-chart" | "ai-image" | "snippet" | "open-notes";
   snippet?: string;
 };
 
@@ -47,6 +52,7 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     key: "chart",
     trigger: "/차트",
+    aliases: ["chart", "graph", "차트", "그래프"],
     labelKo: "AI 차트 위젯",
     labelEn: "AI Chart Widget",
     hintKo: "예: /차트 Q1 120, Q2 155, Q3 190",
@@ -57,6 +63,7 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     key: "image",
     trigger: "/이미지",
+    aliases: ["image", "photo", "img", "이미지", "사진"],
     labelKo: "AI 이미지 생성",
     labelEn: "AI Image",
     hintKo: "예: /이미지 미니멀 클라우드 네트워크",
@@ -65,8 +72,20 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
     kind: "ai-image",
   },
   {
+    key: "notes",
+    trigger: "/노트",
+    aliases: ["notes", "note", "script", "노트", "대본", "발표"],
+    labelKo: "발표자 노트 편집",
+    labelEn: "Open Speaker Notes",
+    hintKo: "발표 노트 탭으로 이동해 AI 대본 작성",
+    hintEn: "Switch to Speaker Notes tab",
+    icon: Mic,
+    kind: "open-notes",
+  },
+  {
     key: "callout",
     trigger: "/콜아웃",
+    aliases: ["callout", "takeaway", "결론", "콜아웃", "시사점"],
     labelKo: "핵심 결론 문구",
     labelEn: "Key Takeaway",
     hintKo: "하단 시사점 강조 블록 삽입",
@@ -78,6 +97,7 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     key: "table",
     trigger: "/비교표",
+    aliases: ["table", "compare", "표", "비교표"],
     labelKo: "비교표 템플릿",
     labelEn: "Comparison Table",
     hintKo: "3열 마크다운 비교표 삽입",
@@ -89,6 +109,7 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     key: "kpi",
     trigger: "/통계",
+    aliases: ["kpi", "stats", "통계", "지표", "수치"],
     labelKo: "핵심 지표(KPI)",
     labelEn: "KPI Bullets",
     hintKo: "수치 강조 항목 3개 삽입",
@@ -100,6 +121,7 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
   {
     key: "slide",
     trigger: "/슬라이드",
+    aliases: ["slide", "new", "break", "슬라이드", "새장"],
     labelKo: "새 슬라이드 구분",
     labelEn: "New Slide Break",
     hintKo: "--- 구분선과 새 제목 삽입",
@@ -123,8 +145,10 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   onSyncMarkdownToSlides,
   highlightedField,
   onHighlightedFieldChange,
+  onOpenNotesTab,
 }) => {
   const slideCtx = useSlideContext();
+  const modalCtx = useModalContext();
   const { constitution, language } = slideCtx;
   const isKo = language === "ko";
   const activeSlide = slides[activeSlideIndex];
@@ -141,6 +165,11 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [isRefiningSlide, setIsRefiningSlide] = useState<boolean>(false);
   const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false);
+  const [pendingDrop, setPendingDrop] = useState<{
+    fileName: string;
+    content: string;
+    parsedSlides: SlideData[];
+  } | null>(null);
   const [statusMessage, setStatusMessage] = useState<string>("");
   const [statusType, setStatusType] = useState<"info" | "warning" | "error">("info");
 
@@ -187,7 +216,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     return SLASH_COMMANDS.filter(
       (cmd) =>
         cmd.trigger.toLowerCase().includes(q) ||
-        cmd.key.includes(q) ||
+        cmd.aliases.some((a) => a.toLowerCase().includes(q)) ||
         cmd.labelKo.toLowerCase().includes(q) ||
         cmd.labelEn.toLowerCase().includes(q)
     );
@@ -564,6 +593,17 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
   };
 
   const applySlashCommand = (cmd: SlashCommandItem) => {
+    if (cmd.kind === "open-notes") {
+      setSlashQuery(null);
+      const docLines = rawMarkdown.split("\n");
+      const lineIdx = Math.max(0, Math.min(activeLine - 1, docLines.length - 1));
+      if (/^\/[^\s]*$/.test(docLines[lineIdx]?.trim() || "")) {
+        docLines[lineIdx] = "";
+        setRawMarkdown(docLines.join("\n"));
+      }
+      onOpenNotesTab?.();
+      return;
+    }
     if (cmd.kind === "snippet" && cmd.snippet) {
       replaceCurrentLine(cmd.snippet);
       return;
@@ -694,7 +734,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     }
   };
 
-  const handleAppendFileDrop = async (file: File) => {
+  const handleStageDroppedFile = async (file: File) => {
     const valid = /\.(md|txt|csv|json)$/i.test(file.name) || file.type.startsWith("text/");
     if (!valid) {
       slideCtx.triggerToast(
@@ -705,11 +745,29 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
     const content = await file.text();
     if (!content.trim()) return;
 
-    const parsed = parseMarkdownToSlides(content);
-    if (parsed.length > 0 && onUpdateAllSlides) {
+    const parsedSlides = parseMarkdownToSlides(content);
+    setPendingDrop({
+      fileName: file.name,
+      content: content.trim(),
+      parsedSlides,
+    });
+  };
+
+  const handleConfirmDrop = (mode: "append" | "replace" | "insert") => {
+    if (!pendingDrop) return;
+    if (mode === "insert") {
+      const nextText = rawMarkdown.trim()
+        ? `${rawMarkdown.trim()}\n\n${pendingDrop.content}`
+        : pendingDrop.content;
+      setRawMarkdown(nextText);
+      commitMarkdownToSlides(nextText);
+      slideCtx.triggerToast(
+        isKo ? `"${pendingDrop.fileName}" 내용을 원고에 삽입했습니다.` : `Inserted "${pendingDrop.fileName}".`
+      );
+    } else if (mode === "append" && pendingDrop.parsedSlides.length > 0 && onUpdateAllSlides) {
       const nextSlides = [
         ...slides,
-        ...parsed.map((s, i) => ({
+        ...pendingDrop.parsedSlides.map((s, i) => ({
           ...s,
           id: `slide_drop_${Date.now()}_${i}`,
           slideNumber: slides.length + i + 1,
@@ -719,10 +777,19 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
       onSelectSlide(slides.length);
       slideCtx.triggerToast(
         isKo
-          ? `"${file.name}"에서 ${parsed.length}개 슬라이드를 추가했습니다.`
-          : `Appended ${parsed.length} slide(s) from "${file.name}".`
+          ? `"${pendingDrop.fileName}"에서 ${pendingDrop.parsedSlides.length}장을 뒤에 추가했습니다.`
+          : `Appended ${pendingDrop.parsedSlides.length} slide(s) from "${pendingDrop.fileName}".`
+      );
+    } else if (mode === "replace" && pendingDrop.parsedSlides.length > 0 && onUpdateAllSlides) {
+      onUpdateAllSlides(pendingDrop.parsedSlides);
+      onSelectSlide(0);
+      slideCtx.triggerToast(
+        isKo
+          ? `"${pendingDrop.fileName}"(${pendingDrop.parsedSlides.length}장)으로 교체했습니다.`
+          : `Replaced deck with ${pendingDrop.parsedSlides.length} slide(s).`
       );
     }
+    setPendingDrop(null);
   };
 
   return (
@@ -743,7 +810,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
         if (e.dataTransfer.files?.length) {
           e.preventDefault();
           setIsDraggingFile(false);
-          void handleAppendFileDrop(e.dataTransfer.files[0]);
+          void handleStageDroppedFile(e.dataTransfer.files[0]);
         }
       }}
     >
@@ -752,12 +819,57 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
         <div className="absolute inset-2 z-30 rounded-xl border-2 border-dashed border-[var(--accent-solid)] bg-[var(--bg-surface)]/95 flex flex-col items-center justify-center gap-2 text-center pointer-events-none">
           <UploadCloud className="w-6 h-6 text-[var(--accent-ink)]" strokeWidth={1.5} />
           <p className="text-xs font-medium text-[var(--text-primary)]">
-            {isKo ? ".md / .txt 파일을 놓아 뒤에 슬라이드 추가" : "Drop .md / .txt to append slides"}
+            {isKo ? ".md / .txt 파일을 놓아 가져오기 옵션 선택" : "Drop .md / .txt to choose import mode"}
           </p>
         </div>
       )}
 
-      {/* Compact Scope Bar: Current Slide vs Full Deck */}
+      {/* Dropped File Confirmation Strip */}
+      {pendingDrop && (
+        <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] bg-[var(--accent-tint)]/60 space-y-2 shrink-0 animate-fadeIn">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-[var(--text-primary)] truncate">
+              {pendingDrop.fileName}{" "}
+              <span className="text-[11px] font-mono text-[var(--text-muted)] tnum">
+                · {isKo ? `${pendingDrop.parsedSlides.length}장 감지` : `${pendingDrop.parsedSlides.length} slides`}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setPendingDrop(null)}
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer p-0.5"
+              aria-label={isKo ? "취소" : "Cancel"}
+            >
+              <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              onClick={() => handleConfirmDrop("append")}
+              className="h-7 px-2.5 rounded-md bg-[var(--accent-solid)] hover:bg-[var(--accent-solid-hover)] text-white text-[11px] font-medium cursor-pointer whitespace-nowrap"
+            >
+              {isKo ? "뒤에 추가" : "Append"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleConfirmDrop("replace")}
+              className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-primary)] text-[11px] font-medium cursor-pointer whitespace-nowrap"
+            >
+              {isKo ? "전체 교체" : "Replace Deck"}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleConfirmDrop("insert")}
+              className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--hover-surface)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] text-[11px] font-medium cursor-pointer whitespace-nowrap"
+            >
+              {isKo ? "원고에 삽입" : "Insert Text"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Compact Scope Bar: Current Slide vs Full Deck + Quick Slash Trigger */}
       <div className="px-3.5 py-2 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/60 flex items-center justify-between gap-2 shrink-0">
         <div className="inline-flex items-center p-0.5 rounded-md bg-[var(--hover-surface)] border border-[var(--border-hairline)]">
           <button
@@ -790,9 +902,23 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
           </button>
         </div>
 
-        <span className="text-[10px] font-mono text-[var(--text-muted)] whitespace-nowrap">
-          {isKo ? "/ 로 빠른 삽입" : "/ to insert"}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[10px] text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
+            {isFocused ? (isKo ? "편집 중" : "Editing") : isKo ? "동기화됨" : "Synced"}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSlashQuery((prev) => (prev === null ? "" : null));
+              setSlashActiveIdx(0);
+              textareaRef.current?.focus();
+            }}
+            className="h-6 px-2 rounded-md border border-[var(--border-hairline)] hover:border-[var(--border-strong)] bg-[var(--bg-surface)] text-[10px] font-mono text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer whitespace-nowrap"
+            title={isKo ? "빠른 삽입 & AI 명령 메뉴 열기" : "Open quick insert & AI menu"}
+          >
+            {isKo ? "/ 삽입" : "/ Insert"}
+          </button>
+        </div>
       </div>
 
       {/* Editorial Script Editor with Gutter Health Dots */}
@@ -830,12 +956,30 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
                 }`}
               >
                 {healthDot && (
-                  <span
-                    className={`h-6 flex items-center ${healthDot.jewelClass}`}
-                    title={isKo ? healthDot.reasonKo : healthDot.reasonEn}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (healthDot.level !== "ok") {
+                        modalCtx.openModal("deckAudit");
+                      } else {
+                        handleGutterLineClick(num);
+                      }
+                    }}
+                    className={`h-6 flex items-center cursor-pointer ${healthDot.jewelClass}`}
+                    title={
+                      healthDot.level !== "ok"
+                        ? isKo
+                          ? `${healthDot.reasonKo} · 클릭하여 진단 열기`
+                          : `${healthDot.reasonEn} · Click to open audit`
+                        : isKo
+                        ? healthDot.reasonKo
+                        : healthDot.reasonEn
+                    }
+                    aria-label={isKo ? healthDot.reasonKo : healthDot.reasonEn}
                   >
                     <span className="sb-jewel-dot" aria-hidden="true" />
-                  </span>
+                  </button>
                 )}
                 <span className="h-6 flex items-center leading-6">{num}</span>
               </div>
@@ -981,7 +1125,7 @@ export const MarkdownPane: React.FC<MarkdownPaneProps> = ({
             {isRefiningSlide ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-[var(--accent-ink)]" strokeWidth={1.5} />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
+              <Orbit className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />
             )}
             <span>{isKo ? "이 장표 다듬기" : "Polish Slide"}</span>
           </button>

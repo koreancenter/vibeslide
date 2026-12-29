@@ -78,7 +78,7 @@ function getStoredOrNewUser(): CollabUser {
 export const CollabProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const slideCtx = useSlideContext();
   const [isConnected, setIsConnected] = useState<boolean>(false);
-  const [roomId, setRoomId] = useState<string>("kind-2026-main");
+  const [roomId, setRoomId] = useState<string>("default-workspace");
   const [myUser, setMyUser] = useState<CollabUser>(getStoredOrNewUser);
   const [users, setUsers] = useState<CollabUser[]>([]);
   const [roomVersion, setRoomVersion] = useState<number>(1);

@@ -8,7 +8,7 @@ import {
   AlignRight,
   Languages,
   Palette,
-  Sparkles,
+  Orbit,
   SlidersHorizontal,
   Loader2,
   X,
@@ -264,7 +264,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
           {/* Compact Header */}
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-1.5 min-w-0">
-              <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
+              <Orbit className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
               <span className="font-sans font-semibold text-[var(--text-primary)] text-xs tracking-tight">
                 {isKo ? "AI 다듬기" : "AI Polish"}
               </span>
@@ -402,7 +402,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
                 size="xs"
                 onClick={handleOpenAiPolish}
                 className="px-2"
-                icon={<Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />}
+                icon={<Orbit className="w-3.5 h-3.5 text-[var(--text-secondary)]" strokeWidth={1.5} />}
                 tooltip={isKo ? "선택 텍스트 AI 다듬기" : "AI Polish selected text"}
               >
                 {isKo ? "다듬기" : "AI"}

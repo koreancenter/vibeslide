@@ -302,7 +302,7 @@ export const PRESENTATION_TEMPLATES: PresentationTemplate[] = [
     nameId: "Pitching Tim / IR",
     descriptionKo: "스타트업 IR, 팀 비전, 시장 기회, 솔루션 및 투자 유치 계획을 위한 피치 덱 템플릿입니다.",
     descriptionId: "Template pitch deck untuk startup IR, visi tim, peluang pasar, dan rencana pendanaan.",
-    icon: "Sparkles",
+    icon: "Orbit",
     slides: [
       {
         id: "tp1_" + Date.now(),

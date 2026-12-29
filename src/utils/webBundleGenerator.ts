@@ -21,22 +21,34 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     enableBuildIn = true,
   } = options;
 
-  const slidesJson = JSON.stringify(slides);
-  const themeJson = JSON.stringify(theme);
+  const safeLang =
+    defaultLanguage === "ko" || defaultLanguage === "id" || defaultLanguage === "en" || defaultLanguage === "dual"
+      ? defaultLanguage
+      : "dual";
+  const slidesJson = safeJsonForScript(slides);
+  const themeJson = safeJsonForScript(theme);
+  const safeBgColor = sanitizeCssColor(theme.bgColor, "#0b0d11");
+  const safeTextColor = sanitizeCssColor(theme.textColor, "#f8fafc");
+  const safeCanvasBg = sanitizeCssColor(theme.canvasBg, "#11141c");
+  const safeBorderColor = sanitizeCssColor(theme.borderColor, "rgba(255,255,255,0.1)");
+  const safeBadgeBg = sanitizeCssColor(theme.badgeBg, "rgba(59,130,246,0.15)");
+  const safeBadgeText = sanitizeCssColor(theme.badgeText, "#60a5fa");
+  const safeCardBg = sanitizeCssColor(theme.cardBg, "rgba(255,255,255,0.03)");
+  const safeAccentColor = sanitizeCssColor(theme.accentColor, "#38bdf8");
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>${escapeHtml(title)}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background-color: ${theme.bgColor || "#0b0d11"};
-      color: ${theme.textColor || "#f8fafc"};
+      background-color: ${safeBgColor};
+      color: ${safeTextColor};
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       overflow: hidden;
       user-select: none;
@@ -61,8 +73,8 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
       width: 100%;
       max-width: 1200px;
       aspect-ratio: 16 / 9;
-      background-color: ${theme.canvasBg || "#11141c"};
-      border: 1px solid ${theme.borderColor || "rgba(255,255,255,0.1)"};
+      background-color: ${safeCanvasBg};
+      border: 1px solid ${safeBorderColor};
       border-radius: 16px;
       box-shadow: 0 25px 60px -15px rgba(0,0,0,0.8);
       position: relative;
@@ -85,8 +97,8 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
       font-size: 11px;
       font-weight: 700;
       border-radius: 6px;
-      background: ${theme.badgeBg || "rgba(59,130,246,0.15)"};
-      color: ${theme.badgeText || "#60a5fa"};
+      background: ${safeBadgeBg};
+      color: ${safeBadgeText};
       border: 1px solid rgba(255,255,255,0.08);
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -109,7 +121,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
       letter-spacing: -0.02em;
       margin-bottom: 6px;
       line-height: 1.25;
-      color: ${theme.textColor || "#fff"};
+      color: ${safeTextColor};
     }
     .slide-subtitle {
       font-size: 13px;
@@ -128,8 +140,8 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     .grid-4 { grid-template-columns: repeat(4, 1fr); }
     .grid-1 { grid-template-columns: 1fr; }
     .card-item {
-      background: ${theme.cardBg || "rgba(255,255,255,0.03)"};
-      border: 1px solid ${theme.borderColor || "rgba(255,255,255,0.08)"};
+      background: ${safeCardBg};
+      border: 1px solid ${safeBorderColor};
       border-radius: 12px;
       padding: 16px;
       display: flex;
@@ -141,7 +153,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
       font-size: 14px;
       font-weight: 700;
       margin-bottom: 8px;
-      color: ${theme.accentColor || "#38bdf8"};
+      color: ${safeAccentColor};
     }
     .card-desc {
       font-size: 12px;
@@ -151,7 +163,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     .stat-val {
       font-size: 32px;
       font-weight: 800;
-      color: ${theme.accentColor || "#38bdf8"};
+      color: ${safeAccentColor};
       font-family: monospace;
       margin-bottom: 4px;
     }
@@ -301,7 +313,7 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
     const theme = ${themeJson};
     let currentSlideIdx = 0;
     let currentStep = 0; // component build-in step
-    let currentLang = "${defaultLanguage}"; // "ko" | "id" | "en" | "dual"
+    let currentLang = ${safeJsonForScript(safeLang)}; // "ko" | "id" | "en" | "dual"
     let laserActive = false;
     let notesActive = false;
     const buildInEnabled = ${enableBuildIn ? "true" : "false"};
@@ -351,10 +363,26 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
           const isHidden = buildInEnabled && currentStep < itemStep;
           const card = document.createElement("div");
           card.className = "card-item build-in-item " + (isHidden ? "build-in-hidden" : "");
-          card.innerHTML = \`
-            <div class="stat-val">\${st.value || "0"}<span style="font-size: 14px; opacity: 0.7; margin-left: 2px;">\${getText(st.unitKo, st.unitId)}</span></div>
-            <div class="stat-label">\${getText(st.labelKo, st.labelId)}</div>
-          \`;
+
+          const valEl = document.createElement("div");
+          valEl.className = "stat-val";
+          valEl.textContent = String(st.value || "0");
+          const unitText = getText(st.unitKo, st.unitId);
+          if (unitText) {
+            const unitSpan = document.createElement("span");
+            unitSpan.style.fontSize = "14px";
+            unitSpan.style.opacity = "0.7";
+            unitSpan.style.marginLeft = "2px";
+            unitSpan.textContent = unitText;
+            valEl.appendChild(unitSpan);
+          }
+
+          const labelEl = document.createElement("div");
+          labelEl.className = "stat-label";
+          labelEl.textContent = getText(st.labelKo, st.labelId);
+
+          card.appendChild(valEl);
+          card.appendChild(labelEl);
           bodyEl.appendChild(card);
         });
       } else if (sl.bullets && sl.bullets.length > 0) {
@@ -365,10 +393,17 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
           const isHidden = buildInEnabled && currentStep < itemStep;
           const card = document.createElement("div");
           card.className = "card-item build-in-item " + (isHidden ? "build-in-hidden" : "");
-          card.innerHTML = \`
-            <div class="card-title">\${getText(b.titleKo, b.titleId)}</div>
-            <div class="card-desc">\${getText(b.descKo, b.descId)}</div>
-          \`;
+
+          const titleNode = document.createElement("div");
+          titleNode.className = "card-title";
+          titleNode.textContent = getText(b.titleKo, b.titleId);
+
+          const descNode = document.createElement("div");
+          descNode.className = "card-desc";
+          descNode.textContent = getText(b.descKo, b.descId);
+
+          card.appendChild(titleNode);
+          card.appendChild(descNode);
           bodyEl.appendChild(card);
         });
       }
@@ -493,10 +528,28 @@ export function generateSelfContainedHtmlBundle(options: GenerateWebBundleOption
 }
 
 function escapeHtml(str: string): string {
-  return str
+  return String(str || "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+}
+
+function safeJsonForScript(value: unknown): string {
+  return JSON.stringify(value ?? null)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+function sanitizeCssColor(value: string | undefined, fallback: string): string {
+  if (!value || typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed)) return trimmed;
+  if (/^(rgb|rgba|hsl|hsla)\(\s*[\d.,\s/%+-]+\s*\)$/i.test(trimmed)) return trimmed;
+  if (/^(transparent|currentColor|inherit|black|white)$/i.test(trimmed)) return trimmed;
+  return fallback;
 }

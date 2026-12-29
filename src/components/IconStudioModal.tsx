@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Search, Sparkles, X } from "lucide-react";
+import { Search, Shapes, X } from "lucide-react";
 import {
   ICON_REGISTRY,
   IconRegistryEntry,
@@ -120,7 +120,7 @@ export const IconStudioModal: React.FC<IconStudioModalProps> = ({ isOpen, onClos
       ariaLabel={isKo ? "아이콘 에셋 스튜디오" : "Vector Icon Studio"}
     >
         <ModalHeader
-          icon={Sparkles}
+          icon={Shapes}
           title={isKo ? "아이콘 에셋 스튜디오" : "Vector Icon Studio"}
           helpText={
             isKo

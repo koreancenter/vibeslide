@@ -8,7 +8,7 @@ import {
   Clock,
   CircleDot,
   RotateCcw,
-  Sparkles,
+  Zap,
   Layers,
   MoveRight,
   RotateCw,
@@ -49,7 +49,7 @@ const TRANSITION_OPTIONS: TransitionOption[] = [
     nameKo: "페이드",
     desc: "Soft opacity cross-fade",
     descKo: "부드러운 투명도 교차 전환",
-    icon: Sparkles,
+    icon: Zap,
   },
   {
     id: "slide-in",

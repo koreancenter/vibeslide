@@ -52,8 +52,8 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Orbit,
   Smartphone,
-  Sparkles,
   Star,
   Target,
   Terminal,
@@ -118,7 +118,7 @@ export const ICON_REGISTRY: IconRegistryEntry[] = [
   { id: "smartphone", label: "Mobile", category: "Technology", keywords: ["app", "ios", "android", "device"], component: Smartphone },
   { id: "laptop", label: "Workstation", category: "Technology", keywords: ["desktop", "web", "client", "computer"], component: Laptop },
   { id: "bot", label: "AI Agent", category: "Technology", keywords: ["automation", "llm", "assistant", "smart"], component: Bot },
-  { id: "sparkles", label: "AI Magic", category: "Technology", keywords: ["intelligence", "generative", "new", "highlight"], component: Sparkles },
+  { id: "sparkles", label: "Intelligence", category: "Technology", keywords: ["intelligence", "generative", "ai", "orbit", "highlight"], component: Orbit },
   { id: "zap", label: "Fast Sync", category: "Technology", keywords: ["speed", "instant", "energy", "performance"], component: Zap },
 
   // Finance
@@ -180,5 +180,5 @@ export function getIconEntry(iconName?: string): IconRegistryEntry | undefined {
 }
 
 export function getLucideIconComponent(iconName?: string): LucideIcon {
-  return ICON_MAP.get(iconName || "")?.component || Sparkles;
+  return ICON_MAP.get(iconName || "")?.component || Orbit;
 }

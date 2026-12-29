@@ -5,7 +5,7 @@ import {
   CheckCircle2,
   Loader2,
   RefreshCw,
-  Sparkles,
+  ShieldCheck,
   Wrench,
 } from "lucide-react";
 import { useSlideContext } from "../context/SlideContext";
@@ -450,7 +450,7 @@ export const AiDeckAuditModal: React.FC = () => {
             {fixingAll ? (
               <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" strokeWidth={1.5} />
             ) : (
-              <Sparkles className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
+              <ShieldCheck className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
             )}
             {isKo ? "전체 자동 보정" : "Fix All Safe Issues"}
           </Button>

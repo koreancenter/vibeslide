@@ -13,7 +13,7 @@ import {
   GripHorizontal,
   Type,
   Square,
-  Sparkles,
+  Orbit,
   Image as ImageIcon,
   GitCommitHorizontal,
   Layers,
@@ -1637,7 +1637,7 @@ export const AiPromptCommandBar: React.FC = () => {
     }
     if (target.kind === "overlay-element") {
       if (target.element.type === "shape") return <Square className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
-      if (target.element.type === "icon") return <Sparkles className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
+      if (target.element.type === "icon") return <Orbit className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
       if (target.element.type === "image") return <ImageIcon className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
       if (target.element.type === "connector") return <GitCommitHorizontal className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
       return <Type className="w-3.5 h-3.5 text-[var(--accent-ink)] shrink-0" />;
@@ -1718,7 +1718,7 @@ export const AiPromptCommandBar: React.FC = () => {
         >
           <div className="flex items-center gap-2 min-w-0">
             <GripHorizontal className="w-3.5 h-3.5 text-[var(--text-muted)]/70 shrink-0" strokeWidth={1.5} />
-            <Sparkles className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
+            <Orbit className="w-3.5 h-3.5 text-[var(--text-secondary)] shrink-0" strokeWidth={1.5} />
             <span className="text-[12px] font-semibold text-[var(--text-primary)] tracking-tight truncate">
               {isKo ? "AI 프롬프트" : "AI Prompt"}
             </span>
