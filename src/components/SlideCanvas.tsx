@@ -583,14 +583,17 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         }
       }}
     >
-      {/* Floating Formatting Toolbar with AI Polish */}
-      <FloatingToolbar
-        onBold={handleBold}
-        onItalic={handleItalic}
-        onAlign={handleAlign}
-        onColorChange={handleColorChange}
-        onPolishElement={handlePolishElement}
-      />
+      {/* Floating Formatting Toolbar with AI Polish (editor canvas only) */}
+      {(onEditField || onUpdateSlide) && (
+        <FloatingToolbar
+          containerRef={canvasRef}
+          onBold={handleBold}
+          onItalic={handleItalic}
+          onAlign={handleAlign}
+          onColorChange={handleColorChange}
+          onPolishElement={handlePolishElement}
+        />
+      )}
 
       {/* Background (Solid or Image) */}
       <div

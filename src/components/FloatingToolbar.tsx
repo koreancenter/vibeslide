@@ -37,6 +37,7 @@ interface FloatingToolbarProps {
   onTranslate?: () => void;
   onPolishElement?: (params: PolishElementCallbackParams) => Promise<void> | void;
   currentTone?: string;
+  containerRef?: React.RefObject<HTMLElement | null>;
 }
 
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
@@ -47,6 +48,7 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
   onTranslate,
   onPolishElement,
   currentTone = "quiet-luxury",
+  containerRef,
 }) => {
   const { activeModals } = useModalContext();
   const { language } = useSlideContext();
@@ -101,9 +103,17 @@ export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({
         return;
       }
 
-      // Verify that selection is inside the slide canvas or an inline editable element
+      // Verify that selection is inside this toolbar's owning canvas (if provided) or an editable slide field
       const anchor = selection.anchorNode;
       const anchorEl = anchor instanceof HTMLElement ? anchor : anchor?.parentElement;
+      const ownerEl = containerRef?.current;
+      if (ownerEl && (!anchorEl || !ownerEl.contains(anchorEl))) {
+        setPosition(null);
+        setOpenMenu(null);
+        setTargetInfo(null);
+        return;
+      }
+
       const isInsideCanvas = Boolean(
         anchorEl?.closest("#viewport-container") ||
         anchorEl?.closest(".group\\/canvas") ||
