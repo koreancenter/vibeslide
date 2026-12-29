@@ -111,7 +111,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: isHovered ? 1 : 0, y: isHovered ? -4 : 4 }}
-                  className="absolute top-0 -translate-y-full bg-[#18181b] border border-white/15 px-2 py-1 rounded text-[10px] font-mono font-bold z-20 shadow-lg pointer-events-none whitespace-nowrap"
+                  className="absolute top-0 -translate-y-full bg-[#18181b] border border-white/15 px-2 py-1 rounded text-[10px] font-mono font-bold z-20 shadow-[var(--shadow-float)] pointer-events-none whitespace-nowrap"
                   style={{ color: accentColor }}
                 >
                   {item.displayVal}
@@ -254,7 +254,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
           {/* Floating Tooltip in Canvas Space */}
           {hoveredIdx !== null && points[hoveredIdx] && (
             <div
-              className="absolute bg-[#18181b] border border-white/10 rounded px-2.5 py-1 text-[10px] font-mono shadow-lg pointer-events-none transform -translate-x-1/2 -translate-y-12 z-30"
+              className="absolute bg-[#18181b] border border-white/10 rounded px-2.5 py-1 text-[10px] font-mono shadow-[var(--shadow-float)] pointer-events-none transform -translate-x-1/2 -translate-y-12 z-30"
               style={{
                 left: `${(points[hoveredIdx].x / width) * 100}%`,
                 top: `${(points[hoveredIdx].y / height) * 100}%`,
@@ -473,7 +473,7 @@ export const InteractiveChart: React.FC<InteractiveChartProps> = ({
                 <motion.div
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: isHovered ? 1 : 0, y: isHovered ? -4 : 4 }}
-                  className="absolute top-0 -translate-y-full bg-[#18181b] border border-white/15 px-2 py-1 rounded text-[10px] font-mono font-bold z-20 shadow-lg pointer-events-none whitespace-nowrap"
+                  className="absolute top-0 -translate-y-full bg-[#18181b] border border-white/15 px-2 py-1 rounded text-[10px] font-mono font-bold z-20 shadow-[var(--shadow-float)] pointer-events-none whitespace-nowrap"
                   style={{ color }}
                 >
                   {item.value >= 0 && !isTotal ? `+${item.displayVal}` : item.displayVal}

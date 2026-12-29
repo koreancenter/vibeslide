@@ -48,7 +48,7 @@ export const CanvasOverlays: React.FC<CanvasOverlaysProps> = ({
       {/* Floating Redesign Control Bar (Undo/Redo/Regen) */}
       {showRedesignBar && (
         <div
-          className="absolute bottom-12 left-1/2 transform -translate-x-1/2 z-45 bg-[#121620]/95 backdrop-blur-md px-3 py-2 rounded-xl border border-white/[0.1] shadow-[0_10px_30px_rgba(0,0,0,0.5)] flex items-center space-x-3 text-xs animate-fadeIn text-white font-sans pointer-events-auto"
+          className="absolute bottom-12 left-1/2 transform -translate-x-1/2 z-45 bg-[#121620]/95 backdrop-blur-md px-3 py-2 rounded-xl border border-white/[0.1] shadow-[var(--shadow-float)] flex items-center space-x-3 text-xs animate-fadeIn text-white font-sans pointer-events-auto"
           data-collision-zone="static"
         >
           <div className="flex items-center space-x-1.5">
@@ -137,7 +137,7 @@ export const CanvasOverlays: React.FC<CanvasOverlaysProps> = ({
           {/* Collision Warning UI */}
           {isColliding && (
             <div className="absolute inset-0 flex items-center justify-center bg-red-500/10 backdrop-blur-[1px] pointer-events-none border-4 border-red-500/30 rounded-xl z-50">
-              <div className="bg-red-600 text-white px-4 py-2 rounded-lg shadow-2xl flex items-center space-x-2 font-bold">
+              <div className="bg-red-600 text-white px-4 py-2 rounded-lg shadow-[var(--shadow-float)] flex items-center space-x-2 font-bold">
                 <Ban className="w-5 h-5" />
                 <span>정적 요소와 겹침 (Collision)</span>
                 <AlertTriangle className="w-4 h-4" />

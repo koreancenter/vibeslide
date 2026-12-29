@@ -45,7 +45,7 @@ export const CoverLayout: React.FC<CoverLayoutProps> = ({
 
   return (
     <div
-      className="w-full aspect-video rounded-xl p-8 sm:p-12 flex flex-col justify-center relative overflow-hidden shadow-2xl select-text"
+      className="w-full aspect-video rounded-xl p-8 sm:p-12 flex flex-col justify-center relative overflow-hidden shadow-[var(--shadow-float)] select-text"
       style={{
         backgroundColor: theme.canvasBg,
         backgroundImage: slide.customBg ? "none" : theme.backgroundImage,

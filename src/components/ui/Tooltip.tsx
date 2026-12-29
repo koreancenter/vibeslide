@@ -111,7 +111,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
         createPortal(
           <div
             role="tooltip"
-            className={`fixed ${Z_LAYERS.toast} pointer-events-none select-none px-2.5 py-1 rounded-md bg-[#111827] text-white dark:bg-[#27272a] dark:text-[#f4f4f5] border border-transparent dark:border-[var(--border-hairline)] shadow-[0_4px_12px_rgba(17,24,39,0.16)] text-[11px] font-medium font-sans leading-tight whitespace-nowrap flex items-center gap-1.5 animate-fadeIn`}
+            className={`fixed ${Z_LAYERS.toast} pointer-events-none select-none px-2.5 py-1 rounded-md bg-[#111827] text-white dark:bg-[#27272a] dark:text-[#f4f4f5] border border-transparent dark:border-[var(--border-hairline)] shadow-[var(--shadow-float)] text-[11px] font-medium font-sans leading-tight whitespace-nowrap flex items-center gap-1.5 animate-fadeIn`}
             style={{
               top: `${coords.top}px`,
               left: `${coords.left}px`,

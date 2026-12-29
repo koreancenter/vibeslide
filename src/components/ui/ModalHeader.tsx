@@ -113,7 +113,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
           onMouseLeave={() => {
             if (!pinnedOpen) setHelpOpen(false);
           }}
-          className={`absolute left-6 top-full mt-1.5 w-[min(22rem,calc(100%-3rem))] p-3.5 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.1)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.55)] text-xs text-[var(--text-secondary)] leading-relaxed ${Z_LAYERS.popover}`}
+          className={`absolute left-6 top-full mt-1.5 w-[min(22rem,calc(100%-3rem))] p-3.5 rounded-lg sb-glass-popover text-xs text-[var(--text-secondary)] leading-relaxed ${Z_LAYERS.popover}`}
         >
           {helpText}
         </div>

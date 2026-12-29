@@ -351,7 +351,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
             {/* Live Theme Preview Banner */}
             {previewTheme && (
               <div className={`absolute top-3 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floating} pointer-events-none animate-fadeIn`}>
-                <div className="px-3 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_12px_-4px_rgba(17,24,39,0.08)] flex items-center space-x-2 text-xs text-[var(--text-primary)]">
+                <div className="px-3 py-1 rounded-lg sb-glass-popover flex items-center space-x-2 text-xs text-[var(--text-primary)]">
                   <span
                     className="w-2.5 h-2.5 rounded-sm border border-[var(--border-strong)]"
                     style={{ backgroundColor: previewTheme.accentColor }}
@@ -368,7 +368,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
 
             {/* 16:9 Slide Stage Frame */}
             <div
-              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative rounded-xl overflow-hidden shadow-[0_8px_30px_-8px_rgba(17,24,39,0.08)] dark:shadow-[0_16px_48px_-12px_rgba(0,0,0,0.65)] ring-1 ring-[var(--border-hairline)] flex items-center justify-center bg-[var(--bg-surface)] antialiased"
+              className="w-full max-w-5xl aspect-video transition-transform duration-150 relative rounded-xl overflow-hidden shadow-[var(--shadow-float)] ring-1 ring-[var(--border-hairline)] flex items-center justify-center bg-[var(--bg-surface)] antialiased"
               style={{
                 transform: `scale(${canvasZoom / 100})`,
                 transformOrigin: "center center",
@@ -489,7 +489,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
           aria-live="polite"
           className={`fixed bottom-28 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-4 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_6px_20px_-4px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] text-xs font-medium text-[var(--text-primary)] flex items-center space-x-3">
+          <div className="px-4 py-2 rounded-lg sb-glass-popover text-xs font-medium text-[var(--text-primary)] flex items-center space-x-3">
             <div className="w-3.5 h-3.5 rounded-full border-2 border-[var(--accent-ink)] border-t-transparent animate-spin shrink-0" />
             <span className="whitespace-nowrap">{slideCtx.pptxExportProgress.message}</span>
             <span className="text-[11px] font-mono tabular-nums text-[var(--accent-ink)] shrink-0">
@@ -503,7 +503,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
           aria-live="polite"
           className={`fixed bottom-28 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.toast} animate-fadeIn pointer-events-none`}
         >
-          <div className="px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_4px_16px_-4px_rgba(17,24,39,0.08)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] text-xs font-medium text-[var(--text-primary)] flex items-center space-x-2">
+          <div className="px-3.5 py-2 rounded-lg sb-glass-popover text-xs font-medium text-[var(--text-primary)] flex items-center space-x-2">
             <span>{toastMessage}</span>
           </div>
         </div>
@@ -512,7 +512,7 @@ function AppWorkspace({ onShowWelcome }: { onShowWelcome: () => void }) {
       {/* Floating Intranet RAG Auto-Pilot Diff & Recommendation Banner */}
       {slideCtx.showRagBanner && slideCtx.ragSuggestions.filter((s) => !s.applied).length > 0 && (
         <div className={`fixed top-12 left-1/2 transform -translate-x-1/2 ${Z_LAYERS.floatingWindow} animate-slideDown max-w-2xl w-full px-4 select-none`}>
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] shadow-[0_8px_24px_-6px_rgba(17,24,39,0.09)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)] rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+          <div className="sb-glass-popover rounded-lg p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
             <div className="flex items-center space-x-3 min-w-0">
               <div className="w-8 h-8 rounded-lg bg-[var(--accent-tint)] flex items-center justify-center text-[var(--accent-ink)] shrink-0">
                 <Orbit className="w-4 h-4" />

@@ -275,7 +275,7 @@ export const CanvasInsertBar: React.FC = () => {
     <div className={`shrink-0 py-2 px-3 ${Z_LAYERS.floating} flex justify-center bg-[var(--bg-canvas)] select-none`}>
       <div
         ref={barRef}
-        className="max-w-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg shadow-[0_2px_8px_-2px_rgba(17,24,39,0.05)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.4)] px-2 py-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"
+        className="sb-glass-popover max-w-full rounded-lg px-2 py-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"
       >
         <input
           ref={fileInputRef}

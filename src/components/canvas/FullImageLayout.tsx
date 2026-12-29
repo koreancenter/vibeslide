@@ -43,7 +43,7 @@ export const FullImageLayout: React.FC<FullImageLayoutProps> = ({
 
   return (
     <div
-      className={`w-full aspect-video rounded-xl relative overflow-hidden shadow-2xl select-text flex flex-col justify-between p-6 sm:p-8 border transition-all duration-300 ${
+      className={`w-full aspect-video rounded-xl relative overflow-hidden shadow-[var(--shadow-float)] select-text flex flex-col justify-between p-6 sm:p-8 border transition-all duration-300 ${
         highlightedField === "image"
           ? "ring-4 ring-indigo-500 shadow-[0_0_25px_rgba(99,102,241,0.5)] scale-[0.99]"
           : ""

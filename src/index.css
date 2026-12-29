@@ -27,6 +27,8 @@
   --glass-modal-bg: rgba(255, 255, 255, 0.94);
   --glass-border: rgba(24, 24, 27, 0.10);
   --glass-inner-highlight: rgba(255, 255, 255, 0.80);
+  --shadow-float: 0 12px 32px -8px rgba(17, 24, 39, 0.16), 0 2px 6px -2px rgba(17, 24, 39, 0.06);
+  --shadow-float-active: 0 16px 38px -8px rgba(17, 24, 39, 0.22), 0 4px 10px -2px rgba(17, 24, 39, 0.08);
 
   /* Legacy variable aliases for backward compatibility */
   --color-surface-base: var(--bg-canvas);
@@ -66,6 +68,8 @@
   --glass-modal-bg: rgba(16, 19, 28, 0.94);
   --glass-border: rgba(255, 255, 255, 0.11);
   --glass-inner-highlight: rgba(255, 255, 255, 0.06);
+  --shadow-float: 0 14px 30px -10px rgba(0, 0, 0, 0.65), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+  --shadow-float-active: 0 18px 36px -10px rgba(0, 0, 0, 0.78), 0 4px 10px -2px rgba(0, 0, 0, 0.5);
 }
 
 /* Global Typography & Viewport Foundation */
@@ -159,13 +163,13 @@ pre,
   -webkit-backdrop-filter: blur(14px) saturate(140%);
   box-shadow:
     inset 0 1px 0 var(--glass-inner-highlight),
-    0 10px 28px -8px rgba(17, 24, 39, 0.12);
+    var(--shadow-float);
 }
 
 .dark .sb-glass-popover {
   box-shadow:
     inset 0 1px 0 var(--glass-inner-highlight),
-    0 16px 36px -8px rgba(0, 0, 0, 0.62);
+    var(--shadow-float);
 }
 
 .sb-glass-modal {
@@ -175,13 +179,13 @@ pre,
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   box-shadow:
     inset 0 1px 0 var(--glass-inner-highlight),
-    0 16px 40px -10px rgba(17, 24, 39, 0.16);
+    var(--shadow-float);
 }
 
 .dark .sb-glass-modal {
   box-shadow:
     inset 0 1px 0 var(--glass-inner-highlight),
-    0 24px 56px -10px rgba(0, 0, 0, 0.72);
+    var(--shadow-float);
 }
 
 /* Restrained Semantic Jewel Inlay (6px static dot + inline label + 1px directional hover ring) */

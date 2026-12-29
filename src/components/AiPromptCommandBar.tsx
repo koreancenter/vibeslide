@@ -1687,7 +1687,7 @@ export const AiPromptCommandBar: React.FC = () => {
       <div
         className={`sb-glass-modal transition-[border-color,box-shadow] duration-150 ${
           isDraggingWindow
-            ? "!border-[var(--border-strong)] shadow-[0_14px_34px_-8px_rgba(17,24,39,0.18)] dark:shadow-[0_24px_56px_-10px_rgba(0,0,0,0.8)]"
+            ? "!border-[var(--border-strong)] !shadow-[var(--shadow-float-active)]"
             : ""
         } rounded-xl w-full overflow-visible flex flex-col text-[var(--text-primary)] font-sans relative`}
         onDragOver={handleDragOver}

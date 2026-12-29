@@ -665,7 +665,7 @@ export const PresenterView: React.FC<PresenterViewProps> = ({
               )}
             </div>
 
-            <div className="rounded-xl p-1.5 bg-[#121620] border border-white/[0.1] shadow-2xl">
+            <div className="rounded-xl p-1.5 bg-[#121620] border border-white/[0.1] shadow-[var(--shadow-float)]">
               {currentSlide && (
                 <ScaledSlideFrame
                   slide={currentSlide}

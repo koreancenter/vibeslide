@@ -652,7 +652,7 @@ export const SlideCanvas: React.FC<SlideCanvasProps> = ({
         {/* Render Other Layouts via Strategy Dispatcher */}
         {slide.layout !== "cover" && slide.layout !== "full-image" && (
           <div
-            className={`w-full h-full aspect-video rounded-xl flex flex-col justify-between relative overflow-hidden shadow-2xl select-text ${
+            className={`w-full h-full aspect-video rounded-xl flex flex-col justify-between relative overflow-hidden shadow-[var(--shadow-float)] select-text ${
               density === "normal" ? "p-5 sm:p-7" : "p-4 sm:p-6"
             }`}
             style={{

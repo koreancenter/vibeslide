@@ -721,7 +721,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             </button>
 
             {transitionDropdownOpen && (
-              <div className={`absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#121620] border border-white/[0.12] rounded-xl shadow-2xl p-2 ${Z_LAYERS.popover} animate-fade-in backdrop-blur-md`}>
+              <div className={`absolute top-full left-1/2 transform -translate-x-1/2 mt-1.5 w-64 bg-[#121620] border border-white/[0.12] rounded-xl shadow-[var(--shadow-float)] p-2 ${Z_LAYERS.popover} animate-fade-in backdrop-blur-md`}>
                 <div className="flex items-center justify-between px-2 py-1 border-b border-white/[0.08] pb-1.5 mb-1.5">
                   <div className="flex items-center space-x-1.5">
                     <Layers className="w-3.5 h-3.5 text-blue-400" strokeWidth={1.5} />
@@ -937,7 +937,7 @@ export const PresentationMode: React.FC<PresentationModeProps> = ({
             onMouseMove={handleStageMouseMove}
             className={`w-full ${
               splitPresenterOpen ? "max-w-2xl" : "max-w-6xl max-h-[85vh]"
-            } aspect-video flex items-center justify-center shadow-2xl relative overflow-hidden rounded-2xl border border-gray-800/60 bg-black/40 ${
+            } aspect-video flex items-center justify-center shadow-[var(--shadow-float)] relative overflow-hidden rounded-2xl border border-gray-800/60 bg-black/40 ${
               laserActive ? "cursor-crosshair" : ""
             }`}
             style={{ perspective: "1200px" }}
